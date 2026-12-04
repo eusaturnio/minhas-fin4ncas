@@ -17,7 +17,7 @@
 <style>
 :root{
   --bg:#f4f3ef;--card:#ffffff;--ink:#161615;--mut:#7c7b77;--line:#eceae4;--soft:#f7f6f2;
-  --acc:#0f6b5c;--pos:#2e8540;--neg:#d94848;--hero:#181817;--herot:#ffffff;
+  --acc:#0f6b5c;--pos:#2e8540;--neg:#d94848;--neg-soft:#fdeceb;--hero:#181817;--herot:#ffffff;
   --shadow:0 4px 20px rgba(22,22,21,.045),0 1px 2px rgba(22,22,21,.03);
   --mesh-warm:radial-gradient(120% 90% at 12% 8%,rgba(252,235,166,.65),transparent 58%),radial-gradient(110% 90% at 88% 85%,rgba(220,206,252,.62),transparent 60%),radial-gradient(90% 80% at 55% 45%,rgba(249,212,196,.48),transparent 62%);
   --mesh-cool:radial-gradient(115% 85% at 85% 12%,rgba(198,224,252,.65),transparent 58%),radial-gradient(115% 90% at 15% 88%,rgba(232,212,248,.6),transparent 60%),radial-gradient(90% 75% at 50% 50%,rgba(252,238,186,.45),transparent 62%);
@@ -921,7 +921,7 @@ const fdFull=d=>d&&d.length>=10?d.slice(8,10)+'/'+d.slice(5,7)+'/'+d.slice(0,4):
 const fk2=k=>mshort(k)+'/'+k.slice(2,4);
 const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const cap=s=>{s=String(s||'').trim().replace(/\s+/g,' ');return s?s[0].toUpperCase()+s.slice(1):s};
-function parseV(s){s=String(s).trim().replace(/[^\d.,-]/g,'');if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');return parseFloat(s)||0}
+function parseV(s){s=String(s).trim().replace(/[^\d.,-]/g,'');if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');else if(/^\d{1,3}(\.\d{3})+$/.test(s))s=s.replace(/\./g,'');return parseFloat(s)||0}
 
 function gauge(p,stroke='var(--gs)',track='var(--gt)'){
   const cl=Math.max(0,Math.min(100,p));
@@ -1438,8 +1438,10 @@ function renderWidgetCard(w,idx,total,m,c,displayName){
     inner=`<div class="card"><h3>Entradas</h3>${m.e.length?m.e.map(x=>`<button class="item" data-a="edit" data-t="e" data-id="${x.id}">${gi('down','lime',32)}<div class="t"><div>${esc(x.d)}</div><span>${x.s==='Recebido'?'Recebido':'Pendente'}</span></div><span class="tag ${x.s==='Recebido'?'g':'y'}" data-a="tgs" data-id="${x.id}">${esc(x.s)}</span><div class="v pos">${brl(x.v)}</div></button>`).join(''):'<div class="empty">Nenhuma entrada</div>'}${c.reemb?`<div class="item">${gi('undo','lav',32)}<div class="t"><div>Reembolsos do cartão</div><span>Automático</span></div><div class="v pos">${brl(c.reemb)}</div></div>`:''}<button class="add" data-a="add" data-t="e">+ Nova entrada</button></div>`;
   }else if(w.id==='daily'){
     const dim=new Date(+cur.slice(0,4),+cur.slice(5),0).getDate(),nk=nowKey();
-    const dl=cur===nk?dim-now.getDate()+1:(cur>nk?dim:0),per=dl>0?Math.max(0,c.sobra)/dl:0;
-    inner=`<div class="card dayw">${gi('wallet','lime',36)}<h4>Pode gastar por dia</h4><b class="big2">${dl?brl(per):'—'}</b><small class="foot"><span>${!dl?'Mês encerrado':c.sobra<=0?'Sem folga neste mês':dl+(dl===1?' dia restante':' dias restantes')}</span></small></div>`;
+    const dl=cur===nk?Math.max(1,dim-now.getDate()+1):0;
+    const avail=Math.max(0,c.sobra);
+    const per=dl>0?avail/dl:0;
+    inner=`<div class="card dayw">${gi('wallet','lime',36)}<h4>Pode gastar por dia</h4><b class="big2">${dl?brl(per):brl(0)}</b><small class="foot"><span>${cur<nk?'Mês encerrado':cur>nk?'Mês futuro':avail<=0?'Sem saldo disponível':dl+(dl===1?' dia restante':' dias restantes')}</span></small></div>`;
   }else if(w.id==='upcoming'){
     const nk=nowKey(),isNow=cur===nk,td=now.getDate();
     const pend=m.c.filter(x=>!x.p&&+x.v);
@@ -1573,9 +1575,9 @@ function wishSheet(id){
     </div>
     <div class="f"><label>Link do produto (opcional)</label><input class="inp" id="wlink" type="url" value="${esc(w?w.link||'':'')}" placeholder="https://loja.com.br/produto…"></div>
     <div class="f"><label>Foto do produto (opcional)</label><div style="display:flex;align-items:center;gap:10px"><span id="wpv" class="prod-thumb" style="width:48px;height:48px;border-radius:14px">${w&&w.img?`<img src="${w.img}" alt="">`:gi('wish','lime',26)}</span><label class="add" style="margin:0;flex:1;width:auto;text-align:center;cursor:pointer">Escolher imagem<input id="wph" type="file" accept="image/*" hidden></label>${w&&w.img?`<button type="button" class="ext" data-a="rwph" style="width:auto;padding:0 10px;font-size:12px;font-weight:600">Remover</button>`:''}</div></div>
-    <button class="btn" data-a="wsave" data-id="${id||''}">Salvar produto</button>
+    <button type="button" class="btn" data-a="wsave" data-id="${id||''}">Salvar produto</button>
     ${w&&w.link?`<a class="btn sec" href="${esc(w.link)}" target="_blank" rel="noopener" style="display:flex;text-align:center;text-decoration:none;margin-top:8px">Abrir link do produto ↗</a>`:''}
-    ${w?`<button class="btn d" style="margin-top:8px" data-a="wdel" data-id="${id}">Excluir</button>`:''}
+    ${w?`<button type="button" class="btn d" style="margin-top:8px" data-a="wdel" data-id="${id}">Excluir</button>`:''}
   </div></div>`;
 }
 
@@ -1688,7 +1690,7 @@ function wishDepositSheet(id){
   document.getElementById('ov').innerHTML=`<div class="ov" data-a="close"><div class="sheet" data-a="stop"><h2>Guardar para ${esc(w.name)}</h2>
     <div style="font-size:13px;color:var(--mut);margin-bottom:12px">Guardado: <b>${brl(w.saved||0)}</b> · Falta: <b>${brl(left)}</b></div>
     <div class="f"><label>Quanto quer adicionar agora? (R$)</label><input class="inp" id="wdep" inputmode="decimal" value="${left>0?String(Math.min(left,100)).replace('.',','):'0,00'}" placeholder="0,00"></div>
-    <button class="btn" data-a="wdepok" data-id="${w.id}">Adicionar ao guardado</button>
+    <button type="button" class="btn" data-a="wdepok" data-id="${w.id}">Adicionar ao guardado</button>
   </div></div>`;
 }
 function findAny(t,id){for(const k of KEYS){const x=M(k)[t].find(x=>x.id===id);if(x)return[k,x]}return[null,null]}
@@ -1707,8 +1709,8 @@ function sheet(t,id){
   <div class="f"><label>Pagamento</label><select class="inp" id="n">${Array.from({length:12},(_,i)=>i+1).map(n=>`<option value="${n}" ${xn===n?'selected':''}>${n===1?'À vista (compra única)':n+'x (parcelado)'}</option>`).join('')}</select></div>`;
   document.getElementById('ov').innerHTML=`<div class="ov" data-a="close"><div class="sheet" data-a="stop"><h2>${x?'Editar':'Novo'} · ${title}</h2>
   <div class="f"><label>Descrição</label><input class="inp" id="d" value="${esc(x?x.d:'')}" placeholder="Ex.: Uber, mercado…" autocomplete="off"></div>
-  <div class="f"><label>${t==='k'?'Valor total (R$)':'Valor (R$)'}</label><input class="inp" id="v" inputmode="decimal" value="${x?String(x.v).replace('.',','):''}" placeholder="0,00"></div>${extra}
-  <button class="btn" data-a="save" data-t="${t}" data-id="${id||''}">Salvar</button>${x?`<button class="btn d" data-a="del" data-t="${t}" data-id="${id}">Excluir</button>`:''}</div></div>`;
+  <div class="f"><label>${t==='k'?(x&&+x.n>1?`Valor total (R$) · ${x.n}x de ${brl(x.v/x.n)}`:'Valor total (R$)'):'Valor (R$)'}</label><input class="inp" id="v" inputmode="decimal" value="${x?String(x.v).replace('.',','):''}" placeholder="0,00"></div>${extra}
+  <button type="button" class="btn" data-a="save" data-t="${t}" data-id="${id||''}">Salvar</button>${x?`<button type="button" class="btn d" data-a="del" data-t="${t}" data-id="${id}">Excluir</button>`:''}</div></div>`;
 }
 
 /* ==========================================================================
@@ -2396,6 +2398,10 @@ function jCompraFormSheet(id){
 }
 
 /* --- MERCADO (Juntos) --- */
+const mktItemQty=i=>Math.max(1,+i.qty||1);
+const mktItemUnit=i=>i.unitPrice!==undefined?+i.unitPrice:(+i.price||0);
+const mktItemTotal=i=>mktItemQty(i)*mktItemUnit(i);
+
 function jMercadoSheet(){
   const lists=J.mercado||[];
   document.getElementById('ov').innerHTML=`<div class="ov" data-a="close"><div class="sheet" data-a="stop">
@@ -2405,8 +2411,8 @@ function jMercadoSheet(){
     </div>
     ${lists.length?lists.map(l=>{
       const items=l.items||[];
-      const tot=sum(items,i=>+i.price||0);
-      const sel=sum(items.filter(i=>i.checked),i=>+i.price||0);
+      const tot=sum(items,mktItemTotal);
+      const sel=sum(items.filter(i=>i.checked),mktItemTotal);
       return`<button type="button" class="item" data-a="jmktopen" data-id="${l.id}">
         ${gi('bag','lime',36)}
         <div class="t"><div>${esc(l.title)}</div><span>${items.length} ${items.length===1?'produto':'produtos'} · Selecionado ${brl(sel)}</span></div>
@@ -2431,17 +2437,23 @@ function jMercadoListSheet(listId,editMode=false){
   const list=(J.mercado||[]).find(l=>l.id===listId);
   if(!list){jMercadoSheet();return;}
   const items=list.items||[];
-  const totAll=sum(items,i=>+i.price||0);
-  const totSel=sum(items.filter(i=>i.checked),i=>+i.price||0);
+  const totAll=sum(items,mktItemTotal);
+  const totSel=sum(items.filter(i=>i.checked),mktItemTotal);
   const pend=items.filter(i=>!i.checked);
   const done=items.filter(i=>i.checked);
 
-  const rowHtml=(it,isDone)=>`<div class="item ${isDone?'j-done-item':''}">
-    <button type="button" class="chk ${isDone?'on':''}" data-a="jmktchk" data-id="${it.id}" aria-label="Marcar ${esc(it.name)}">${isDone?'✓':''}</button>
-    <div class="t"><div>${esc(it.name)}</div><span>${isDone?'Comprado':'Pendente'}</span></div>
-    <div class="v">${brl(it.price||0)}</div>
-    ${editMode?`<button type="button" class="tag v" data-a="jmktprodedit" data-id="${it.id}">Editar</button><button type="button" class="tag r" data-a="jmktproddel" data-id="${it.id}">✕</button>`:''}
-  </div>`;
+  const rowHtml=(it,isDone)=>{
+    const qty=mktItemQty(it),unit=mktItemUnit(it),tot=qty*unit;
+    return`<div class="item ${isDone?'j-done-item':''}">
+      <button type="button" class="chk ${isDone?'on':''}" data-a="jmktchk" data-id="${it.id}" aria-label="Marcar ${esc(it.name)}">${isDone?'✓':''}</button>
+      <div class="t">
+        <div>${esc(it.name)}</div>
+        <span>${qty} ${qty===1?'unidade':'unidades'} · Unit.: ${brl(unit)}</span>
+      </div>
+      <div class="v">${brl(tot)}</div>
+      ${editMode?`<button type="button" class="tag v" data-a="jmktprodedit" data-id="${it.id}">Editar</button><button type="button" class="tag r" data-a="jmktproddel" data-id="${it.id}">✕</button>`:''}
+    </div>`;
+  };
 
   document.getElementById('ov').innerHTML=`<div class="ov" data-a="close"><div class="sheet" data-a="stop">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px">
@@ -2457,9 +2469,14 @@ function jMercadoListSheet(listId,editMode=false){
         <input class="inp" id="jm_edtitle" value="${esc(list.title)}" placeholder="Título da lista">
         <button type="button" class="btn" style="width:auto;padding:0 16px;margin:0;min-height:42px" data-a="jmktsavetitle">Salvar</button>
       </div>
+      <div class="f"><input class="inp" id="jm_pname" placeholder="Nome do produto"></div>
       <div class="two" style="margin-bottom:8px">
-        <input class="inp" id="jm_pname" placeholder="Nome do produto">
-        <input class="inp" id="jm_pprice" inputmode="decimal" placeholder="Preço (R$)">
+        <input class="inp" id="jm_pqty" type="number" min="1" step="1" value="1" placeholder="Qtd">
+        <input class="inp" id="jm_pprice" inputmode="decimal" placeholder="Valor unitário (R$)">
+      </div>
+      <div class="j-mkt-box" style="margin-bottom:10px;display:flex;align-items:center;justify-content:space-between">
+        <small style="margin:0">Valor total</small>
+        <b id="jm_ptotal" style="font-size:16px">${brl(0)}</b>
       </div>
       <button type="button" class="btn" style="margin-bottom:10px" data-a="jmktprodadd">+ Adicionar produto</button>
     `:''}
@@ -2475,10 +2492,18 @@ function jMercadoProdEditSheet(prodId){
   const list=(J.mercado||[]).find(l=>l.id===jMktCurId);
   const it=list&&(list.items||[]).find(i=>i.id===prodId);
   if(!it){jMercadoListSheet(jMktCurId,true);return;}
+  const qty=mktItemQty(it),unit=mktItemUnit(it);
   document.getElementById('ov').innerHTML=`<div class="ov" data-a="close"><div class="sheet" data-a="stop">
     <h2>Editar produto</h2>
     <div class="f"><label>Nome do produto</label><input class="inp" id="jmp_name" value="${esc(it.name)}"></div>
-    <div class="f"><label>Preço (R$)</label><input class="inp" id="jmp_price" inputmode="decimal" value="${String(it.price||0).replace('.',',')}"></div>
+    <div class="two">
+      <div class="f"><label>Quantidade</label><input class="inp" id="jmp_qty" type="number" min="1" step="1" value="${qty}"></div>
+      <div class="f"><label>Valor unitário (R$)</label><input class="inp" id="jmp_price" inputmode="decimal" value="${String(unit).replace('.',',')}"></div>
+    </div>
+    <div class="j-mkt-box" style="margin-bottom:12px;display:flex;align-items:center;justify-content:space-between">
+      <small style="margin:0">Valor total</small>
+      <b id="jmp_total" style="font-size:17px">${brl(qty*unit)}</b>
+    </div>
     <button type="button" class="btn" data-a="jmktprodsave" data-id="${it.id}">Salvar produto</button>
     <button type="button" class="btn sec" style="margin-top:8px" data-a="jmktopenedit">Cancelar</button>
   </div></div>`;
@@ -2701,7 +2726,7 @@ document.addEventListener('click',e=>{
     }
     Object.values(S.months).forEach(mm=>{mm.k=(mm.k||[]).filter(x=>!mine(x))});
     delete cards[k];
-    S.cards=cards;cc=Object.keys(cards)[0];closeS();persist();return;
+    S.cards=cards;cc=Object.keys(cards)[0];fp='Todos';closeS();persist();return;
   }
 
   /* Extrato */
@@ -2870,9 +2895,12 @@ document.addEventListener('click',e=>{
   }
   if(a==='jmktprodadd'){
     const l=(J.mercado||[]).find(x=>x.id===jMktCurId);if(!l)return;
-    const name=val('jm_pname').trim(),price=parseV(val('jm_pprice'));
+    const name=val('jm_pname').trim();
+    const qty=Math.max(1,parseInt(val('jm_pqty'),10)||1);
+    const unitPrice=parseV(val('jm_pprice'));
     if(!name){toast('Digite o nome do produto');return}
-    l.items=l.items||[];l.items.push({id:uid(),name,price,checked:false});
+    l.items=l.items||[];
+    l.items.push({id:uid(),name,qty,unitPrice,price:qty*unitPrice,checked:false});
     persistJuntos();jMercadoListSheet(jMktCurId,true);return;
   }
   if(a==='jmktchk'){
@@ -2885,7 +2913,15 @@ document.addEventListener('click',e=>{
   if(a==='jmktprodsave'){
     const l=(J.mercado||[]).find(x=>x.id===jMktCurId);
     const it=l&&(l.items||[]).find(i=>i.id===id);
-    if(it){it.name=val('jmp_name').trim()||it.name;it.price=parseV(val('jmp_price'));persistJuntos()}
+    if(it){
+      const qty=Math.max(1,parseInt(val('jmp_qty'),10)||1);
+      const unitPrice=parseV(val('jmp_price'));
+      it.name=val('jmp_name').trim()||it.name;
+      it.qty=qty;
+      it.unitPrice=unitPrice;
+      it.price=qty*unitPrice;
+      persistJuntos();
+    }
     jMercadoListSheet(jMktCurId,true);return;
   }
   if(a==='jmktproddel'){
@@ -2980,6 +3016,14 @@ document.addEventListener('change',async e=>{
 document.addEventListener('input',e=>{
   if(e.target.id==='w')pvRender();
   if(e.target.id==='wsearch'){wishSearch=e.target.value;renderApp()}
+  if(e.target.id==='jm_pqty'||e.target.id==='jm_pprice'){
+    const el=document.getElementById('jm_ptotal');
+    if(el)el.textContent=brl(Math.max(1,parseInt(val('jm_pqty'),10)||1)*parseV(val('jm_pprice')));
+  }
+  if(e.target.id==='jmp_qty'||e.target.id==='jmp_price'){
+    const el=document.getElementById('jmp_total');
+    if(el)el.textContent=brl(Math.max(1,parseInt(val('jmp_qty'),10)||1)*parseV(val('jmp_price')));
+  }
 });
 
 function doLogin(){
