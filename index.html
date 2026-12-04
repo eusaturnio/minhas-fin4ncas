@@ -873,9 +873,9 @@ nav.tabs{width:min(436px,calc(100% - 24px))}
    ========================================================================== */
 const AUTH_KEY='fin_auth_user';
 const USERS=[
-  {id:'wes',name:'Wes Oliveira',defaultName:'Wes',role:'Pessoal',initials:'WO',cls:'p1',pass:'wes2026',defaultSync:'wes-financas'},
-  {id:'juntos',name:'Juntos',defaultName:'Juntos',role:'Casal',initials:'♥',cls:'p3',pass:'',noPass:true,defaultSync:'juntos-agenda'},
-  {id:'lucas',name:'Lucas Monteiro',defaultName:'Lucas',role:'Pessoal',initials:'LM',cls:'p2',pass:'lucas482',defaultSync:'lucas-financas'}
+  {id:'wes',name:'Wes Oliveira',defaultName:'Wes',role:'Pessoal',initials:'WO',cls:'p1',email:'wes@financas.app',defaultSync:'wes-financas'},
+  {id:'juntos',name:'Juntos',defaultName:'Juntos',role:'Casal',initials:'♥',cls:'p3',noPass:true,defaultSync:'juntos-agenda'},
+  {id:'lucas',name:'Lucas Monteiro',defaultName:'Lucas',role:'Pessoal',initials:'LM',cls:'p2',email:'lucas@financas.app',defaultSync:'lucas-financas'}
 ];
 const getUserObj=id=>USERS.find(u=>u.id===id)||USERS[0];
 const storageKeyFor=id=>'fin_v1_'+getUserObj(id).id;
@@ -886,6 +886,7 @@ const navStorageKeyFor=id=>'fin_nav_'+getUserObj(id).id;
 let currentUser=(()=>{try{const u=sessionStorage.getItem(AUTH_KEY);return USERS.some(x=>x.id===u)?u:'';}catch(e){return'';}})();
 let selectedLoginId=currentUser||'wes';
 let loginError='';
+let loginLoading=false;
 let avatarUploadTarget='';
 /* Fotos fixas dos perfis: cole aqui a imagem (data:image/jpeg;base64,...) de cada perfil. Elas têm prioridade sobre qualquer foto salva. */
 const FIXED_AVATARS={wes:'',lucas:'',juntos:''};
@@ -1122,6 +1123,7 @@ async function init(){
   if(/claude|anthropic|usercontent/i.test(location.hostname)){synced=false;sync();return}
   try{
     await loadScript('https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js');
+    await loadScript('https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js');
     await loadScript('https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js');
     if(!window.firebase)return;
     if(!firebase.apps.length)firebase.initializeApp(FB_CFG);
@@ -1189,7 +1191,7 @@ function renderLogin(){
           <input class="inp" id="loginPass" type="password" placeholder="Digite sua senha" autocomplete="current-password">
         </div>
         ${loginError?`<div class="login-err">${esc(loginError)}</div>`:''}
-        <button type="button" class="btn" data-a="dologin" style="margin-top:10px">Entrar como ${esc(sel.name.split(' ')[0])}</button>
+        <button type="button" class="btn" data-a="dologin" style="margin-top:10px" ${loginLoading?'disabled':''}>${loginLoading?'Entrando...':'Entrar como '+esc(sel.name.split(' ')[0])}</button>
       </div>`}
     </div>
   </div>`;
@@ -1302,7 +1304,7 @@ function persist(){
   clearTimeout(saveT);
   saveT=setTimeout(async()=>{
     try{
-      await ref.set({months:S.months,fotos:S.fotos||{},limites:S.limites||{},cards:S.cards||null,profile:S.profile||{},prefs:S.prefs||{},widgets:getWidgets(),wishes:S.wishes||[],updatedAt:Date.now()},{merge:true});
+      await ref.set({months:S.months,fotos:S.fotos||{},limites:S.limites||{},cards:S.cards||null,profile:S.profile||{},prefs:S.prefs||{},widgets:getWidgets(),wishes:S.wishes||[],updatedAt:Date.now()});
       if(currentUser===activeUser)synced=true;
     }catch(e){console.error(e);if(currentUser===activeUser)synced=false}
     dirty=false;
@@ -1948,7 +1950,7 @@ function chatSend(t){
       persist();
       say(`✓ Entrada adicionada em <b>${mlabel(mk)}</b>: <b>${esc(p.d||'Entrada')}</b> · ${brl(p.v)}`);
     }else{
-      const cd=p.card||cc||'nu';
+      const availCards=getCards();let cd=p.card||cc||Object.keys(availCards)[0];if(!availCards[cd])cd=Object.keys(availCards)[0];
       M(mk).k.push({id:uid(),d:p.d||'Gasto',v:p.v,w:'Eu',cd,dt:p.dt||defDate(mk),n:p.n||1,cat:guessCat(p.d||'')});
       persist();
       say(`✓ Gasto adicionado em <b>${mlabel(mk)}</b> (${esc((getCards()[cd]||{n:'Cartão'}).n)}): <b>${esc(p.d||'Gasto')}</b> · ${brl(p.v)}`);
@@ -2643,7 +2645,8 @@ document.addEventListener('click',e=>{
     clearTimeout(saveT);dirty=false;
     if(unsubSnap){unsubSnap();unsubSnap=null}
     if(jUnsub){jUnsub();jUnsub=null}
-    currentUser='';loginError='';
+    if(window.firebase&&firebase.auth){try{firebase.auth().signOut().catch(()=>{})}catch(err){}}
+    currentUser='';loginError='';loginLoading=false;
     try{sessionStorage.removeItem(AUTH_KEY)}catch(err){}
     closeS();renderApp();return;
   }
@@ -2678,15 +2681,62 @@ document.addEventListener('click',e=>{
     const d=val('d').trim(),v=parseV(val('v'));
     if(!d||!v){toast('Preencha descrição e valor');return}
     if(id){
-      const x=find(t,id);if(!x)return;
+      const[mk,x]=findAny(t,id);if(!x)return;
+      const oldD=x.d,oldGid=x.gid;
       x.d=d;x.v=v;
-      if(t==='e')x.s=val('s');
-      else if(t==='c'){x.cat=val('cat');x.dia=val('dia').trim();x.p=val('p')==='1'}
+      if(t==='e'){
+        x.s=val('s');
+        if(!x.gid)x.gid=oldGid||uid();
+        const si=KEYS.indexOf(mk);
+        if(si>=0){
+          KEYS.slice(si+1).forEach(fk=>{
+            const fm=M(fk);
+            fm.e.forEach(fx=>{
+              if((oldGid&&fx.gid===oldGid)||norm(fx.d)===norm(oldD)){
+                fx.d=d;fx.v=v;fx.gid=x.gid;
+              }
+            });
+          });
+        }
+      }
+      else if(t==='c'){
+        const catV=val('cat'),diaV=val('dia').trim(),pV=val('p')==='1';
+        x.cat=catV;x.dia=diaV;x.p=pV;
+        if(!x.gid)x.gid=oldGid||uid();
+        const si=KEYS.indexOf(mk);
+        if(si>=0){
+          KEYS.slice(si+1).forEach(fk=>{
+            const fm=M(fk);
+            fm.c.forEach(fx=>{
+              if((oldGid&&fx.gid===oldGid)||norm(fx.d)===norm(oldD)){
+                fx.d=d;fx.v=v;fx.cat=catV;fx.dia=diaV;fx.gid=x.gid;
+              }
+            });
+          });
+        }
+      }
       else{x.cat=val('cat');x.w=val('w').trim()||'Eu';x.cd=val('cd');x.dt=val('dt');x.n=+val('n')||1;if(document.getElementById('r'))x.r=val('r')==='1';if(pf!==undefined){S.fotos=S.fotos||{};const fk=fotoKey(x.w);if(pf===null)delete S.fotos[fk];else S.fotos[fk]=pf}}
     }else{
       const item={id:uid(),d,v};
-      if(t==='e'){item.s=val('s');M(cur).e.push(item)}
-      else if(t==='c'){item.cat=val('cat');item.dia=val('dia').trim();item.p=val('p')==='1';M(cur).c.push(item)}
+      if(t==='e'){
+        item.s=val('s');item.gid=uid();M(cur).e.push(item);
+        const si=KEYS.indexOf(cur);
+        if(si>=0){
+          KEYS.slice(si+1).forEach(fk=>{
+            M(fk).e.push({id:uid(),gid:item.gid,d:item.d,v:item.v,s:'Pendente'});
+          });
+        }
+      }
+      else if(t==='c'){
+        item.cat=val('cat');item.dia=val('dia').trim();item.p=val('p')==='1';item.gid=uid();
+        M(cur).c.push(item);
+        const si=KEYS.indexOf(cur);
+        if(si>=0){
+          KEYS.slice(si+1).forEach(fk=>{
+            M(fk).c.push({id:uid(),gid:item.gid,d:item.d,v:item.v,cat:item.cat,dia:item.dia,p:false});
+          });
+        }
+      }
       else{item.cat=val('cat');item.w=val('w').trim()||'Eu';item.cd=val('cd');item.dt=val('dt');item.n=+val('n')||1;item.r=val('r')==='1';if(pf){S.fotos=S.fotos||{};S.fotos[fotoKey(item.w)]=pf}M(cur).k.push(item)}
     }
     closeS();persist();return;
@@ -2699,8 +2749,19 @@ document.addEventListener('click',e=>{
       confirmSheet('Excluir '+what+'?',(it?`<b>${esc(it.d)}</b> · ${brl(it.v)}.<br>`:'')+'Essa ação não pode ser desfeita.'+inst,'Sim, excluir',`data-a="del" data-t="${t}" data-id="${id}"`);
       return;
     }
-    const[mk]=findAny(t,id);
-    if(mk)M(mk)[t]=M(mk)[t].filter(x=>x.id!==id);
+    const[mk,it]=findAny(t,id);
+    if(mk){
+      M(mk)[t]=M(mk)[t].filter(x=>x.id!==id);
+      if((t==='c'||t==='e')&&it){
+        const si=KEYS.indexOf(mk);
+        if(si>=0){
+          KEYS.slice(si+1).forEach(fk=>{
+            const fm=M(fk);
+            fm[t]=fm[t].filter(x=>x.id!==id&&!(it.gid&&x.gid===it.gid)&&norm(x.d)!==norm(it.d));
+          });
+        }
+      }
+    }
     closeS();persist();return;
   }
 
@@ -2733,7 +2794,7 @@ document.addEventListener('click',e=>{
       confirmSheet('Excluir o cartão '+esc(cards[k].n)+'?',n?`As <b>${n} ${n===1?'compra':'compras'}</b> deste cartão (${brl(tot)}) também serão apagadas de todos os meses.<br>Essa ação não pode ser desfeita.`:'Esse cartão não tem compras. Essa ação não pode ser desfeita.','Sim, excluir cartão',`data-a="delcard" data-k="${k}"`);
       return;
     }
-    Object.values(S.months).forEach(mm=>{mm.k=(mm.k||[]).filter(x=>!mine(x))});
+    Object.values(S.months).forEach(mm=>{mm.k=(mm.k||[]).filter(x=>!mine(x));if(mm.cp)delete mm.cp[k]});
     delete cards[k];
     S.cards=cards;cc=Object.keys(cards)[0];fp='Todos';closeS();persist();return;
   }
@@ -3035,13 +3096,26 @@ document.addEventListener('input',e=>{
   }
 });
 
-function doLogin(){
+async function doLogin(){
+  if(loginLoading)return;
   const sel=getUserObj(selectedLoginId);
   const pass=val('loginPass').trim();
-  if(pass!==sel.pass){loginError='Senha incorreta';renderLogin();return}
-  currentUser=sel.id;loginError='';
-  try{sessionStorage.setItem(AUTH_KEY,sel.id)}catch(err){}
-  loadUserSession(sel.id);renderApp();
+  if(!pass){loginError='Digite sua senha';renderLogin();return}
+  if(!window.firebase||!firebase.auth){loginError='Aguarde a conexão com o Firebase e tente novamente';renderLogin();return}
+  loginLoading=true;loginError='';renderLogin();
+  try{
+    await firebase.auth().signInWithEmailAndPassword(sel.email,pass);
+    currentUser=sel.id;loginError='';loginLoading=false;
+    try{sessionStorage.setItem(AUTH_KEY,sel.id)}catch(err){}
+    loadUserSession(sel.id);renderApp();
+  }catch(err){
+    loginLoading=false;
+    const code=err&&err.code||'';
+    if(code==='auth/wrong-password'||code==='auth/invalid-credential'||code==='auth/user-not-found')loginError='Senha incorreta';
+    else if(code==='auth/too-many-requests')loginError='Muitas tentativas. Tente novamente em instantes';
+    else loginError='Erro ao entrar. Verifique sua conexão e tente novamente';
+    renderLogin();
+  }
 }
 
 document.addEventListener('keydown',e=>{
