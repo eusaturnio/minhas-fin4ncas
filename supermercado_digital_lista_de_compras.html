@@ -1,0 +1,2006 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Mercado - Lista de Compras</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Fonte Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            green: '#16A34A',
+                            greenDark: '#15803D',
+                            grayBg: '#F4F5F7',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Ocultar barra de rolagem horizontal mantendo funcionalidade */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* Animações suaves */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.2s ease-out forwards;
+        }
+
+        /* Evitar zoom automático em inputs no iOS */
+        input, select, textarea {
+            font-size: 16px;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-900 font-sans antialiased selection:bg-green-100 selection:text-green-900">
+
+    <!-- Container Principal Mobile-First (máximo 480px em telas maiores, 100% no mobile) -->
+    <div id="app-container" class="relative mx-auto min-h-screen w-full max-w-[480px] bg-white shadow-xl flex flex-col">
+
+        <!-- ================= TELA 1: INÍCIO (LISTAS E HISTÓRICO) ================= -->
+        <div id="home-view" class="flex-1 flex flex-col pb-8 animate-fade-in">
+            <!-- Cabeçalho Inicial -->
+            <header class="px-4 pt-5 pb-4 bg-white border-b border-gray-100">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-10 h-10 rounded-2xl bg-[#16A34A] text-white flex items-center justify-center shadow-sm shrink-0">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" stroke-linejoin="round"></path>
+                            <path d="M3 6h18" stroke-linecap="round"></path>
+                            <path d="M16 10a4 4 0 0 1-8 0" stroke-linecap="round"></path>
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="text-lg font-bold text-gray-900 leading-tight">Mercado</h1>
+                        <p class="text-xs text-gray-500">Organize suas listas e acompanhe seus gastos</p>
+                    </div>
+                </div>
+
+                <!-- Card de Resumo Rápido -->
+                <div class="mt-4 grid grid-cols-2 gap-2.5">
+                    <div class="bg-[#F4F5F7] rounded-2xl p-3">
+                        <p class="text-[11px] font-medium text-gray-500">Listas ativas</p>
+                        <p id="home-active-lists-count" class="text-lg font-bold text-gray-900 mt-0.5">0</p>
+                    </div>
+                    <div class="bg-green-50 rounded-2xl p-3">
+                        <p class="text-[11px] font-medium text-green-700">Total no histórico</p>
+                        <p id="home-history-total" class="text-lg font-bold text-[#16A34A] mt-0.5">R$ 0,00</p>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Conteúdo da Tela Inicial -->
+            <main class="flex-1 px-4 pt-5 space-y-6">
+                <!-- Seção: Minhas Listas de Compras -->
+                <section>
+                    <div class="flex items-center justify-between mb-3">
+                        <h2 class="text-base font-bold text-gray-900">Minhas Listas de Compras</h2>
+                        <button 
+                            type="button" 
+                            id="open-new-list-btn"
+                            class="inline-flex items-center gap-1 bg-[#16A34A] hover:bg-[#15803D] active:scale-95 text-white text-xs font-semibold px-3.5 py-2 rounded-full transition-all shadow-xs"
+                        >
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                <path d="M12 5v14M5 12h14" stroke-linecap="round"></path>
+                            </svg>
+                            <span>Nova Lista</span>
+                        </button>
+                    </div>
+
+                    <div id="home-lists-container" class="space-y-2.5">
+                        <!-- Cards de listas renderizados via JS -->
+                    </div>
+                </section>
+
+                <!-- Seção: Histórico de Compras -->
+                <section>
+                    <h2 class="text-base font-bold text-gray-900 mb-3">Histórico de Compras</h2>
+                    <div id="home-history-container" class="space-y-2.5">
+                        <!-- Itens do histórico renderizados via JS -->
+                    </div>
+                    <div id="home-history-empty" class="hidden bg-[#F4F5F7] rounded-2xl p-6 text-center">
+                        <p class="text-sm font-medium text-gray-600">Nenhuma compra finalizada ainda</p>
+                        <p class="text-xs text-gray-400 mt-1">Ao finalizar uma compra na sacola, ela aparecerá aqui salva por data.</p>
+                    </div>
+                </section>
+            </main>
+        </div>
+
+        <!-- ================= TELA 2: CATÁLOGO ================= -->
+        <div id="catalog-view" class="hidden flex-1 flex flex-col pb-24 animate-fade-in">
+            <!-- Cabeçalho Fixo -->
+            <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-gray-100">
+                <!-- Linha Superior: Voltar + Nome da Lista + Botão Produto -->
+                <div class="px-4 pt-3 pb-2 flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <button 
+                            type="button" 
+                            id="back-to-home-btn" 
+                            class="p-2 -ml-2 rounded-full hover:bg-gray-100 text-gray-700 transition-colors shrink-0" 
+                            aria-label="Voltar para o início"
+                        >
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <path d="m15 18-6-6 6-6" stroke-linecap="round" stroke-linejoin="round"></path>
+                            </svg>
+                        </button>
+                        <div class="min-w-0">
+                            <h2 id="catalog-list-title" class="text-sm font-bold text-gray-900 truncate">Compras do Mês</h2>
+                            <p id="catalog-list-market" class="text-[11px] text-gray-400 truncate hidden"></p>
+                        </div>
+                    </div>
+
+                    <!-- Botão Discreto: Cadastrar / Gerenciar Produtos -->
+                    <button 
+                        type="button"
+                        id="open-manager-btn"
+                        class="shrink-0 flex items-center justify-center gap-1 bg-[#F4F5F7] hover:bg-gray-200 active:scale-95 text-gray-700 font-medium text-xs px-3 py-2 rounded-full transition-all"
+                        title="Cadastrar ou gerenciar produtos"
+                    >
+                        <svg class="w-4 h-4 text-[#16A34A]" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path d="M12 5v14M5 12h14" stroke-linecap="round"></path>
+                        </svg>
+                        <span>Produto</span>
+                    </button>
+                </div>
+
+                <!-- Barra de Pesquisa -->
+                <div class="px-4 pb-2.5">
+                    <div class="relative flex items-center bg-[#F4F5F7] rounded-full px-3.5 py-2 transition-all focus-within:ring-2 focus-within:ring-green-500/30 focus-within:bg-white focus-within:border focus-within:border-green-500">
+                        <svg class="w-4 h-4 text-gray-400 shrink-0 mr-2.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <circle cx="11" cy="11" r="8"></circle>
+                            <path d="m21 21-4.3-4.3" stroke-linecap="round"></path>
+                        </svg>
+                        <input 
+                            type="text" 
+                            id="search-input" 
+                            placeholder="Buscar produtos" 
+                            class="w-full bg-transparent text-sm text-gray-800 placeholder-gray-400 focus:outline-none"
+                            autocomplete="off"
+                        >
+                        <button 
+                            type="button"
+                            id="clear-search-btn" 
+                            class="hidden ml-1.5 p-1 rounded-full text-gray-400 hover:text-gray-600 hover:bg-gray-200/70 transition-colors"
+                            aria-label="Limpar pesquisa"
+                        >
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                <path d="M18 6 6 18M6 6l12 12" stroke-linecap="round" stroke-linejoin="round"></path>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Barra Horizontal de Categorias com Ícones Outline -->
+                <nav id="categories-nav" class="flex items-center gap-2 overflow-x-auto no-scrollbar px-4 pb-2.5 pt-0.5">
+                    <!-- Preenchido dinamicamente via JS -->
+                </nav>
+            </header>
+
+            <!-- Conteúdo Principal do Catálogo -->
+            <main id="catalog-main" class="flex-1 px-4 pt-4">
+                <!-- Título de status de busca -->
+                <div id="search-status" class="hidden mb-4 flex items-center justify-between">
+                    <p class="text-sm text-gray-500">
+                        Resultados para <span id="search-term-display" class="font-semibold text-gray-800"></span>
+                    </p>
+                    <button type="button" id="reset-filter-btn" class="text-xs font-semibold text-[#16A34A] hover:underline">
+                        Ver tudo
+                    </button>
+                </div>
+
+                <!-- Container das Seções de Produtos -->
+                <div id="products-container" class="space-y-6">
+                    <!-- Seções e cards renderizados via JS -->
+                </div>
+
+                <!-- Estado Vazio -->
+                <div id="empty-search-state" class="hidden py-16 text-center">
+                    <div class="w-16 h-16 mx-auto mb-3 rounded-full bg-[#F4F5F7] flex items-center justify-center text-gray-400">
+                        <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                            <circle cx="11" cy="11" r="8"></circle>
+                            <path d="m21 21-4.3-4.3" stroke-linecap="round"></path>
+                        </svg>
+                    </div>
+                    <h3 class="text-base font-semibold text-gray-800">Nenhum produto encontrado</h3>
+                    <p class="text-sm text-gray-500 mt-1">Tente buscar por outro nome ou cadastre um novo item.</p>
+                    <button type="button" id="empty-add-product-btn" class="mt-4 inline-flex items-center gap-1.5 bg-[#16A34A] text-white text-sm font-medium px-4 py-2 rounded-full hover:bg-[#15803D] transition-colors">
+                        <span>+ Cadastrar Produto</span>
+                    </button>
+                </div>
+            </main>
+
+            <!-- Barra Inferior Fixa ("Ver sacola") -->
+            <div id="bottom-bag-bar" class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[480px] z-30 bg-white border-t border-gray-100 px-4 py-3 shadow-[0_-4px_20px_rgba(0,0,0,0.06)]">
+                <div class="flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="relative w-10 h-10 rounded-full bg-green-50 flex items-center justify-center text-[#16A34A] shrink-0">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" stroke-linejoin="round"></path>
+                                <path d="M3 6h18" stroke-linecap="round"></path>
+                                <path d="M16 10a4 4 0 0 1-8 0" stroke-linecap="round"></path>
+                            </svg>
+                            <span id="bar-badge-count" class="hidden absolute -top-1 -right-1 bg-[#16A34A] text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center">0</span>
+                        </div>
+                        <div class="truncate">
+                            <p id="bar-items-count" class="text-xs text-gray-500 font-medium">0 produtos</p>
+                            <p id="bar-total-price" class="text-base font-bold text-gray-900">R$ 0,00</p>
+                        </div>
+                    </div>
+
+                    <button 
+                        type="button"
+                        id="open-bag-btn"
+                        class="bg-[#16A34A] hover:bg-[#15803D] active:scale-95 text-white font-semibold text-sm px-6 py-3 rounded-full shadow-sm transition-all flex items-center gap-2 shrink-0"
+                    >
+                        <span>Ver sacola</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= TELA 3: SACOLA DE COMPRAS ================= -->
+        <div id="bag-view" class="hidden flex-1 flex flex-col min-h-screen bg-white animate-fade-in">
+            <!-- Cabeçalho da Sacola -->
+            <div class="px-4 py-3.5 border-b border-gray-100 flex items-center justify-between bg-white sticky top-0 z-10">
+                <button type="button" id="close-bag-btn" class="p-2 -ml-2 rounded-full hover:bg-gray-100 text-gray-700 transition-colors" aria-label="Voltar">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path d="m15 18-6-6 6-6" stroke-linecap="round" stroke-linejoin="round"></path>
+                    </svg>
+                </button>
+                <div class="text-center min-w-0">
+                    <h2 class="text-base font-bold text-gray-900">Sua Sacola</h2>
+                    <p id="bag-list-subtitle" class="text-[11px] text-gray-400 truncate"></p>
+                </div>
+                <button type="button" id="clear-bag-btn" class="text-xs font-semibold text-red-500 hover:text-red-600 px-2 py-1 rounded-lg hover:bg-red-50 transition-colors">
+                    Limpar
+                </button>
+            </div>
+
+            <!-- Lista de Itens da Sacola -->
+            <div id="bag-items-container" class="flex-1 overflow-y-auto p-4 space-y-3">
+                <!-- Itens renderizados via JS -->
+            </div>
+
+            <!-- Estado Sacola Vazia -->
+            <div id="bag-empty-state" class="hidden flex-1 flex flex-col items-center justify-center p-8 text-center">
+                <div class="w-20 h-20 rounded-full bg-[#F4F5F7] flex items-center justify-center text-gray-400 mb-4">
+                    <svg class="w-10 h-10" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                        <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" stroke-linejoin="round"></path>
+                        <path d="M3 6h18" stroke-linecap="round"></path>
+                        <path d="M16 10a4 4 0 0 1-8 0" stroke-linecap="round"></path>
+                    </svg>
+                </div>
+                <h3 class="text-base font-bold text-gray-800">Sua sacola está vazia</h3>
+                <p class="text-sm text-gray-500 mt-1 max-w-[240px]">Adicione produtos do catálogo tocando no botão "+" para montar sua lista.</p>
+                <button type="button" id="bag-back-catalog-btn" class="mt-6 bg-[#16A34A] text-white text-sm font-semibold px-6 py-2.5 rounded-full hover:bg-[#15803D] transition-colors">
+                    Ir para o catálogo
+                </button>
+            </div>
+
+            <!-- Resumo Financeiro Fixo no Rodapé da Sacola -->
+            <div id="bag-summary-footer" class="border-t border-gray-100 bg-white p-4 space-y-3 shadow-[0_-4px_20px_rgba(0,0,0,0.04)] sticky bottom-0">
+                <div class="space-y-1.5 text-sm">
+                    <div class="flex justify-between text-gray-500">
+                        <span>Total de itens</span>
+                        <span id="summary-total-items" class="font-medium text-gray-800">0</span>
+                    </div>
+                    <div class="flex justify-between text-gray-500">
+                        <span>Subtotal</span>
+                        <span id="summary-subtotal" class="font-medium text-gray-800">R$ 0,00</span>
+                    </div>
+                    <div class="flex justify-between items-center pt-2 border-t border-gray-100">
+                        <span class="text-base font-bold text-gray-900">TOTAL</span>
+                        <span id="summary-total" class="text-xl font-bold text-[#16A34A]">R$ 0,00</span>
+                    </div>
+                </div>
+                <button type="button" id="finish-purchase-btn" class="w-full bg-[#16A34A] hover:bg-[#15803D] active:scale-[0.99] text-white font-semibold py-3.5 rounded-full transition-all text-sm shadow-sm">
+                    Finalizar Compra
+                </button>
+            </div>
+        </div>
+
+        <!-- ================= TOAST DE FEEDBACK ================= -->
+        <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-200 bg-gray-900/90 backdrop-blur-sm text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg flex items-center gap-2">
+            <svg class="w-4 h-4 text-green-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path d="M20 6 9 17l-5-5" stroke-linecap="round" stroke-linejoin="round"></path>
+            </svg>
+            <span id="toast-message">Produto adicionado</span>
+        </div>
+
+    </div>
+
+    <!-- ================= MODAL: NOVA LISTA DE COMPRAS ================= -->
+    <div id="new-list-modal" class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl animate-fade-in">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-base font-bold text-gray-900">Nova Lista de Compras</h3>
+                <button type="button" id="close-new-list-btn" class="p-1.5 -mr-1.5 rounded-full text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors" aria-label="Fechar">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path d="M18 6 6 18M6 6l12 12" stroke-linecap="round" stroke-linejoin="round"></path>
+                    </svg>
+                </button>
+            </div>
+
+            <form id="new-list-form" class="space-y-3.5">
+                <div>
+                    <label class="block text-xs font-medium text-gray-600 mb-1">Nome da lista *</label>
+                    <input type="text" id="nl-name" required placeholder="Ex: Churrasco, Compras da Semana" class="w-full bg-[#F4F5F7] border border-transparent rounded-xl px-3 py-2.5 text-sm focus:bg-white focus:outline-none focus:border-green-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-gray-600 mb-1">Mercado (opcional)</label>
+                    <input type="text" id="nl-market" placeholder="Ex: Supermercado Central" class="w-full bg-[#F4F5F7] border border-transparent rounded-xl px-3 py-2.5 text-sm focus:bg-white focus:outline-none focus:border-green-500">
+                </div>
+                <button type="submit" class="w-full bg-[#16A34A] hover:bg-[#15803D] text-white font-semibold text-sm py-3 rounded-xl transition-colors">
+                    Criar Lista
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ================= MODAL: RECIBO / DETALHES DO HISTÓRICO ================= -->
+    <div id="receipt-modal" class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full max-h-[85vh] flex flex-col shadow-2xl animate-fade-in overflow-hidden">
+            <div class="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
+                <div>
+                    <h3 id="receipt-title" class="text-base font-bold text-gray-900">Detalhes da Compra</h3>
+                    <p id="receipt-date" class="text-xs text-gray-500 mt-0.5"></p>
+                </div>
+                <button type="button" id="close-receipt-btn" class="p-1.5 -mr-1.5 rounded-full text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors" aria-label="Fechar">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path d="M18 6 6 18M6 6l12 12" stroke-linecap="round" stroke-linejoin="round"></path>
+                    </svg>
+                </button>
+            </div>
+
+            <div id="receipt-items-list" class="flex-1 overflow-y-auto p-5 space-y-2.5">
+                <!-- Itens do recibo renderizados via JS -->
+            </div>
+
+            <div class="p-5 border-t border-gray-100 bg-[#F4F5F7] space-y-3">
+                <div class="flex justify-between items-center">
+                    <span class="text-sm font-bold text-gray-700">TOTAL PAGO</span>
+                    <span id="receipt-total" class="text-lg font-bold text-[#16A34A]">R$ 0,00</span>
+                </div>
+                <button type="button" id="delete-receipt-btn" class="w-full py-2.5 rounded-xl text-xs font-semibold text-red-600 bg-red-50 hover:bg-red-100 transition-colors">
+                    Excluir do histórico
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= MODAL: GERENCIAMENTO E CADASTRO DE PRODUTOS ================= -->
+    <div id="manager-modal" class="fixed inset-0 z-40 hidden bg-black/40 backdrop-blur-xs flex justify-center">
+        <div class="w-full max-w-[480px] bg-white h-full flex flex-col shadow-2xl animate-fade-in">
+            <!-- Cabeçalho -->
+            <div class="px-4 py-3.5 border-b border-gray-100 flex items-center justify-between bg-white sticky top-0 z-10">
+                <button type="button" id="close-manager-btn" class="p-2 -ml-2 rounded-full hover:bg-gray-100 text-gray-700 transition-colors" aria-label="Voltar">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path d="m15 18-6-6 6-6" stroke-linecap="round" stroke-linejoin="round"></path>
+                    </svg>
+                </button>
+                <h2 class="text-base font-bold text-gray-900">Gerenciar Produtos</h2>
+                <div class="w-9"></div>
+            </div>
+
+            <div class="flex-1 overflow-y-auto p-4 space-y-6">
+                <!-- Formulário de Cadastro -->
+                <form id="product-form" class="bg-[#F4F5F7] p-4 rounded-2xl space-y-3.5">
+                    <h3 class="text-sm font-bold text-gray-800">Novo Produto</h3>
+
+                    <div>
+                        <label class="block text-xs font-medium text-gray-600 mb-1">Nome do produto *</label>
+                        <input type="text" id="prod-name" required placeholder="Ex: Arroz Branco Tipo 1" class="w-full bg-white border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-green-500">
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-medium text-gray-600 mb-1">Categoria *</label>
+                            <select id="prod-category" required class="w-full bg-white border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-green-500">
+                                <!-- Opções preenchidas via JS -->
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-gray-600 mb-1">Preço (R$) *</label>
+                            <input type="text" inputmode="decimal" id="prod-price" required placeholder="0,00" oninput="sanitizeDecimalInput(this)" class="w-full bg-white border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-green-500">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-medium text-gray-600 mb-1">Quantidade/Medida *</label>
+                            <input type="text" inputmode="decimal" id="prod-measure" required placeholder="Ex: 1, 500, 1,5" oninput="sanitizeDecimalInput(this)" class="w-full bg-white border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-green-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-gray-600 mb-1">Unidade *</label>
+                            <select id="prod-unit" required class="w-full bg-white border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-green-500">
+                                <option value="kg">kg</option>
+                                <option value="g">g</option>
+                                <option value="L">L</option>
+                                <option value="ml">ml</option>
+                                <option value="un">un</option>
+                                <option value="pct">pct</option>
+                                <option value="cx">cx</option>
+                                <option value="dz">dz</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="w-full bg-[#16A34A] hover:bg-[#15803D] text-white font-semibold text-sm py-3 rounded-xl transition-colors">
+                        Cadastrar Produto
+                    </button>
+                </form>
+
+                <!-- Lista de Produtos Cadastrados -->
+                <div>
+                    <h3 class="text-sm font-bold text-gray-800 mb-3">Produtos no Catálogo (<span id="total-catalog-count">0</span>)</h3>
+                    <div id="manager-products-list" class="space-y-2">
+                        <!-- Lista renderizada via JS -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= MODAL: EDIÇÃO RÁPIDA DO PRODUTO (POP-UP) ================= -->
+    <div id="quick-edit-modal" class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl animate-fade-in">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-base font-bold text-gray-900">Editar Produto</h3>
+                <button type="button" id="close-quick-edit-btn" class="p-1.5 -mr-1.5 rounded-full text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors" aria-label="Fechar">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path d="M18 6 6 18M6 6l12 12" stroke-linecap="round" stroke-linejoin="round"></path>
+                    </svg>
+                </button>
+            </div>
+
+            <form id="quick-edit-form" class="space-y-3.5">
+                <input type="hidden" id="qe-id">
+
+                <div>
+                    <label class="block text-xs font-medium text-gray-600 mb-1">Nome do produto *</label>
+                    <input type="text" id="qe-name" required class="w-full bg-[#F4F5F7] border border-transparent rounded-xl px-3 py-2.5 text-sm focus:bg-white focus:outline-none focus:border-green-500">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium text-gray-600 mb-1">Categoria *</label>
+                    <select id="qe-category" required class="w-full bg-[#F4F5F7] border border-transparent rounded-xl px-3 py-2.5 text-sm focus:bg-white focus:outline-none focus:border-green-500">
+                        <!-- Opções preenchidas via JS -->
+                    </select>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-medium text-gray-600 mb-1">Quantidade/Medida *</label>
+                        <input type="text" inputmode="decimal" id="qe-measure" required oninput="sanitizeDecimalInput(this)" class="w-full bg-[#F4F5F7] border border-transparent rounded-xl px-3 py-2.5 text-sm focus:bg-white focus:outline-none focus:border-green-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-gray-600 mb-1">Unidade *</label>
+                        <select id="qe-unit" required class="w-full bg-[#F4F5F7] border border-transparent rounded-xl px-3 py-2.5 text-sm focus:bg-white focus:outline-none focus:border-green-500">
+                            <option value="kg">kg</option>
+                            <option value="g">g</option>
+                            <option value="L">L</option>
+                            <option value="ml">ml</option>
+                            <option value="un">un</option>
+                            <option value="pct">pct</option>
+                            <option value="cx">cx</option>
+                            <option value="dz">dz</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium text-gray-600 mb-1">Preço (R$) *</label>
+                    <input type="text" inputmode="decimal" id="qe-price" required oninput="sanitizeDecimalInput(this)" class="w-full bg-[#F4F5F7] border border-transparent rounded-xl px-3 py-2.5 text-sm focus:bg-white focus:outline-none focus:border-green-500">
+                </div>
+
+                <div class="flex items-center gap-2 pt-2">
+                    <button type="button" id="qe-delete-btn" class="px-4 py-3 rounded-xl text-sm font-semibold text-red-500 bg-red-50 hover:bg-red-100 transition-colors">
+                        Excluir
+                    </button>
+                    <button type="submit" class="flex-1 bg-[#16A34A] hover:bg-[#15803D] text-white font-semibold text-sm py-3 rounded-xl transition-colors">
+                        Salvar alterações
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ================= MODAL DE CONFIRMAÇÃO CUSTOMIZADO ================= -->
+    <div id="confirm-modal" class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-xs w-full p-5 shadow-2xl animate-fade-in">
+            <h3 id="confirm-title" class="text-base font-bold text-gray-900">Confirmar ação</h3>
+            <p id="confirm-message" class="text-sm text-gray-500 mt-1.5">Tem certeza que deseja continuar?</p>
+            <div class="flex items-center justify-end gap-2 mt-5">
+                <button type="button" id="confirm-cancel-btn" class="px-4 py-2 rounded-xl text-sm font-medium text-gray-600 hover:bg-gray-100 transition-colors">
+                    Cancelar
+                </button>
+                <button type="button" id="confirm-ok-btn" class="px-4 py-2 rounded-xl text-sm font-semibold bg-red-500 hover:bg-red-600 text-white transition-colors">
+                    Confirmar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ================= LÓGICA DA APLICAÇÃO ================= -->
+    <script>
+        /**
+         * Categorias com Ícones SVG Minimalistas em estilo outline
+         */
+        const CATEGORIES = [
+            {
+                id: 'destaques',
+                name: 'Destaques',
+                icon: `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" stroke-linejoin="round"/></svg>`
+            },
+            {
+                id: 'carnes',
+                name: 'Carnes',
+                icon: `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M19.5 12.5c0 4-3.5 7.5-8 7.5-3.5 0-6.5-2-7.5-5-.8-2.4.5-5.5 3-7 2.5-1.5 6-2 9-1 2.2.8 3.5 3 3.5 5.5Z" stroke-linejoin="round"/><circle cx="13.5" cy="11.5" r="1.5"/></svg>`
+            },
+            {
+                id: 'frutas',
+                name: 'Frutas',
+                icon: `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M12 20.94c1.5 0 2.75 1.06 4 1.06 3 0 6-8 6-12.22A4.91 4.91 0 0 0 17 5c-2.22 0-4 1.44-5 2-1-.56-2.78-2-5-2a4.9 4.9 0 0 0-5 4.78C2 14 5 22 8 22c1.25 0 2.5-1.06 4-1.06Z" stroke-linejoin="round"/><path d="M12 7c0-2.5 1.5-4.5 3.5-5" stroke-linecap="round"/></svg>`
+            },
+            {
+                id: 'verduras',
+                name: 'Verduras e legumes',
+                icon: `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z" stroke-linejoin="round"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12" stroke-linecap="round"/></svg>`
+            },
+            {
+                id: 'bebidas',
+                name: 'Bebidas',
+                icon: `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M10 2h4v3l2.5 3.5V20a2 2 0 0 1-2 2h-5a2 2 0 0 1-2-2V8.5L10 5V2Z" stroke-linejoin="round"/><path d="M7.5 12h9"/></svg>`
+            },
+            {
+                id: 'mercearia',
+                name: 'Mercearia',
+                icon: `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" stroke-linejoin="round"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>`
+            },
+            {
+                id: 'laticinios',
+                name: 'Laticínios',
+                icon: `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M8 2h8l1 4v14a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V6l1-4Z" stroke-linejoin="round"/><path d="M7 10h10"/><path d="M9 2v4"/></svg>`
+            },
+            {
+                id: 'higiene',
+                name: 'Higiene',
+                icon: `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M9 3h6v3H9z"/><path d="M12 6v2"/><rect x="7" y="8" width="10" height="13" rx="2"/><path d="M10 13h4"/></svg>`
+            },
+            {
+                id: 'limpeza',
+                name: 'Limpeza',
+                icon: `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M7 10h8l2 11H5l2-11Z" stroke-linejoin="round"/><path d="M11 10V5h4l2 2"/><path d="M15 5V3H9v2"/></svg>`
+            },
+            {
+                id: 'petiscos',
+                name: 'Petiscos',
+                icon: `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M5 4h14l-1 16H6L5 4Z" stroke-linejoin="round"/><path d="M5 8h14"/><circle cx="12" cy="14" r="2"/></svg>`
+            }
+        ];
+
+        /**
+         * Retorna o ícone SVG minimalista da categoria em tamanho compacto (w-6 h-6) para os cards de 4 colunas
+         */
+        function getCategoryIconSmall(categoryId) {
+            const cat = CATEGORIES.find(c => c.id === categoryId) || CATEGORIES[0];
+            return cat.icon.replace('w-4 h-4', 'w-6 h-6 text-gray-400');
+        }
+
+        /**
+         * Retorna o ícone SVG minimalista da categoria em tamanho médio (w-7 h-7) para sacola/lista
+         */
+        function getCategoryIconMedium(categoryId) {
+            const cat = CATEGORIES.find(c => c.id === categoryId) || CATEGORIES[0];
+            return cat.icon.replace('w-4 h-4', 'w-7 h-7 text-gray-400');
+        }
+
+        /**
+         * Catálogo Inicial Completo (92 produtos sem marcas comerciais)
+         */
+        const DEFAULT_PRODUCTS = [
+            // Carnes (10)
+            { id: 'c1', name: 'Peito de Frango', price: 18.90, measure: '1', unit: 'kg', category: 'carnes', featured: true },
+            { id: 'c2', name: 'Coxa e Sobrecoxa', price: 12.90, measure: '1', unit: 'kg', category: 'carnes', featured: false },
+            { id: 'c3', name: 'Carne Moída Patinho', price: 21.50, measure: '500', unit: 'g', category: 'carnes', featured: true },
+            { id: 'c4', name: 'Alcatra Bovina', price: 42.90, measure: '1', unit: 'kg', category: 'carnes', featured: false },
+            { id: 'c5', name: 'Bisteca Suína', price: 19.90, measure: '1', unit: 'kg', category: 'carnes', featured: false },
+            { id: 'c6', name: 'Linguiça Toscana', price: 22.90, measure: '1', unit: 'kg', category: 'carnes', featured: false },
+            { id: 'c7', name: 'Filé de Tilápia', price: 34.90, measure: '800', unit: 'g', category: 'carnes', featured: false },
+            { id: 'c8', name: 'Carne Seca', price: 29.90, measure: '500', unit: 'g', category: 'carnes', featured: false },
+            { id: 'c9', name: 'Costela Bovina', price: 28.90, measure: '1', unit: 'kg', category: 'carnes', featured: false },
+            { id: 'c10', name: 'Fígado Bovino', price: 11.90, measure: '500', unit: 'g', category: 'carnes', featured: false },
+
+            // Frutas (10)
+            { id: 'f1', name: 'Banana Prata', price: 6.49, measure: '1', unit: 'kg', category: 'frutas', featured: true },
+            { id: 'f2', name: 'Maçã Gala', price: 9.90, measure: '1', unit: 'kg', category: 'frutas', featured: false },
+            { id: 'f3', name: 'Laranja Pera', price: 4.99, measure: '1', unit: 'kg', category: 'frutas', featured: false },
+            { id: 'f4', name: 'Mamão Formosa', price: 8.50, measure: '1', unit: 'un', category: 'frutas', featured: false },
+            { id: 'f5', name: 'Melancia', price: 16.90, measure: '1', unit: 'un', category: 'frutas', featured: false },
+            { id: 'f6', name: 'Manga Palmer', price: 7.90, measure: '1', unit: 'kg', category: 'frutas', featured: false },
+            { id: 'f7', name: 'Uva Sem Semente', price: 11.90, measure: '500', unit: 'g', category: 'frutas', featured: false },
+            { id: 'f8', name: 'Limão Taiti', price: 4.50, measure: '1', unit: 'kg', category: 'frutas', featured: false },
+            { id: 'f9', name: 'Abacaxi Pérola', price: 7.99, measure: '1', unit: 'un', category: 'frutas', featured: false },
+            { id: 'f10', name: 'Morango', price: 8.90, measure: '250', unit: 'g', category: 'frutas', featured: true },
+
+            // Verduras e legumes (10)
+            { id: 'v1', name: 'Tomate Italiano', price: 7.50, measure: '1', unit: 'kg', category: 'verduras', featured: true },
+            { id: 'v2', name: 'Cebola Branca', price: 5.90, measure: '1', unit: 'kg', category: 'verduras', featured: false },
+            { id: 'v3', name: 'Batata Inglesa', price: 6.49, measure: '1', unit: 'kg', category: 'verduras', featured: false },
+            { id: 'v4', name: 'Cenoura', price: 4.99, measure: '1', unit: 'kg', category: 'verduras', featured: false },
+            { id: 'v5', name: 'Alface Crespa', price: 3.29, measure: '1', unit: 'un', category: 'verduras', featured: false },
+            { id: 'v6', name: 'Couve Manteiga', price: 3.49, measure: '1', unit: 'un', category: 'verduras', featured: false },
+            { id: 'v7', name: 'Pimentão Verde', price: 5.50, measure: '500', unit: 'g', category: 'verduras', featured: false },
+            { id: 'v8', name: 'Alho Roxo', price: 6.90, measure: '200', unit: 'g', category: 'verduras', featured: false },
+            { id: 'v9', name: 'Abobrinha Italiana', price: 4.80, measure: '1', unit: 'kg', category: 'verduras', featured: false },
+            { id: 'v10', name: 'Brócolis', price: 6.50, measure: '1', unit: 'un', category: 'verduras', featured: false },
+
+            // Bebidas (10)
+            { id: 'b1', name: 'Água Mineral Sem Gás', price: 2.49, measure: '1,5', unit: 'L', category: 'bebidas', featured: false },
+            { id: 'b2', name: 'Água Mineral Com Gás', price: 2.19, measure: '500', unit: 'ml', category: 'bebidas', featured: false },
+            { id: 'b3', name: 'Refrigerante de Cola', price: 3.50, measure: '350', unit: 'ml', category: 'bebidas', featured: true },
+            { id: 'b4', name: 'Refrigerante de Cola', price: 8.99, measure: '2', unit: 'L', category: 'bebidas', featured: false },
+            { id: 'b5', name: 'Refrigerante de Guaraná', price: 8.49, measure: '2', unit: 'L', category: 'bebidas', featured: false },
+            { id: 'b6', name: 'Suco de Laranja Integral', price: 11.90, measure: '1', unit: 'L', category: 'bebidas', featured: true },
+            { id: 'b7', name: 'Suco de Uva Integral', price: 14.90, measure: '1,5', unit: 'L', category: 'bebidas', featured: false },
+            { id: 'b8', name: 'Café Torrado e Moído', price: 16.90, measure: '500', unit: 'g', category: 'bebidas', featured: false },
+            { id: 'b9', name: 'Chá Matte Gelado', price: 7.49, measure: '1,5', unit: 'L', category: 'bebidas', featured: false },
+            { id: 'b10', name: 'Água de Coco', price: 8.90, measure: '1', unit: 'L', category: 'bebidas', featured: false },
+
+            // Mercearia (12)
+            { id: 'm1', name: 'Arroz Branco Tipo 1', price: 24.90, measure: '5', unit: 'kg', category: 'mercearia', featured: true },
+            { id: 'm2', name: 'Arroz Parboilizado', price: 6.49, measure: '1', unit: 'kg', category: 'mercearia', featured: false },
+            { id: 'm3', name: 'Feijão Carioca', price: 8.49, measure: '1', unit: 'kg', category: 'mercearia', featured: true },
+            { id: 'm4', name: 'Feijão Preto', price: 8.90, measure: '1', unit: 'kg', category: 'mercearia', featured: false },
+            { id: 'm5', name: 'Macarrão Espaguete', price: 4.29, measure: '500', unit: 'g', category: 'mercearia', featured: false },
+            { id: 'm6', name: 'Macarrão Parafuso', price: 4.49, measure: '500', unit: 'g', category: 'mercearia', featured: false },
+            { id: 'm7', name: 'Óleo de Soja', price: 6.99, measure: '900', unit: 'ml', category: 'mercearia', featured: false },
+            { id: 'm8', name: 'Azeite de Oliva Extra Virgem', price: 32.90, measure: '500', unit: 'ml', category: 'mercearia', featured: false },
+            { id: 'm9', name: 'Açúcar Cristal', price: 4.79, measure: '1', unit: 'kg', category: 'mercearia', featured: false },
+            { id: 'm10', name: 'Sal Refinado', price: 2.29, measure: '1', unit: 'kg', category: 'mercearia', featured: false },
+            { id: 'm11', name: 'Farinha de Trigo', price: 5.49, measure: '1', unit: 'kg', category: 'mercearia', featured: false },
+            { id: 'm12', name: 'Molho de Tomate Tradicional', price: 2.99, measure: '340', unit: 'g', category: 'mercearia', featured: false },
+
+            // Laticínios (10)
+            { id: 'l1', name: 'Leite Integral', price: 4.89, measure: '1', unit: 'L', category: 'laticinios', featured: true },
+            { id: 'l2', name: 'Leite Desnatado', price: 4.99, measure: '1', unit: 'L', category: 'laticinios', featured: false },
+            { id: 'l3', name: 'Manteiga Com Sal', price: 11.90, measure: '200', unit: 'g', category: 'laticinios', featured: false },
+            { id: 'l4', name: 'Margarina Cremosa', price: 7.49, measure: '500', unit: 'g', category: 'laticinios', featured: false },
+            { id: 'l5', name: 'Queijo Mussarela Fatiado', price: 14.50, measure: '200', unit: 'g', category: 'laticinios', featured: true },
+            { id: 'l6', name: 'Queijo Coalho', price: 18.90, measure: '400', unit: 'g', category: 'laticinios', featured: false },
+            { id: 'l7', name: 'Requeijão Cremoso', price: 7.99, measure: '200', unit: 'g', category: 'laticinios', featured: false },
+            { id: 'l8', name: 'Iogurte Natural', price: 3.49, measure: '170', unit: 'g', category: 'laticinios', featured: false },
+            { id: 'l9', name: 'Creme de Leite', price: 3.79, measure: '200', unit: 'g', category: 'laticinios', featured: false },
+            { id: 'l10', name: 'Leite Condensado', price: 6.49, measure: '395', unit: 'g', category: 'laticinios', featured: false },
+
+            // Higiene (10)
+            { id: 'h1', name: 'Papel Higiênico Folha Dupla', price: 18.90, measure: '12', unit: 'pct', category: 'higiene', featured: true },
+            { id: 'h2', name: 'Sabonete em Barra', price: 3.29, measure: '90', unit: 'g', category: 'higiene', featured: false },
+            { id: 'h3', name: 'Shampoo Hidratante', price: 14.90, measure: '350', unit: 'ml', category: 'higiene', featured: false },
+            { id: 'h4', name: 'Condicionador', price: 15.90, measure: '350', unit: 'ml', category: 'higiene', featured: false },
+            { id: 'h5', name: 'Creme Dental', price: 4.99, measure: '90', unit: 'g', category: 'higiene', featured: false },
+            { id: 'h6', name: 'Escova Dental Macia', price: 6.50, measure: '1', unit: 'un', category: 'higiene', featured: false },
+            { id: 'h7', name: 'Desodorante Roll-on', price: 11.90, measure: '50', unit: 'ml', category: 'higiene', featured: false },
+            { id: 'h8', name: 'Fio Dental', price: 7.90, measure: '50', unit: 'un', category: 'higiene', featured: false },
+            { id: 'h9', name: 'Algodão em Bolas', price: 4.49, measure: '50', unit: 'g', category: 'higiene', featured: false },
+            { id: 'h10', name: 'Lenço Umedecido', price: 9.90, measure: '48', unit: 'un', category: 'higiene', featured: false },
+
+            // Limpeza (10)
+            { id: 'z1', name: 'Detergente Líquido Neutro', price: 2.69, measure: '500', unit: 'ml', category: 'limpeza', featured: true },
+            { id: 'z2', name: 'Sabão em Pó', price: 19.90, measure: '1,6', unit: 'kg', category: 'limpeza', featured: false },
+            { id: 'z3', name: 'Sabão Líquido para Roupas', price: 28.90, measure: '3', unit: 'L', category: 'limpeza', featured: false },
+            { id: 'z4', name: 'Amaciante de Roupas', price: 12.90, measure: '2', unit: 'L', category: 'limpeza', featured: false },
+            { id: 'z5', name: 'Água Sanitária', price: 3.99, measure: '1', unit: 'L', category: 'limpeza', featured: false },
+            { id: 'z6', name: 'Desinfetante Floral', price: 6.49, measure: '1', unit: 'L', category: 'limpeza', featured: false },
+            { id: 'z7', name: 'Limpador Multiuso', price: 5.49, measure: '500', unit: 'ml', category: 'limpeza', featured: false },
+            { id: 'z8', name: 'Esponja de Louça', price: 4.99, measure: '4', unit: 'un', category: 'limpeza', featured: false },
+            { id: 'z9', name: 'Pano de Chão', price: 6.90, measure: '1', unit: 'un', category: 'limpeza', featured: false },
+            { id: 'z10', name: 'Saco de Lixo 50L', price: 11.90, measure: '30', unit: 'un', category: 'limpeza', featured: false },
+
+            // Petiscos (10)
+            { id: 'p1', name: 'Batata Chips Salgada', price: 8.99, measure: '100', unit: 'g', category: 'petiscos', featured: true },
+            { id: 'p2', name: 'Amendoim Torrado', price: 5.90, measure: '150', unit: 'g', category: 'petiscos', featured: false },
+            { id: 'p3', name: 'Biscoito Cream Cracker', price: 4.49, measure: '200', unit: 'g', category: 'petiscos', featured: false },
+            { id: 'p4', name: 'Biscoito Recheado de Chocolate', price: 3.49, measure: '130', unit: 'g', category: 'petiscos', featured: false },
+            { id: 'p5', name: 'Chocolate ao Leite', price: 6.99, measure: '90', unit: 'g', category: 'petiscos', featured: true },
+            { id: 'p6', name: 'Castanha de Caju', price: 12.90, measure: '100', unit: 'g', category: 'petiscos', featured: false },
+            { id: 'p7', name: 'Pipoca para Micro-ondas', price: 3.99, measure: '100', unit: 'g', category: 'petiscos', featured: false },
+            { id: 'p8', name: 'Salgadinho de Milho', price: 4.99, measure: '90', unit: 'g', category: 'petiscos', featured: false },
+            { id: 'p9', name: 'Barra de Cereais', price: 6.49, measure: '3', unit: 'un', category: 'petiscos', featured: false },
+            { id: 'p10', name: 'Paçoca Rolha', price: 7.90, measure: '10', unit: 'un', category: 'petiscos', featured: false }
+        ];
+
+        // Chaves do LocalStorage
+        const STORAGE_KEYS = {
+            PRODUCTS: 'mercado_produtos_v5',
+            LISTS: 'mercado_listas_v5',
+            HISTORY: 'mercado_historico_v5'
+        };
+
+        // Estado da Aplicação
+        let products = [];
+        let lists = [];
+        let history = [];
+        let activeListId = null;
+        let currentView = 'home'; // 'home' | 'catalog' | 'bag'
+        let activeCategory = 'destaques';
+        let searchQuery = '';
+        let toastTimeout = null;
+        let confirmCallback = null;
+        let activeReceiptId = null;
+
+        // ==========================================
+        // UTILITÁRIOS E PERSISTÊNCIA
+        // ==========================================
+        function sanitizeDecimalInput(input) {
+            let val = input.value.replace(/[^0-9.,]/g, '');
+            const match = val.match(/[.,]/);
+            if (match) {
+                const idx = match.index;
+                const before = val.slice(0, idx + 1);
+                const after = val.slice(idx + 1).replace(/[.,]/g, '');
+                val = before + after;
+            }
+            if (input.value !== val) {
+                input.value = val;
+            }
+        }
+
+        function parseDecimal(val) {
+            if (typeof val === 'number') return val;
+            const normalized = String(val || '').replace(',', '.');
+            return parseFloat(normalized);
+        }
+
+        function formatBRL(value) {
+            return Number(value || 0).toLocaleString('pt-BR', {
+                style: 'currency',
+                currency: 'BRL'
+            });
+        }
+
+        function formatDateTimeBR(isoString) {
+            const d = new Date(isoString);
+            const datePart = d.toLocaleDateString('pt-BR');
+            const timePart = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+            return `${datePart} às ${timePart}`;
+        }
+
+        function loadData() {
+            try {
+                const savedProducts = localStorage.getItem(STORAGE_KEYS.PRODUCTS);
+                const parsedProducts = savedProducts ? JSON.parse(savedProducts) : null;
+                if (Array.isArray(parsedProducts) && parsedProducts.length > 0) {
+                    products = parsedProducts;
+                } else {
+                    products = [...DEFAULT_PRODUCTS];
+                    saveProducts();
+                }
+
+                const savedLists = localStorage.getItem(STORAGE_KEYS.LISTS);
+                const parsedLists = savedLists ? JSON.parse(savedLists) : null;
+                if (Array.isArray(parsedLists) && parsedLists.length > 0) {
+                    lists = parsedLists;
+                } else {
+                    lists = [{
+                        id: 'list_default',
+                        name: 'Compras do Mês',
+                        market: '',
+                        bag: []
+                    }];
+                    saveLists();
+                }
+
+                const savedHistory = localStorage.getItem(STORAGE_KEYS.HISTORY);
+                const parsedHistory = savedHistory ? JSON.parse(savedHistory) : null;
+                history = Array.isArray(parsedHistory) ? parsedHistory : [];
+
+                activeListId = lists[0].id;
+            } catch (e) {
+                console.error('Erro ao carregar dados do localStorage:', e);
+                products = [...DEFAULT_PRODUCTS];
+                lists = [{ id: 'list_default', name: 'Compras do Mês', market: '', bag: [] }];
+                history = [];
+                activeListId = lists[0].id;
+                saveProducts();
+                saveLists();
+                saveHistory();
+            }
+        }
+
+        function saveProducts() {
+            try {
+                localStorage.setItem(STORAGE_KEYS.PRODUCTS, JSON.stringify(products));
+            } catch (e) {
+                console.error('Erro ao salvar produtos:', e);
+            }
+        }
+
+        function saveLists() {
+            try {
+                localStorage.setItem(STORAGE_KEYS.LISTS, JSON.stringify(lists));
+            } catch (e) {
+                console.error('Erro ao salvar listas:', e);
+            }
+        }
+
+        function saveHistory() {
+            try {
+                localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(history));
+            } catch (e) {
+                console.error('Erro ao salvar histórico:', e);
+            }
+        }
+
+        function getActiveList() {
+            return lists.find(l => l.id === activeListId) || lists[0];
+        }
+
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            const toastMsg = document.getElementById('toast-message');
+            toastMsg.textContent = message;
+            toast.classList.remove('opacity-0', '-translate-y-2');
+            toast.classList.add('opacity-100', 'translate-y-0');
+
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.remove('opacity-100', 'translate-y-0');
+                toast.classList.add('opacity-0', '-translate-y-2');
+            }, 2000);
+        }
+
+        function showConfirm(title, message, onConfirm) {
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-message').textContent = message;
+            confirmCallback = onConfirm;
+            document.getElementById('confirm-modal').classList.remove('hidden');
+        }
+
+        // ==========================================
+        // NAVEGAÇÃO ENTRE TELAS (SPA)
+        // ==========================================
+        function switchView(viewName) {
+            currentView = viewName;
+            document.getElementById('home-view').classList.toggle('hidden', viewName !== 'home');
+            document.getElementById('catalog-view').classList.toggle('hidden', viewName !== 'catalog');
+            document.getElementById('bag-view').classList.toggle('hidden', viewName !== 'bag');
+            window.scrollTo({ top: 0, behavior: 'instant' });
+            updateUI();
+        }
+
+        function openListInCatalog(listId) {
+            activeListId = listId;
+            const list = getActiveList();
+            document.getElementById('catalog-list-title').textContent = list.name;
+            const marketEl = document.getElementById('catalog-list-market');
+            if (list.market) {
+                marketEl.textContent = list.market;
+                marketEl.classList.remove('hidden');
+            } else {
+                marketEl.classList.add('hidden');
+            }
+            switchView('catalog');
+        }
+
+        // ==========================================
+        // RENDERIZAÇÃO DA TELA INICIAL
+        // ==========================================
+        function calculateListTotals(listBag) {
+            let totalItems = 0;
+            let totalPrice = 0;
+            (listBag || []).forEach(item => {
+                const product = products.find(p => p.id === item.productId);
+                if (product) {
+                    totalItems += item.quantity;
+                    const unitPrice = item.customPrice !== undefined ? item.customPrice : product.price;
+                    totalPrice += unitPrice * item.quantity;
+                }
+            });
+            return { totalItems, totalPrice };
+        }
+
+        function renderHomeView() {
+            document.getElementById('home-active-lists-count').textContent = lists.length;
+            const historyTotal = history.reduce((acc, h) => acc + (h.total || 0), 0);
+            document.getElementById('home-history-total').textContent = formatBRL(historyTotal);
+
+            // Renderizar Listas
+            const listsContainer = document.getElementById('home-lists-container');
+            listsContainer.innerHTML = lists.map(list => {
+                const { totalItems, totalPrice } = calculateListTotals(list.bag);
+                const itemsLabel = totalItems === 1 ? '1 item' : `${totalItems} itens`;
+                return `
+                    <div onclick="openListInCatalog('${list.id}')" class="flex items-center justify-between gap-3 p-3.5 bg-white border border-gray-100 rounded-2xl shadow-xs hover:border-green-200 active:scale-[0.99] transition-all cursor-pointer">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <div class="w-10 h-10 rounded-xl bg-green-50 text-[#16A34A] flex items-center justify-center shrink-0">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2" stroke-linecap="round"/>
+                                    <rect x="9" y="3" width="6" height="4" rx="1"/>
+                                    <path d="M9 12h6M9 16h4" stroke-linecap="round"/>
+                                </svg>
+                            </div>
+                            <div class="min-w-0">
+                                <h3 class="text-sm font-bold text-gray-900 truncate">${list.name}</h3>
+                                <p class="text-xs text-gray-500 truncate">
+                                    ${list.market ? `${list.market} • ` : ''}${itemsLabel}
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-2 shrink-0">
+                            <span class="text-sm font-bold text-[#16A34A]">${formatBRL(totalPrice)}</span>
+                            <button 
+                                type="button" 
+                                onclick="event.stopPropagation(); deleteList('${list.id}')" 
+                                class="p-1.5 text-gray-400 hover:text-red-500 rounded-lg hover:bg-red-50 transition-colors"
+                                title="Excluir lista"
+                            >
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" stroke-linecap="round" stroke-linejoin="round"/>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            // Renderizar Histórico
+            const historyContainer = document.getElementById('home-history-container');
+            const historyEmpty = document.getElementById('home-history-empty');
+
+            if (history.length === 0) {
+                historyContainer.innerHTML = '';
+                historyEmpty.classList.remove('hidden');
+            } else {
+                historyEmpty.classList.add('hidden');
+                historyContainer.innerHTML = history.map(entry => {
+                    const itemsLabel = entry.totalItems === 1 ? '1 item' : `${entry.totalItems} itens`;
+                    return `
+                        <div onclick="openReceiptModal('${entry.id}')" class="flex items-center justify-between gap-3 p-3.5 bg-[#F4F5F7] rounded-2xl hover:bg-gray-200/70 active:scale-[0.99] transition-all cursor-pointer">
+                            <div class="min-w-0">
+                                <p class="text-[11px] font-medium text-gray-500">${formatDateTimeBR(entry.date)}</p>
+                                <h3 class="text-sm font-bold text-gray-900 truncate mt-0.5">${entry.listName}${entry.market ? ` • ${entry.market}` : ''}</h3>
+                                <p class="text-xs text-gray-500">${itemsLabel}</p>
+                            </div>
+                            <div class="text-right shrink-0">
+                                <span class="text-sm font-bold text-[#16A34A]">${formatBRL(entry.total)}</span>
+                                <p class="text-[10px] text-gray-400 mt-0.5">Ver recibo</p>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+        }
+
+        function deleteList(listId) {
+            if (lists.length <= 1) {
+                showToast('Você precisa manter pelo menos uma lista');
+                return;
+            }
+            const list = lists.find(l => l.id === listId);
+            if (!list) return;
+
+            showConfirm('Excluir lista?', `Deseja excluir a lista "${list.name}"?`, () => {
+                lists = lists.filter(l => l.id !== listId);
+                if (activeListId === listId) {
+                    activeListId = lists[0].id;
+                }
+                saveLists();
+                updateUI();
+                showToast('Lista excluída');
+            });
+        }
+
+        function openReceiptModal(historyId) {
+            const entry = history.find(h => h.id === historyId);
+            if (!entry) return;
+            activeReceiptId = historyId;
+
+            document.getElementById('receipt-title').textContent = entry.listName + (entry.market ? ` (${entry.market})` : '');
+            document.getElementById('receipt-date').textContent = formatDateTimeBR(entry.date);
+            document.getElementById('receipt-total').textContent = formatBRL(entry.total);
+
+            const listEl = document.getElementById('receipt-items-list');
+            listEl.innerHTML = entry.items.map(item => `
+                <div class="flex items-center justify-between gap-2 pb-2 border-b border-gray-100 last:border-0">
+                    <div class="min-w-0">
+                        <p class="text-xs font-semibold text-gray-800 truncate">${item.name}</p>
+                        <p class="text-[11px] text-gray-500">${item.quantity}x ${item.measure} ${item.unit} • ${formatBRL(item.unitPrice)}</p>
+                    </div>
+                    <span class="text-xs font-bold text-gray-900 shrink-0">${formatBRL(item.subtotal)}</span>
+                </div>
+            `).join('');
+
+            document.getElementById('receipt-modal').classList.remove('hidden');
+        }
+
+        // ==========================================
+        // LÓGICA DA SACOLA (POR LISTA ATIVA)
+        // ==========================================
+        function getBagItem(productId) {
+            const list = getActiveList();
+            return (list.bag || []).find(item => item.productId === productId);
+        }
+
+        function addToBag(productId) {
+            const product = products.find(p => p.id === productId);
+            const list = getActiveList();
+            if (!product || !list) return;
+
+            const existing = getBagItem(productId);
+            if (existing) {
+                existing.quantity += 1;
+            } else {
+                list.bag.push({
+                    productId: product.id,
+                    quantity: 1,
+                    customPrice: product.price,
+                    customMeasure: product.measure,
+                    customUnit: product.unit
+                });
+            }
+            saveLists();
+            updateUI();
+            showToast(`${product.name} adicionado`);
+        }
+
+        function updateBagQuantity(productId, delta) {
+            const list = getActiveList();
+            const idx = list.bag.findIndex(item => item.productId === productId);
+            if (idx === -1) return;
+
+            const newQty = list.bag[idx].quantity + delta;
+            if (newQty <= 0) {
+                const product = products.find(p => p.id === productId);
+                const productName = product ? product.name : 'este item';
+                showConfirm('Remover da sacola?', `Deseja remover "${productName}" da sua sacola?`, () => {
+                    list.bag = list.bag.filter(item => item.productId !== productId);
+                    saveLists();
+                    updateUI();
+                    showToast('Item removido da sacola');
+                });
+                return;
+            }
+
+            list.bag[idx].quantity = newQty;
+            saveLists();
+            updateUI();
+        }
+
+        function removeFromBag(productId) {
+            const list = getActiveList();
+            const product = products.find(p => p.id === productId);
+            const productName = product ? product.name : 'este item';
+            showConfirm('Remover da sacola?', `Deseja remover "${productName}" da sua sacola?`, () => {
+                list.bag = list.bag.filter(item => item.productId !== productId);
+                saveLists();
+                updateUI();
+                showToast('Item removido da sacola');
+            });
+        }
+
+        function updateBagItemPrice(productId, newPrice) {
+            const item = getBagItem(productId);
+            if (!item) return;
+            const parsed = parseDecimal(newPrice);
+            if (!isNaN(parsed) && parsed >= 0) {
+                item.customPrice = parsed;
+                saveLists();
+                updateBottomBar();
+                renderBagSummary();
+                const subtotalEl = document.getElementById(`bag-subtotal-${productId}`);
+                if (subtotalEl) {
+                    subtotalEl.textContent = formatBRL(item.customPrice * item.quantity);
+                }
+            }
+        }
+
+        function updateBagItemMeasure(productId, measure, unit) {
+            const item = getBagItem(productId);
+            if (!item) return;
+            item.customMeasure = (measure || '').trim() || '1';
+            item.customUnit = unit || 'un';
+            saveLists();
+        }
+
+        function calculateBagTotals() {
+            const list = getActiveList();
+            return calculateListTotals(list ? list.bag : []);
+        }
+
+        // ==========================================
+        // RENDERIZAÇÃO DO CATÁLOGO E SACOLA
+        // ==========================================
+        // UTILITÁRIOS E PERSISTÊNCIA
+        // ==========================================
+        function sanitizeDecimalInput(input) {
+            // Remove qualquer caractere que não seja dígito, ponto ou vírgula
+            let val = input.value.replace(/[^0-9.,]/g, '');
+            // Mantém apenas o primeiro separador decimal (ponto ou vírgula)
+            const match = val.match(/[.,]/);
+            if (match) {
+                const idx = match.index;
+                const before = val.slice(0, idx + 1);
+                const after = val.slice(idx + 1).replace(/[.,]/g, '');
+                val = before + after;
+            }
+            if (input.value !== val) {
+                input.value = val;
+            }
+        }
+
+        function parseDecimal(val) {
+            if (typeof val === 'number') return val;
+            const normalized = String(val || '').replace(',', '.');
+            return parseFloat(normalized);
+        }
+
+        function formatBRL(value) {
+            return Number(value || 0).toLocaleString('pt-BR', {
+                style: 'currency',
+                currency: 'BRL'
+            });
+        }
+
+        function loadData() {
+            try {
+                const savedProducts = localStorage.getItem(STORAGE_KEYS.PRODUCTS);
+                const parsedProducts = savedProducts ? JSON.parse(savedProducts) : null;
+                if (Array.isArray(parsedProducts) && parsedProducts.length > 0) {
+                    products = parsedProducts;
+                } else {
+                    products = [...DEFAULT_PRODUCTS];
+                    saveProducts();
+                }
+
+                const savedBag = localStorage.getItem(STORAGE_KEYS.BAG);
+                const parsedBag = savedBag ? JSON.parse(savedBag) : null;
+                bag = Array.isArray(parsedBag) ? parsedBag : [];
+            } catch (e) {
+                console.error('Erro ao carregar dados do localStorage:', e);
+                products = [...DEFAULT_PRODUCTS];
+                bag = [];
+                saveProducts();
+                saveBag();
+            }
+        }
+
+        function saveProducts() {
+            try {
+                localStorage.setItem(STORAGE_KEYS.PRODUCTS, JSON.stringify(products));
+            } catch (e) {
+                console.error('Erro ao salvar produtos:', e);
+            }
+        }
+
+        function saveBag() {
+            try {
+                localStorage.setItem(STORAGE_KEYS.BAG, JSON.stringify(bag));
+            } catch (e) {
+                console.error('Erro ao salvar sacola:', e);
+            }
+        }
+
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            const toastMsg = document.getElementById('toast-message');
+            toastMsg.textContent = message;
+            toast.classList.remove('opacity-0', '-translate-y-2');
+            toast.classList.add('opacity-100', 'translate-y-0');
+
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.remove('opacity-100', 'translate-y-0');
+                toast.classList.add('opacity-0', '-translate-y-2');
+            }, 2000);
+        }
+
+        function showConfirm(title, message, onConfirm) {
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-message').textContent = message;
+            confirmCallback = onConfirm;
+            document.getElementById('confirm-modal').classList.remove('hidden');
+        }
+
+        // ==========================================
+        // LÓGICA DA SACOLA
+        // ==========================================
+        function getBagItem(productId) {
+            return bag.find(item => item.productId === productId);
+        }
+
+        function addToBag(productId) {
+            const product = products.find(p => p.id === productId);
+            if (!product) return;
+
+            const existing = getBagItem(productId);
+            if (existing) {
+                existing.quantity += 1;
+            } else {
+                bag.push({
+                    productId: product.id,
+                    quantity: 1,
+                    customPrice: product.price,
+                    customMeasure: product.measure,
+                    customUnit: product.unit
+                });
+            }
+            saveBag();
+            updateUI();
+            showToast(`${product.name} adicionado`);
+        }
+
+        function updateBagQuantity(productId, delta) {
+            const idx = bag.findIndex(item => item.productId === productId);
+            if (idx === -1) return;
+
+            const newQty = bag[idx].quantity + delta;
+            if (newQty <= 0) {
+                const product = products.find(p => p.id === productId);
+                const productName = product ? product.name : 'este item';
+                showConfirm('Remover da sacola?', `Deseja remover "${productName}" da sua sacola?`, () => {
+                    bag = bag.filter(item => item.productId !== productId);
+                    saveBag();
+                    updateUI();
+                    showToast('Item removido da sacola');
+                });
+                return;
+            }
+
+            bag[idx].quantity = newQty;
+            saveBag();
+            updateUI();
+        }
+
+        function removeFromBag(productId) {
+            const product = products.find(p => p.id === productId);
+            const productName = product ? product.name : 'este item';
+            showConfirm('Remover da sacola?', `Deseja remover "${productName}" da sua sacola?`, () => {
+                bag = bag.filter(item => item.productId !== productId);
+                saveBag();
+                updateUI();
+                showToast('Item removido da sacola');
+            });
+        }
+
+        function updateBagItemPrice(productId, newPrice) {
+            const item = getBagItem(productId);
+            if (!item) return;
+            const parsed = parseDecimal(newPrice);
+            if (!isNaN(parsed) && parsed >= 0) {
+                item.customPrice = parsed;
+                saveBag();
+                updateBottomBar();
+                renderBagSummary();
+                const subtotalEl = document.getElementById(`bag-subtotal-${productId}`);
+                if (subtotalEl) {
+                    subtotalEl.textContent = formatBRL(item.customPrice * item.quantity);
+                }
+            }
+        }
+
+        function updateBagItemMeasure(productId, measure, unit) {
+            const item = getBagItem(productId);
+            if (!item) return;
+            item.customMeasure = (measure || '').trim() || '1';
+            item.customUnit = unit || 'un';
+            saveBag();
+        }
+
+        function calculateBagTotals() {
+            let totalItems = 0;
+            let totalPrice = 0;
+
+            bag.forEach(item => {
+                const product = products.find(p => p.id === item.productId);
+                if (product) {
+                    totalItems += item.quantity;
+                    const unitPrice = item.customPrice !== undefined ? item.customPrice : product.price;
+                    totalPrice += unitPrice * item.quantity;
+                }
+            });
+
+            return { totalItems, totalPrice };
+        }
+
+        // ==========================================
+        // RENDERIZAÇÃO DA INTERFACE
+        // ==========================================
+        function renderCategories() {
+            const nav = document.getElementById('categories-nav');
+            nav.innerHTML = CATEGORIES.map(cat => {
+                const isActive = activeCategory === cat.id && !searchQuery;
+                return `
+                    <button 
+                        type="button"
+                        onclick="selectCategory('${cat.id}')"
+                        class="shrink-0 flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-medium transition-all border ${
+                            isActive 
+                            ? 'bg-gray-900 text-white border-gray-900 shadow-xs' 
+                            : 'bg-white text-gray-600 border-gray-200 hover:bg-[#F4F5F7]'
+                        }"
+                    >
+                        <span class="${isActive ? 'text-white' : 'text-gray-500'}">${cat.icon}</span>
+                        <span>${cat.name}</span>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function selectCategory(categoryId) {
+            activeCategory = categoryId;
+            searchQuery = '';
+            document.getElementById('search-input').value = '';
+            document.getElementById('clear-search-btn').classList.add('hidden');
+            renderCategories();
+            renderProducts();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function createProductCardHTML(product) {
+            const bagItem = getBagItem(product.id);
+            const qty = bagItem ? bagItem.quantity : 0;
+
+            const actionButtonHTML = qty === 0 
+                ? `<button 
+                        type="button"
+                        onclick="event.stopPropagation(); addToBag('${product.id}')" 
+                        aria-label="Adicionar ${product.name}"
+                        class="absolute bottom-1.5 right-1.5 w-7 h-7 rounded-full bg-white text-gray-900 shadow-md border border-gray-100 flex items-center justify-center hover:scale-105 active:scale-95 transition-transform"
+                    >
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path d="M12 5v14M5 12h14" stroke-linecap="round"></path>
+                        </svg>
+                    </button>`
+                : `<div onclick="event.stopPropagation()" class="absolute bottom-1.5 right-1.5 left-1.5 bg-white rounded-full shadow-md border border-gray-100 flex items-center justify-between px-1 py-0.5 animate-fade-in">
+                        <button 
+                            type="button"
+                            onclick="event.stopPropagation(); updateBagQuantity('${product.id}', -1)" 
+                            class="w-5 h-5 rounded-full flex items-center justify-center text-gray-700 hover:bg-gray-100 active:scale-90 transition-colors"
+                            aria-label="Diminuir quantidade"
+                        >
+                            ${qty === 1 
+                                ? `<svg class="w-3 h-3 text-red-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+                                : `<svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M5 12h14" stroke-linecap="round"/></svg>`
+                            }
+                        </button>
+                        <span class="text-[11px] font-bold text-gray-900 px-0.5">${qty}</span>
+                        <button 
+                            type="button"
+                            onclick="event.stopPropagation(); updateBagQuantity('${product.id}', 1)" 
+                            class="w-5 h-5 rounded-full flex items-center justify-center text-[#16A34A] hover:bg-green-50 active:scale-90 transition-colors"
+                            aria-label="Aumentar quantidade"
+                        >
+                            <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke-linecap="round"/></svg>
+                        </button>
+                    </div>`;
+
+            return `
+                <article onclick="openQuickEditModal('${product.id}')" class="flex flex-col group cursor-pointer">
+                    <!-- Caixa Cinza Clara Compacta com Ícone Minimalista (w-6 h-6) -->
+                    <div class="relative w-full aspect-square bg-[#F4F5F7] rounded-xl p-2 flex items-center justify-center overflow-hidden mb-1.5">
+                        <div class="transition-transform duration-300 group-hover:scale-105">
+                            ${getCategoryIconSmall(product.category)}
+                        </div>
+                        ${actionButtonHTML}
+                    </div>
+
+                    <!-- Preço em Verde -->
+                    <div class="text-xs font-bold text-[#16A34A] leading-tight">
+                        ${formatBRL(product.price)}
+                    </div>
+
+                    <!-- Nome do Produto -->
+                    <h3 class="text-[11px] font-medium text-gray-800 line-clamp-2 mt-0.5 leading-tight">
+                        ${product.name}
+                    </h3>
+
+                    <!-- Medida e Unidade -->
+                    <p class="text-[10px] text-gray-500 mt-0.5 truncate">
+                        ${product.measure} ${product.unit}
+                    </p>
+                </article>
+            `;
+        }
+
+        function renderProducts() {
+            const container = document.getElementById('products-container');
+            const emptyState = document.getElementById('empty-search-state');
+            const searchStatus = document.getElementById('search-status');
+            const searchTermDisplay = document.getElementById('search-term-display');
+
+            // Modo Pesquisa em Tempo Real
+            if (searchQuery.trim() !== '') {
+                searchStatus.classList.remove('hidden');
+                searchTermDisplay.textContent = `"${searchQuery}"`;
+
+                const filtered = products.filter(p => 
+                    p.name.toLowerCase().includes(searchQuery.toLowerCase())
+                );
+
+                if (filtered.length === 0) {
+                    container.innerHTML = '';
+                    emptyState.classList.remove('hidden');
+                } else {
+                    emptyState.classList.add('hidden');
+                    container.innerHTML = `
+                        <div class="grid grid-cols-4 gap-2">
+                            ${filtered.map(createProductCardHTML).join('')}
+                        </div>
+                    `;
+                }
+                return;
+            }
+
+            // Modo Navegação por Categoria
+            searchStatus.classList.add('hidden');
+            emptyState.classList.add('hidden');
+
+            let sectionsHTML = '';
+
+            if (activeCategory === 'destaques') {
+                const featuredProducts = products.filter(p => p.featured);
+                if (featuredProducts.length > 0) {
+                    sectionsHTML += `
+                        <section>
+                            <h2 class="text-base font-bold text-gray-900 mb-3">Destaques</h2>
+                            <div class="grid grid-cols-4 gap-2">
+                                ${featuredProducts.map(createProductCardHTML).join('')}
+                            </div>
+                        </section>
+                    `;
+                }
+
+                // Exibir também as demais categorias abaixo dos destaques
+                CATEGORIES.filter(c => c.id !== 'destaques').forEach(cat => {
+                    const catProducts = products.filter(p => p.category === cat.id);
+                    if (catProducts.length > 0) {
+                        sectionsHTML += `
+                            <section>
+                                <div class="flex items-center justify-between mb-3">
+                                    <h2 class="text-base font-bold text-gray-900">${cat.name}</h2>
+                                    <button type="button" onclick="selectCategory('${cat.id}')" class="text-xs font-semibold text-[#16A34A] hover:underline">Ver todos</button>
+                                </div>
+                                <div class="grid grid-cols-4 gap-2">
+                                    ${catProducts.map(createProductCardHTML).join('')}
+                                </div>
+                            </section>
+                        `;
+                    }
+                });
+            } else {
+                const catObj = CATEGORIES.find(c => c.id === activeCategory);
+                const catProducts = products.filter(p => p.category === activeCategory);
+
+                if (catProducts.length === 0) {
+                    sectionsHTML = `
+                        <div class="py-12 text-center">
+                            <p class="text-sm text-gray-500">Nenhum produto cadastrado em ${catObj ? catObj.name : 'esta categoria'}.</p>
+                        </div>
+                    `;
+                } else {
+                    sectionsHTML = `
+                        <section>
+                            <h2 class="text-base font-bold text-gray-900 mb-3">${catObj ? catObj.name : ''}</h2>
+                            <div class="grid grid-cols-4 gap-2">
+                                ${catProducts.map(createProductCardHTML).join('')}
+                            </div>
+                        </section>
+                    `;
+                }
+            }
+
+            container.innerHTML = sectionsHTML;
+        }
+
+        function updateBottomBar() {
+            const { totalItems, totalPrice } = calculateBagTotals();
+            const countText = totalItems === 1 ? '1 produto' : `${totalItems} produtos`;
+            
+            document.getElementById('bar-items-count').textContent = countText;
+            document.getElementById('bar-total-price').textContent = formatBRL(totalPrice);
+            
+            const badge = document.getElementById('bar-badge-count');
+            if (totalItems > 0) {
+                badge.textContent = totalItems;
+                badge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+            }
+        }
+
+        // ==========================================
+        // RENDERIZAÇÃO DA TELA DA SACOLA
+        // ==========================================
+        function renderBagModal() {
+            const list = getActiveList();
+            const bag = list ? list.bag : [];
+            document.getElementById('bag-list-subtitle').textContent = list ? list.name : '';
+
+            const container = document.getElementById('bag-items-container');
+            const emptyState = document.getElementById('bag-empty-state');
+            const footer = document.getElementById('bag-summary-footer');
+
+            if (bag.length === 0) {
+                container.classList.add('hidden');
+                footer.classList.add('hidden');
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            container.classList.remove('hidden');
+            footer.classList.remove('hidden');
+            emptyState.classList.add('hidden');
+
+            const unitOptions = ['kg', 'g', 'L', 'ml', 'un', 'pct', 'cx', 'dz'];
+
+            container.innerHTML = bag.map(item => {
+                const product = products.find(p => p.id === item.productId);
+                if (!product) return '';
+                const unitPrice = item.customPrice !== undefined ? item.customPrice : product.price;
+                const subtotal = unitPrice * item.quantity;
+                const currentMeasure = item.customMeasure !== undefined ? item.customMeasure : product.measure;
+                const currentUnit = item.customUnit !== undefined ? item.customUnit : product.unit;
+
+                return `
+                    <div class="flex gap-3 p-3 bg-white border border-gray-100 rounded-2xl shadow-xs">
+                        <!-- Ícone da Categoria -->
+                        <div class="w-16 h-16 bg-[#F4F5F7] rounded-xl p-1.5 shrink-0 flex items-center justify-center">
+                            ${getCategoryIconMedium(product.category)}
+                        </div>
+
+                        <!-- Detalhes e Controles -->
+                        <div class="flex-1 min-w-0 flex flex-col justify-between">
+                            <div class="flex items-start justify-between gap-2">
+                                <div class="min-w-0 flex-1">
+                                    <h4 class="text-sm font-semibold text-gray-800 leading-tight line-clamp-1">${product.name}</h4>
+                                    <!-- Edição direta de Medida e Unidade na Sacola -->
+                                    <div class="flex items-center gap-1 mt-1">
+                                        <input 
+                                            type="text" 
+                                            inputmode="decimal"
+                                            id="bag-measure-${product.id}"
+                                            value="${currentMeasure}"
+                                            oninput="sanitizeDecimalInput(this); updateBagItemMeasure('${product.id}', this.value, document.getElementById('bag-unit-${product.id}').value)"
+                                            class="w-12 bg-[#F4F5F7] rounded-md px-1.5 py-0.5 text-[11px] font-medium text-gray-700 focus:outline-none focus:ring-1 focus:ring-green-500"
+                                            aria-label="Medida"
+                                        >
+                                        <select 
+                                            id="bag-unit-${product.id}"
+                                            onchange="updateBagItemMeasure('${product.id}', document.getElementById('bag-measure-${product.id}').value, this.value)"
+                                            class="bg-[#F4F5F7] rounded-md px-1 py-0.5 text-[11px] font-medium text-gray-700 focus:outline-none focus:ring-1 focus:ring-green-500"
+                                            aria-label="Unidade"
+                                        >
+                                            ${unitOptions.map(opt => `<option value="${opt}" ${opt === currentUnit ? 'selected' : ''}>${opt}</option>`).join('')}
+                                        </select>
+                                    </div>
+                                </div>
+                                <button type="button" onclick="removeFromBag('${product.id}')" class="text-gray-400 hover:text-red-500 p-1 -mr-1 transition-colors" title="Remover item">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                        <path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" stroke-linecap="round" stroke-linejoin="round"/>
+                                    </svg>
+                                </button>
+                            </div>
+
+                            <div class="flex items-end justify-between mt-2 gap-2">
+                                <!-- Preço Unitário Editável -->
+                                <div>
+                                    <label class="block text-[10px] text-gray-400">Preço unit. (editar)</label>
+                                    <div class="flex items-center gap-0.5 bg-[#F4F5F7] rounded-lg px-2 py-1 focus-within:ring-1 focus-within:ring-green-500">
+                                        <span class="text-xs font-medium text-gray-500">R$</span>
+                                        <input 
+                                            type="text" 
+                                            inputmode="decimal"
+                                            value="${unitPrice.toFixed(2).replace('.', ',')}"
+                                            onchange="updateBagItemPrice('${product.id}', this.value)"
+                                            oninput="sanitizeDecimalInput(this); updateBagItemPrice('${product.id}', this.value)"
+                                            class="w-16 bg-transparent text-xs font-bold text-gray-800 focus:outline-none"
+                                        >
+                                    </div>
+                                </div>
+
+                                <!-- Quantidade e Subtotal -->
+                                <div class="flex flex-col items-end gap-1">
+                                    <span id="bag-subtotal-${product.id}" class="text-sm font-bold text-[#16A34A]">
+                                        ${formatBRL(subtotal)}
+                                    </span>
+                                    <div class="flex items-center bg-[#F4F5F7] rounded-full p-0.5">
+                                        <button type="button" onclick="updateBagQuantity('${product.id}', -1)" class="w-6 h-6 rounded-full bg-white shadow-xs flex items-center justify-center text-gray-700 hover:bg-gray-50 active:scale-90">
+                                            <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M5 12h14" stroke-linecap="round"/></svg>
+                                        </button>
+                                        <span class="text-xs font-bold text-gray-800 w-7 text-center">${item.quantity}</span>
+                                        <button type="button" onclick="updateBagQuantity('${product.id}', 1)" class="w-6 h-6 rounded-full bg-white shadow-xs flex items-center justify-center text-[#16A34A] hover:bg-green-50 active:scale-90">
+                                            <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke-linecap="round"/></svg>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            renderBagSummary();
+        }
+
+        function renderBagSummary() {
+            const { totalItems, totalPrice } = calculateBagTotals();
+            document.getElementById('summary-total-items').textContent = totalItems;
+            document.getElementById('summary-subtotal').textContent = formatBRL(totalPrice);
+            document.getElementById('summary-total').textContent = formatBRL(totalPrice);
+        }
+
+        // ==========================================
+        // GERENCIADOR DE PRODUTOS E EDIÇÃO RÁPIDA
+        // ==========================================
+        function populateCategorySelect() {
+            const optionsHTML = CATEGORIES.filter(c => c.id !== 'destaques').map(cat => 
+                `<option value="${cat.id}">${cat.name}</option>`
+            ).join('');
+            document.getElementById('prod-category').innerHTML = optionsHTML;
+            document.getElementById('qe-category').innerHTML = optionsHTML;
+        }
+
+        function renderManagerList() {
+            const list = document.getElementById('manager-products-list');
+            document.getElementById('total-catalog-count').textContent = products.length;
+
+            list.innerHTML = products.map(p => `
+                <div class="flex items-center gap-3 p-2.5 bg-white border border-gray-100 rounded-xl">
+                    <div class="w-10 h-10 bg-[#F4F5F7] rounded-lg p-1 shrink-0 flex items-center justify-center">
+                        ${getCategoryIconMedium(p.category)}
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <p class="text-xs font-semibold text-gray-800 truncate">${p.name}</p>
+                        <p class="text-[11px] text-gray-500">${p.measure} ${p.unit} • <span class="text-[#16A34A] font-semibold">${formatBRL(p.price)}</span></p>
+                    </div>
+                    <div class="flex items-center gap-1">
+                        <button type="button" onclick="openQuickEditModal('${p.id}')" class="p-1.5 text-gray-400 hover:text-blue-600 rounded-lg hover:bg-blue-50 transition-colors" title="Editar">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                        </button>
+                        <button type="button" onclick="deleteProduct('${p.id}')" class="p-1.5 text-gray-400 hover:text-red-500 rounded-lg hover:bg-red-50 transition-colors" title="Excluir">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function openQuickEditModal(id) {
+            const p = products.find(item => item.id === id);
+            if (!p) return;
+
+            document.getElementById('qe-id').value = p.id;
+            document.getElementById('qe-name').value = p.name;
+            document.getElementById('qe-category').value = p.category;
+            document.getElementById('qe-measure').value = p.measure;
+            document.getElementById('qe-unit').value = p.unit;
+            document.getElementById('qe-price').value = p.price;
+
+            document.getElementById('quick-edit-modal').classList.remove('hidden');
+        }
+
+        function deleteProduct(id) {
+            const p = products.find(item => item.id === id);
+            if (!p) return;
+
+            showConfirm('Excluir produto?', `Deseja remover "${p.name}" do catálogo?`, () => {
+                products = products.filter(item => item.id !== id);
+                lists.forEach(l => {
+                    l.bag = l.bag.filter(item => item.productId !== id);
+                });
+                saveProducts();
+                saveLists();
+                updateUI();
+                if (!document.getElementById('manager-modal').classList.contains('hidden')) {
+                    renderManagerList();
+                }
+                showToast('Produto excluído');
+            });
+        }
+
+        function updateUI() {
+            if (currentView === 'home') {
+                renderHomeView();
+            } else if (currentView === 'catalog') {
+                renderProducts();
+                updateBottomBar();
+            } else if (currentView === 'bag') {
+                renderBagModal();
+            }
+            if (!document.getElementById('manager-modal').classList.contains('hidden')) {
+                renderManagerList();
+            }
+        }
+
+        // ==========================================
+        // EVENT LISTENERS
+        // ==========================================
+        document.addEventListener('DOMContentLoaded', () => {
+            loadData();
+            renderCategories();
+            populateCategorySelect();
+            switchView('home');
+
+            // Navegação Início <-> Catálogo <-> Sacola
+            document.getElementById('back-to-home-btn').addEventListener('click', () => switchView('home'));
+            document.getElementById('open-bag-btn').addEventListener('click', () => switchView('bag'));
+            document.getElementById('close-bag-btn').addEventListener('click', () => switchView('catalog'));
+            document.getElementById('bag-back-catalog-btn').addEventListener('click', () => switchView('catalog'));
+
+            // Modal Nova Lista
+            const newListModal = document.getElementById('new-list-modal');
+            const closeNewList = () => newListModal.classList.add('hidden');
+            document.getElementById('open-new-list-btn').addEventListener('click', () => {
+                document.getElementById('new-list-form').reset();
+                newListModal.classList.remove('hidden');
+            });
+            document.getElementById('close-new-list-btn').addEventListener('click', closeNewList);
+            newListModal.addEventListener('click', (e) => {
+                if (e.target === newListModal) closeNewList();
+            });
+            document.getElementById('new-list-form').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const name = document.getElementById('nl-name').value.trim();
+                const market = document.getElementById('nl-market').value.trim();
+                if (!name) return;
+
+                const newList = {
+                    id: 'list_' + Date.now(),
+                    name,
+                    market,
+                    bag: []
+                };
+                lists.unshift(newList);
+                saveLists();
+                closeNewList();
+                updateUI();
+                showToast('Lista criada!');
+            });
+
+            // Modal Recibo do Histórico
+            const receiptModal = document.getElementById('receipt-modal');
+            const closeReceipt = () => {
+                receiptModal.classList.add('hidden');
+                activeReceiptId = null;
+            };
+            document.getElementById('close-receipt-btn').addEventListener('click', closeReceipt);
+            receiptModal.addEventListener('click', (e) => {
+                if (e.target === receiptModal) closeReceipt();
+            });
+            document.getElementById('delete-receipt-btn').addEventListener('click', () => {
+                if (!activeReceiptId) return;
+                const targetId = activeReceiptId;
+                showConfirm('Excluir do histórico?', 'Deseja remover esta compra do histórico?', () => {
+                    history = history.filter(h => h.id !== targetId);
+                    saveHistory();
+                    closeReceipt();
+                    updateUI();
+                    showToast('Compra removida do histórico');
+                });
+            });
+
+            // Pesquisa em tempo real
+            const searchInput = document.getElementById('search-input');
+            const clearSearchBtn = document.getElementById('clear-search-btn');
+
+            searchInput.addEventListener('input', (e) => {
+                searchQuery = e.target.value;
+                if (searchQuery.length > 0) {
+                    clearSearchBtn.classList.remove('hidden');
+                } else {
+                    clearSearchBtn.classList.add('hidden');
+                }
+                renderCategories();
+                renderProducts();
+            });
+
+            clearSearchBtn.addEventListener('click', () => {
+                searchQuery = '';
+                searchInput.value = '';
+                clearSearchBtn.classList.add('hidden');
+                renderCategories();
+                renderProducts();
+                searchInput.focus();
+            });
+
+            document.getElementById('reset-filter-btn').addEventListener('click', () => {
+                selectCategory('destaques');
+            });
+
+            // Limpar Sacola
+            document.getElementById('clear-bag-btn').addEventListener('click', () => {
+                const list = getActiveList();
+                if (!list || list.bag.length === 0) return;
+                showConfirm('Limpar sacola?', 'Todos os itens serão removidos da sua sacola.', () => {
+                    list.bag = [];
+                    saveLists();
+                    updateUI();
+                    showToast('Sacola esvaziada');
+                });
+            });
+
+            // Finalizar Compra (Salvar no Histórico por Data)
+            document.getElementById('finish-purchase-btn').addEventListener('click', () => {
+                const list = getActiveList();
+                if (!list || list.bag.length === 0) return;
+
+                showConfirm('Finalizar compra?', 'Deseja finalizar esta compra e salvar no histórico?', () => {
+                    const { totalItems, totalPrice } = calculateBagTotals();
+                    const receiptItems = list.bag.map(item => {
+                        const product = products.find(p => p.id === item.productId);
+                        const unitPrice = item.customPrice !== undefined ? item.customPrice : (product ? product.price : 0);
+                        const measure = item.customMeasure !== undefined ? item.customMeasure : (product ? product.measure : '1');
+                        const unit = item.customUnit !== undefined ? item.customUnit : (product ? product.unit : 'un');
+                        return {
+                            name: product ? product.name : 'Produto',
+                            quantity: item.quantity,
+                            measure,
+                            unit,
+                            unitPrice,
+                            subtotal: unitPrice * item.quantity
+                        };
+                    });
+
+                    const newHistoryEntry = {
+                        id: 'hist_' + Date.now(),
+                        date: new Date().toISOString(),
+                        listName: list.name,
+                        market: list.market || '',
+                        totalItems,
+                        total: totalPrice,
+                        items: receiptItems
+                    };
+
+                    history.unshift(newHistoryEntry);
+                    list.bag = [];
+                    saveHistory();
+                    saveLists();
+                    switchView('home');
+                    showToast('Compra salva no histórico!');
+                });
+            });
+
+            // Modal Gerenciador de Produtos
+            const managerModal = document.getElementById('manager-modal');
+            const openManager = () => {
+                renderManagerList();
+                managerModal.classList.remove('hidden');
+            };
+            document.getElementById('open-manager-btn').addEventListener('click', openManager);
+            document.getElementById('empty-add-product-btn').addEventListener('click', openManager);
+            document.getElementById('close-manager-btn').addEventListener('click', () => {
+                managerModal.classList.add('hidden');
+            });
+
+            // Cadastro de Novo Produto
+            document.getElementById('product-form').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const name = document.getElementById('prod-name').value.trim();
+                const category = document.getElementById('prod-category').value;
+                const price = parseDecimal(document.getElementById('prod-price').value);
+                const measure = document.getElementById('prod-measure').value.trim();
+                const unit = document.getElementById('prod-unit').value;
+
+                if (!name || isNaN(price) || price <= 0 || !measure) return;
+
+                const newProduct = {
+                    id: 'p_' + Date.now(),
+                    name,
+                    category,
+                    price,
+                    measure,
+                    unit,
+                    featured: false
+                };
+
+                products.unshift(newProduct);
+                saveProducts();
+                document.getElementById('product-form').reset();
+                updateUI();
+                showToast('Produto cadastrado!');
+            });
+
+            // Modal de Edição Rápida (Pop-up)
+            const quickEditModal = document.getElementById('quick-edit-modal');
+            const closeQuickEdit = () => quickEditModal.classList.add('hidden');
+            document.getElementById('close-quick-edit-btn').addEventListener('click', closeQuickEdit);
+            quickEditModal.addEventListener('click', (e) => {
+                if (e.target === quickEditModal) closeQuickEdit();
+            });
+
+            document.getElementById('quick-edit-form').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const id = document.getElementById('qe-id').value;
+                const name = document.getElementById('qe-name').value.trim();
+                const category = document.getElementById('qe-category').value;
+                const measure = document.getElementById('qe-measure').value.trim();
+                const unit = document.getElementById('qe-unit').value;
+                const price = parseDecimal(document.getElementById('qe-price').value);
+
+                if (!name || isNaN(price) || price <= 0 || !measure) return;
+
+                const idx = products.findIndex(p => p.id === id);
+                if (idx !== -1) {
+                    products[idx] = { ...products[idx], name, category, measure, unit, price };
+                    
+                    // Atualiza também na sacola da lista ativa caso o produto já esteja lá
+                    const list = getActiveList();
+                    const bagIdx = list.bag.findIndex(item => item.productId === id);
+                    if (bagIdx !== -1) {
+                        list.bag[bagIdx].customPrice = price;
+                        list.bag[bagIdx].customMeasure = measure;
+                        list.bag[bagIdx].customUnit = unit;
+                        saveLists();
+                    }
+
+                    saveProducts();
+                    updateUI();
+                    showToast('Produto atualizado!');
+                }
+                closeQuickEdit();
+            });
+
+            document.getElementById('qe-delete-btn').addEventListener('click', () => {
+                const id = document.getElementById('qe-id').value;
+                const p = products.find(item => item.id === id);
+                if (!p) return;
+
+                showConfirm('Excluir produto?', `Deseja remover "${p.name}" do catálogo?`, () => {
+                    products = products.filter(item => item.id !== id);
+                    lists.forEach(l => {
+                        l.bag = l.bag.filter(item => item.productId !== id);
+                    });
+                    saveProducts();
+                    saveLists();
+                    updateUI();
+                    closeQuickEdit();
+                    showToast('Produto excluído');
+                });
+            });
+
+            // Modal de Confirmação
+            const confirmModal = document.getElementById('confirm-modal');
+            const closeConfirmModal = () => {
+                confirmModal.classList.add('hidden');
+                confirmCallback = null;
+            };
+            document.getElementById('confirm-cancel-btn').addEventListener('click', closeConfirmModal);
+            confirmModal.addEventListener('click', (e) => {
+                if (e.target === confirmModal) {
+                    closeConfirmModal();
+                }
+            });
+            document.getElementById('confirm-ok-btn').addEventListener('click', () => {
+                if (confirmCallback) confirmCallback();
+                closeConfirmModal();
+            });
+        });
+    </script>
+</body>
+</html>
