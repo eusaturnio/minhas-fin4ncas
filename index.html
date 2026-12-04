@@ -852,6 +852,22 @@ nav.tabs{width:min(436px,calc(100% - 24px))}
 .ch-logo>*{margin:0}
 .wav{width:46px;height:46px;border-radius:50%;background:var(--lime);color:var(--acc-deep);font-weight:700;overflow:hidden}
 .wav img{width:100%;height:100%;object-fit:cover;display:block}
+/* ===== Integração isolada: Juntos -> Mercado ===== */
+.wrap.j-mkt-wrap{max-width:480px;padding:0;min-height:100dvh;display:flex;flex-direction:column}
+.j-mkt-top{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:10px 14px;background:var(--bg);border-bottom:1px solid var(--line);
+  position:sticky;top:env(safe-area-inset-top,0px);z-index:9;
+}
+.j-mkt-back{
+  display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:99px;
+  background:var(--card);color:var(--ink);font-size:12.5px;font-weight:700;
+  box-shadow:var(--shadow);
+}
+.j-mkt-frame{
+  width:100%;flex:1;min-height:calc(100dvh - 54px - env(safe-area-inset-top,0px));
+  border:0;display:block;background:#fff;
+}
 </style>
 </head>
 <body>
@@ -1982,6 +1998,7 @@ const J_CATS=['Encontro','Passeio','Viagem','Aniversário','Comemoração','Casa
 const J_COLORS=['','#0f6b5c','#0984e3','#e84393','#e67e22','#6c8f2e'];
 let J={events:[],wishlist:[],birthdays:[],compras:[],mercado:[],metas:[]};
 let jMktCurId='',jMktEdit=false,jMktProdEditId='';
+let jMktFrameOpen=false;
 let jSelectedDate=todayISO();
 let jCalMonth=todayISO().slice(0,7);
 let jCalCatFilter='Todos';
@@ -2205,6 +2222,17 @@ function jTimelineHtml(iso){
     </div>`}).join('')}</div>`;
 }
 function renderJuntos(){
+  if(jMktFrameOpen){
+    document.getElementById('app').innerHTML=`
+    <div class="wrap j-mkt-wrap">
+      <div class="j-mkt-top">
+        <button type="button" class="j-mkt-back" data-a="jmercadoback">‹ Voltar para Juntos</button>
+        <div class="top-r">${userBadgeHtml()}</div>
+      </div>
+      <iframe class="j-mkt-frame" src="supermercado_digital_lista_de_compras.html" title="Mercado - Lista de Compras"></iframe>
+    </div>`;
+    return;
+  }
   const selObj=parseISO(jSelectedDate);
   const start=new Date(selObj);
   start.setDate(selObj.getDate()-selObj.getDay());
@@ -2634,7 +2662,7 @@ document.addEventListener('click',e=>{
     clearTimeout(saveT);dirty=false;
     if(unsubSnap){unsubSnap();unsubSnap=null}
     if(jUnsub){jUnsub();jUnsub=null}
-    currentUser='';loginError='';
+    currentUser='';loginError='';jMktFrameOpen=false;
     try{sessionStorage.removeItem(AUTH_KEY)}catch(err){}
     closeS();renderApp();return;
   }
@@ -2877,7 +2905,8 @@ document.addEventListener('click',e=>{
     J.compras=(J.compras||[]).filter(i=>i.id!==id);persistJuntos();jComprasSheet();return;
   }
 
-  if(a==='jmercado'){jMercadoSheet();return}
+  if(a==='jmercado'){jMktFrameOpen=true;renderJuntos();return}
+  if(a==='jmercadoback'){jMktFrameOpen=false;renderJuntos();return}
   if(a==='jmktnew'){jMercadoNewSheet();return}
   if(a==='jmktcreate'){
     const title=val('jm_title').trim();if(!title){toast('Digite o título da lista');return}
