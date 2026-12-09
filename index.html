@@ -926,7 +926,10 @@ nav.tabs{width:min(436px,calc(100% - 24px))}
 .split-list{display:flex;flex-direction:column;gap:6px;margin-top:10px}
 .split-row{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:7px 10px}
 .split-row b{font-size:13px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.split-row span{font-size:12.5px;font-weight:700;color:var(--acc-deep);font-variant-numeric:tabular-nums}
+.split-vwrap{display:flex;align-items:center;gap:4px;flex:none}
+.split-vwrap small{font-size:11.5px;font-weight:700;color:var(--mut)}
+.split-vinp{width:84px;padding:6px 8px;border-radius:10px;border:1px solid var(--line);background:var(--soft);font-size:12.5px;font-weight:700;color:var(--acc-deep);text-align:right;font-variant-numeric:tabular-nums}
+.split-vinp:focus{outline:none;border-color:var(--acc);background:var(--card)}
 .split-rm{width:24px;height:24px;border-radius:99px;background:#fdeceb;color:var(--neg);font-weight:800;font-size:13px;display:inline-flex;align-items:center;justify-content:center;flex:none}
 .split-sum{margin-top:8px;font-size:12px;color:var(--mut);font-weight:600;display:flex;justify-content:space-between;align-items:center;gap:8px}
 .shared-banner{background:var(--acc-soft);border:1px solid rgba(99,70,210,.16);border-radius:18px;padding:12px;margin-bottom:14px}
@@ -2009,6 +2012,69 @@ function renderEstDropdown(){
   dd.innerHTML=list.map(e=>`<button type="button" class="est-opt" data-a="pickest" data-est="${esc(e)}"><span>${esc(e)}</span></button>`).join('');
   dd.hidden=false;
 }
+const fmtInputV=v=>Number(+v||0).toFixed(2).replace('.',',');
+function syncSplitValues(changedIdx){
+  if(!splitParts.length)return;
+  const total=parseV(val('v')),totalCents=Math.max(0,Math.round(total*100));
+  if(changedIdx===undefined||changedIdx===null){
+    const hasManual=splitParts.some(p=>p.manual);
+    if(!hasManual||splitParts.length===1){
+      const shares=splitAmountCents(total,splitParts.length);
+      splitParts.forEach((p,i)=>{p.v=shares[i]||0;p.manual=false});
+      return;
+    }
+    const autoIdxs=[];let manualCents=0;
+    splitParts.forEach((p,i)=>{
+      if(p.manual){
+        const c=Math.min(totalCents-manualCents,Math.max(0,Math.round((+p.v||0)*100)));
+        p.v=c/100;manualCents+=c;
+      }else autoIdxs.push(i);
+    });
+    if(!autoIdxs.length)autoIdxs.push(splitParts.length-1);
+    const remCents=Math.max(0,totalCents-manualCents);
+    const autoShares=splitAmountCents(remCents/100,autoIdxs.length);
+    autoIdxs.forEach((idx,k)=>{splitParts[idx].v=autoShares[k]||0});
+    return;
+  }
+  const curPart=splitParts[changedIdx];
+  if(!curPart)return;
+  const enteredCents=Math.min(totalCents,Math.max(0,Math.round((+curPart.v||0)*100)));
+  curPart.v=enteredCents/100;
+  curPart.manual=true;
+  if(splitParts.length<2)return;
+  let autoIdxs=splitParts.map((p,i)=>i!==changedIdx&&!p.manual?i:-1).filter(i=>i>=0);
+  if(!autoIdxs.length){
+    const fallback=splitParts.map((_,i)=>i).reverse().find(i=>i!==changedIdx);
+    if(fallback!==undefined){splitParts[fallback].manual=false;autoIdxs=[fallback];}
+  }
+  let usedCents=enteredCents;
+  splitParts.forEach((p,i)=>{
+    if(i!==changedIdx&&!autoIdxs.includes(i)){
+      const c=Math.min(Math.max(0,totalCents-usedCents),Math.max(0,Math.round((+p.v||0)*100)));
+      p.v=c/100;usedCents+=c;
+    }
+  });
+  const remCents=Math.max(0,totalCents-usedCents);
+  const autoShares=splitAmountCents(remCents/100,autoIdxs.length);
+  autoIdxs.forEach((idx,k)=>{splitParts[idx].v=autoShares[k]||0});
+}
+function updateSplitSummaryAndInputs(skipIdx){
+  document.querySelectorAll('.split-vinp').forEach(inp=>{
+    const idx=+inp.dataset.spv;
+    if(idx===skipIdx)return;
+    if(splitParts[idx])inp.value=fmtInputV(splitParts[idx].v);
+  });
+  const sumEl=document.getElementById('sp_sum');
+  if(!sumEl)return;
+  const total=parseV(val('v'));
+  if(splitParts.length>=2&&total>0){
+    const sumV=splitParts.reduce((a,p)=>a+(+p.v||0),0);
+    const hasManual=splitParts.some(p=>p.manual);
+    sumEl.innerHTML=`<span>${splitParts.length} pessoas · Soma: <b>${brl(sumV)}</b></span>${hasManual?'<button type="button" class="fc" data-a="sp_even" style="padding:4px 10px;font-size:11px">Dividir igual</button>':'<span>Divisão igual</span>'}`;
+  }else{
+    sumEl.innerHTML=`<span>${splitParts.length} selecionado(s)</span><span>Mínimo 2 pessoas</span>`;
+  }
+}
 function renderSplitDropdown(){
   const inp=document.getElementById('sp_new'),dd=document.getElementById('sp_dd');
   if(!inp||!dd)return;
@@ -2016,7 +2082,7 @@ function renderSplitDropdown(){
   const list=q?[...all.filter(p=>normEst(p).startsWith(q)),...all.filter(p=>!normEst(p).startsWith(q)&&normEst(p).includes(q))]:all;
   if(!list.length){dd.hidden=true;dd.innerHTML='';return}
   dd.innerHTML=list.map(p=>{
-    const on=splitParts.some(s=>normN(s)===normN(p));
+    const on=splitParts.some(s=>normN(s.w)===normN(p));
     return`<button type="button" class="est-opt" data-a="picksp" data-n="${esc(p)}"><span>${esc(p)}</span>${on?'<small style="color:var(--pos);font-weight:700">✓</small>':''}</button>`;
   }).join('');
   dd.hidden=false;
@@ -2029,26 +2095,19 @@ function renderSplitUI(){
   if(uBox)uBox.hidden=splitMode!=='unica';
   if(box)box.hidden=splitMode!=='dividir';
   if(splitMode!=='dividir')return;
-  const listEl=document.getElementById('sp_list'),sumEl=document.getElementById('sp_sum'),chipsEl=document.getElementById('sp_chips');
+  syncSplitValues();
+  const listEl=document.getElementById('sp_list'),chipsEl=document.getElementById('sp_chips');
   if(chipsEl){
     const known=[myName(),...getSplitPeople()];
     chipsEl.innerHTML=known.map(n=>{
-      const on=splitParts.some(p=>normN(p)===normN(n));
+      const on=splitParts.some(p=>normN(p.w)===normN(n));
       return`<button type="button" class="fc ${on?'on':''}" data-a="sp_toggle" data-n="${esc(n)}">${on?'✓ ':''}${esc(n)}</button>`;
     }).join('');
   }
-  const total=parseV(val('v')),shares=splitParts.length?splitAmountCents(total,splitParts.length):[];
   if(listEl){
-    listEl.innerHTML=splitParts.length?splitParts.map((p,idx)=>`<div class="split-row">${av(p,28)}<b>${esc(p)}</b><span>${brl(shares[idx]||0)}</span><button type="button" class="split-rm" data-a="sp_rm" data-idx="${idx}" aria-label="Remover">×</button></div>`).join(''):'<div class="empty" style="padding:10px 0">Adicione pelo menos 2 pessoas</div>';
+    listEl.innerHTML=splitParts.length?splitParts.map((p,idx)=>`<div class="split-row">${av(p.w,28)}<b>${esc(p.w)}</b><div class="split-vwrap"><small>R$</small><input class="split-vinp" data-spv="${idx}" inputmode="decimal" value="${fmtInputV(p.v)}"></div><button type="button" class="split-rm" data-a="sp_rm" data-idx="${idx}" aria-label="Remover">×</button></div>`).join(''):'<div class="empty" style="padding:10px 0">Adicione pelo menos 2 pessoas</div>';
   }
-  if(sumEl){
-    if(splitParts.length>=2&&total>0){
-      const minS=Math.min(...shares),maxS=Math.max(...shares);
-      sumEl.innerHTML=`<span>${splitParts.length} participantes</span><span>${minS===maxS?brl(minS)+' cada':brl(minS)+' – '+brl(maxS)+' cada'}</span>`;
-    }else{
-      sumEl.innerHTML=`<span>${splitParts.length} selecionado(s)</span><span>Mínimo 2 pessoas</span>`;
-    }
-  }
+  updateSplitSummaryAndInputs();
 }
 function sheet(t,id,opts){
   pf=undefined;
@@ -2094,7 +2153,13 @@ function sheet(t,id,opts){
     return;
   }
   splitMode=isShared?'dividir':'unica';
-  splitParts=isShared&&sharedGroup.length?sharedGroup.map(p=>ME(p.w)?me:p.w):[x?(ME(x.w)?me:x.w):me];
+  if(isShared&&sharedGroup.length){
+    const even=splitAmountCents(x.sharedTotal||x.v,sharedGroup.length);
+    const isEven=sharedGroup.every((p,i)=>Math.round((+p.v||0)*100)===Math.round((even[i]||0)*100));
+    splitParts=sharedGroup.map((p,i)=>({w:ME(p.w)?me:p.w,v:+p.v||0,manual:!isEven&&i<sharedGroup.length-1}));
+  }else{
+    splitParts=[{w:x?(ME(x.w)?me:x.w):me,v:x?+x.v||0:0,manual:false}];
+  }
   const title={e:'Entrada',c:'Conta fixa',k:'Gasto no cartão'}[t];
   kCatManual=!!(x&&x.cat);
   const curCat=x?catOf(x):smartGuessCat(x?x.d:'',x?x.est:'');
@@ -3429,22 +3494,31 @@ document.addEventListener('click',e=>{
   }
   if(a==='pmode'){
     splitMode=el.dataset.m==='dividir'?'dividir':'unica';
-    if(splitMode==='dividir'&&!splitParts.length)splitParts=[myName()];
+    if(splitMode==='dividir'&&!splitParts.length)splitParts=[{w:myName(),v:0,manual:false}];
+    renderSplitUI();
+    return;
+  }
+  if(a==='sp_even'){
+    splitParts.forEach(p=>{p.manual=false});
     renderSplitUI();
     return;
   }
   if(a==='sp_toggle'){
     const name=el.dataset.n||'';if(!name)return;
-    const idx=splitParts.findIndex(p=>normN(p)===normN(name));
+    const idx=splitParts.findIndex(p=>normN(p.w)===normN(name));
     if(idx>=0)splitParts.splice(idx,1);
-    else splitParts.push(name);
+    else splitParts.push({w:name,v:0,manual:false});
+    splitParts.forEach(p=>{p.manual=false});
     renderSplitUI();
     return;
   }
   if(a==='picksp'){
     const raw=el.dataset.n||'',inp=document.getElementById('sp_new'),dd=document.getElementById('sp_dd');
     const me=myName(),canon=(norm(raw)==='eu'||norm(raw)===norm(me))?me:(getSplitPeople().find(p=>norm(p)===norm(raw))||cleanEst(raw));
-    if(canon&&!splitParts.some(p=>normN(p)===normN(canon)))splitParts.push(canon);
+    if(canon&&!splitParts.some(p=>normN(p.w)===normN(canon))){
+      splitParts.push({w:canon,v:0,manual:false});
+      splitParts.forEach(p=>{p.manual=false});
+    }
     if(inp)inp.value='';
     if(dd)dd.hidden=true;
     renderSplitUI();
@@ -3455,7 +3529,10 @@ document.addEventListener('click',e=>{
     const raw=cleanEst(inp?inp.value:'');
     if(!raw){toast('Digite o nome da pessoa');return}
     const me=myName(),canon=(norm(raw)==='eu'||norm(raw)===norm(me))?me:(getSplitPeople().find(p=>norm(p)===norm(raw))||raw);
-    if(!splitParts.some(p=>normN(p)===normN(canon)))splitParts.push(canon);
+    if(!splitParts.some(p=>normN(p.w)===normN(canon))){
+      splitParts.push({w:canon,v:0,manual:false});
+      splitParts.forEach(p=>{p.manual=false});
+    }
     if(norm(canon)!==norm(me))saveSplitPerson(canon);
     if(inp)inp.value='';
     if(dd)dd.hidden=true;
@@ -3464,7 +3541,10 @@ document.addEventListener('click',e=>{
   }
   if(a==='sp_rm'){
     const idx=+el.dataset.idx;
-    if(!isNaN(idx)&&idx>=0&&idx<splitParts.length)splitParts.splice(idx,1);
+    if(!isNaN(idx)&&idx>=0&&idx<splitParts.length){
+      splitParts.splice(idx,1);
+      splitParts.forEach(p=>{p.manual=false});
+    }
     renderSplitUI();
     return;
   }
@@ -3512,8 +3592,8 @@ document.addEventListener('click',e=>{
         const catV=saveCustomCategory(val('cat')),cdV=val('cd'),dtV=val('dt'),nV=+val('n')||1;
         if(splitMode==='dividir'){
           if(splitParts.length<2){toast('Selecione pelo menos 2 pessoas para dividir');return}
-          const shares=splitAmountCents(v,splitParts.length);
-          const pMeta=splitParts.map((name,idx)=>({w:name,v:shares[idx]}));
+          syncSplitValues();
+          const pMeta=splitParts.map(p=>({w:p.w,v:+p.v||0}));
           const sid=x.sharedId||uid();
           const prevMap={};
           if(x.isShared&&x.sharedId){
@@ -3523,11 +3603,11 @@ document.addEventListener('click',e=>{
             M(mk).k=M(mk).k.filter(e=>e.id!==id);
           }
           let firstNewId='';
-          splitParts.forEach((name,idx)=>{
-            saveSplitPerson(name);
-            const prev=prevMap[normN(name)]||{};
+          splitParts.forEach(p=>{
+            saveSplitPerson(p.w);
+            const prev=prevMap[normN(p.w)]||{};
             const nid=uid();if(!firstNewId)firstNewId=nid;
-            M(mk).k.push({id:nid,d,est,v:shares[idx],w:name,cd:cdV,dt:dtV,n:nV,r:ME(name)?false:!!prev.r,...(prev.rs?{rs:prev.rs}:{}),cat:catV,isShared:true,sharedId:sid,sharedTotal:v,sharedParticipants:pMeta});
+            M(mk).k.push({id:nid,d,est,v:+p.v||0,w:p.w,cd:cdV,dt:dtV,n:nV,r:ME(p.w)?false:!!prev.r,...(prev.rs?{rs:prev.rs}:{}),cat:catV,isShared:true,sharedId:sid,sharedTotal:v,sharedParticipants:pMeta});
           });
           if(firstNewId)savedKId=firstNewId;
         }else{
@@ -3566,12 +3646,12 @@ document.addEventListener('click',e=>{
         const catV=saveCustomCategory(val('cat')),cdV=val('cd'),dtV=val('dt'),nV=+val('n')||1,nowTs=Date.now();
         if(splitMode==='dividir'){
           if(splitParts.length<2){toast('Selecione pelo menos 2 pessoas para dividir');return}
-          const shares=splitAmountCents(v,splitParts.length);
-          const pMeta=splitParts.map((name,idx)=>({w:name,v:shares[idx]}));
+          syncSplitValues();
+          const pMeta=splitParts.map(p=>({w:p.w,v:+p.v||0}));
           const sid=uid();
-          splitParts.forEach((name,idx)=>{
-            saveSplitPerson(name);
-            M(cur).k.push({id:uid(),d,est,v:shares[idx],w:name,cd:cdV,dt:dtV,n:nV,r:false,cat:catV,createdAt:nowTs,isShared:true,sharedId:sid,sharedTotal:v,sharedParticipants:pMeta});
+          splitParts.forEach(p=>{
+            saveSplitPerson(p.w);
+            M(cur).k.push({id:uid(),d,est,v:+p.v||0,w:p.w,cd:cdV,dt:dtV,n:nV,r:false,cat:catV,createdAt:nowTs,isShared:true,sharedId:sid,sharedTotal:v,sharedParticipants:pMeta});
           });
         }else{
           const rawW=val('w').trim();item.est=est;item.cat=catV;item.w=(!rawW||norm(rawW)==='eu')?myName():rawW;item.cd=cdV;item.dt=dtV;item.n=nV;item.r=val('r')==='1';item.createdAt=nowTs;
@@ -4087,7 +4167,15 @@ document.addEventListener('input',e=>{
   if(e.target.id==='d')updateAutoCategory();
   if(e.target.id==='est'){renderEstDropdown();updateAutoCategory();}
   if(e.target.id==='sp_new')renderSplitDropdown();
-  if(e.target.id==='v'&&splitMode==='dividir')renderSplitUI();
+  if(e.target.id==='v'&&splitMode==='dividir'){syncSplitValues();updateSplitSummaryAndInputs()}
+  if(e.target.dataset&&e.target.dataset.spv!==undefined&&splitMode==='dividir'){
+    const idx=+e.target.dataset.spv;
+    if(splitParts[idx]){
+      splitParts[idx].v=parseV(e.target.value);
+      syncSplitValues(idx);
+      updateSplitSummaryAndInputs(idx);
+    }
+  }
   if(e.target.id==='jev_title'||e.target.id==='jev_desc'){
     if(!jCatManual){
       const inf=jInferCategory(val('jev_title'),val('jev_loc'),val('jev_desc'));
