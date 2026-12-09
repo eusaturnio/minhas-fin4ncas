@@ -1869,6 +1869,259 @@ function extrato(){
   <button class="btn d" style="margin-top:8px" data-a="close">Fechar</button></div></div>`;
 }
 async function copyTxt(){const t=stmtText(xp,xs);let ok=false;try{await navigator.clipboard.writeText(t);ok=true}catch(e){try{const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();ok=document.execCommand('copy');a.remove()}catch(e2){}}const b=document.getElementById('xc');if(b){b.textContent=ok?'✓ Copiado!':'Não foi possível copiar';setTimeout(()=>{b.textContent='Copiar texto'},1800)}}
+function drawRoundRect(ctx,x,y,w,h,r){
+  const rr=Math.min(r,w/2,h/2);
+  ctx.beginPath();
+  ctx.moveTo(x+rr,y);
+  ctx.arcTo(x+w,y,x+w,y+h,rr);
+  ctx.arcTo(x+w,y+h,x,y+h,rr);
+  ctx.arcTo(x,y+h,x,y,rr);
+  ctx.arcTo(x,y,x+w,y,rr);
+  ctx.closePath();
+}
+function drawDashedDivider(ctx,x1,x2,y,bg){
+  ctx.save();
+  ctx.strokeStyle='#d7dfdc';
+  ctx.lineWidth=2;
+  ctx.setLineDash([8,7]);
+  ctx.beginPath();ctx.moveTo(x1,y);ctx.lineTo(x2,y);ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle=bg;
+  ctx.beginPath();ctx.arc(x1-20,y,14,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.arc(x2+20,y,14,0,Math.PI*2);ctx.fill();
+  ctx.restore();
+}
+function wrapTextLines(ctx,text,maxW){
+  const words=String(text||'').split(/\s+/).filter(Boolean);
+  if(!words.length)return[''];
+  const lines=[];let line=words[0];
+  for(let i=1;i<words.length;i++){
+    const test=line+' '+words[i];
+    if(ctx.measureText(test).width<=maxW)line=test;
+    else{lines.push(line);line=words[i];}
+  }
+  lines.push(line);
+  return lines;
+}
+function buildExtratoCanvas(p,sc){
+  const rows=stmt(p,sc),cards=getCards();
+  const totDue=sum(rows,x=>+x.v||0),totPaid=sum(rows.filter(x=>x.r),x=>+x.v||0),totRest=Math.max(0,totDue-totPaid);
+  const periodLbl=sc==='tudo'?'Tudo em aberto':mlabel(cur);
+  const now=new Date(),genAt=String(now.getDate()).padStart(2,'0')+'/'+String(now.getMonth()+1).padStart(2,'0')+'/'+now.getFullYear()+' às '+String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
+  const cardGroups=new Map();
+  rows.forEach(x=>{
+    const cd=x.cd||'nu',cInfo=cards[cd]||{n:'Cartão',c:'#0f6b5c'};
+    if(!cardGroups.has(cd))cardGroups.set(cd,{cd,name:cInfo.n,color:cInfo.c||'#0f6b5c',tot:0,rest:0,count:0});
+    const g=cardGroups.get(cd);
+    g.tot+=(+x.v||0);
+    if(!x.r)g.rest+=(+x.v||0);
+    g.count++;
+  });
+  const cardList=[...cardGroups.values()];
+
+  const W=960,padX=44,cardX=padX,cardW=W-padX*2,inX=cardX+36,inW=cardW-72;
+  const bg='#eef2f1';
+  const measureC=document.createElement('canvas').getContext('2d');
+  measureC.font='700 24px "Plus Jakarta Sans", Inter, system-ui, sans-serif';
+  const itemLayouts=rows.map(x=>{
+    const title=x.d+(x.est?' · '+x.est:'');
+    const lines=wrapTextLines(measureC,title,inW-240);
+    const h=88+Math.max(1,lines.length)*30;
+    return{x,lines,h};
+  });
+  const cardSummaryRows=Math.ceil(cardList.length/2);
+  const cardSummaryH=cardList.length?(56+cardSummaryRows*84+20):0;
+  const itemsH=itemLayouts.length?(58+itemLayouts.reduce((a,b)=>a+b.h+14,0)):110;
+  const H=Math.max(760,44+168+26+182+34+cardSummaryH+(cardList.length?34:0)+itemsH+34+150+44);
+
+  const canvas=document.createElement('canvas');
+  canvas.width=W;canvas.height=H;
+  const ctx=canvas.getContext('2d');
+
+  // Background
+  ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+
+  // Main white receipt card
+  ctx.save();
+  ctx.shadowColor='rgba(13,33,28,0.09)';ctx.shadowBlur=32;ctx.shadowOffsetY=12;
+  ctx.fillStyle='#ffffff';
+  drawRoundRect(ctx,cardX,44,cardW,H-88,30);
+  ctx.fill();
+  ctx.restore();
+
+  let y=86;
+  // 1. Cabeçalho
+  ctx.fillStyle='#0f6b5c';
+  ctx.font='700 18px "Plus Jakarta Sans", Inter, system-ui, sans-serif';
+  ctx.fillText('MINHAS FINANÇAS',inX,y);
+  ctx.fillStyle='#6b7874';
+  ctx.font='600 17px "Plus Jakarta Sans", Inter, system-ui, sans-serif';
+  const genTxt='Gerado em '+genAt;
+  ctx.fillText(genTxt,inX+inW-ctx.measureText(genTxt).width,y);
+  y+=44;
+  ctx.fillStyle='#161615';
+  ctx.font='800 36px "Plus Jakarta Sans", Inter, system-ui, sans-serif';
+  ctx.fillText('Extrato financeiro',inX,y);
+  y+=36;
+  ctx.fillStyle='#4b5653';
+  ctx.font='600 21px "Plus Jakarta Sans", Inter, system-ui, sans-serif';
+  ctx.fillText('Responsável: '+p+'   ·   Período: '+periodLbl,inX,y);
+  y+=34;
+  drawDashedDivider(ctx,inX-16,inX+inW+16,y,bg);
+  y+=30;
+
+  // 2. Resumo financeiro (4 cards em grade 2x2)
+  const tileW=(inW-16)/2,tileH=82;
+  const tiles=[
+    {lbl:'Valor total devido',val:brl(totDue),col:'#161615',bg:'#f5f8f7'},
+    {lbl:'Valor já pago',val:brl(totPaid),col:'#1e7e45',bg:'#eef8f1'},
+    {lbl:'Saldo restante',val:brl(totRest),col:totRest>0?'#b45309':'#1e7e45',bg:totRest>0?'#fef8ea':'#eef8f1'},
+    {lbl:'Lançamentos',val:String(rows.length)+' '+(rows.length===1?'compra':'compras'),col:'#161615',bg:'#f5f8f7'}
+  ];
+  tiles.forEach((tl,idx)=>{
+    const tx=inX+(idx%2)*(tileW+16),ty=y+Math.floor(idx/2)*(tileH+14);
+    ctx.fillStyle=tl.bg;
+    drawRoundRect(ctx,tx,ty,tileW,tileH,16);ctx.fill();
+    ctx.fillStyle='#63706c';
+    ctx.font='600 17px "Plus Jakarta Sans", Inter, system-ui, sans-serif';
+    ctx.fillText(tl.lbl,tx+18,ty+30);
+    ctx.fillStyle=tl.col;
+    ctx.font='800 26px "Plus Jakarta Sans", Inter, system-ui, sans-serif';
+    ctx.fillText(tl.val,tx+18,ty+64);
+  });
+  y+=tileH*2+14+30;
+
+  // 3. Cartões utilizados
+  if(cardList.length){
+    drawDashedDivider(ctx,inX-16,inX+inW+16,y,bg);
+    y+=34;
+    ctx.fillStyle='#161615';
+    ctx.font='800 22px "Plus Jakarta Sans", Inter, system-ui, sans-serif';
+    ctx.fillText('Cartões utilizados',inX,y);
+    y+=20;
+    cardList.forEach((g,idx)=>{
+      const gx=inX+(idx%2)*(tileW+16),gy=y+Math.floor(idx/2)*84;
+      ctx.fillStyle='#f8faf9';
+      drawRoundRect(ctx,gx,gy,tileW,72,14);ctx.fill();
+      ctx.strokeStyle='#e2e8e6';ctx.lineWidth=1.5;ctx.stroke();
+      ctx.fillStyle=g.color;
+      ctx.beginPath();ctx.arc(gx+20,gy+26,6,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='#161615';
+      ctx.font='700 19px "Plus Jakarta Sans", Inter, system-ui, sans-serif';
+      ctx.fillText(g.name+' ('+g.count+')',gx+34,gy+32);
+      ctx.fillStyle='#5f6c68';
+      ctx.font='600 16px "Plus Jakarta Sans", Inter, system-ui, sans-serif';
+      ctx.fillText('Total: '+brl(g.tot)+'  ·  Pendente: '+brl(g.rest),gx+18,gy+56);
+    });
+    y+=cardSummaryRows*84+20;
+  }
+
+  // 4. Detalhamento dos lançamentos (mini-cards individuais)
+  drawDashedDivider(ctx,inX-16,inX+inW+16,y,bg);
+  y+=34;
+  ctx.fillStyle='#161615';
+  ctx.font='800 22px "Plus Jakarta Sans", Inter, system-ui, sans-serif';
+  ctx.fillText('Detalhamento do extrato',inX,y);
+  y+=22;
+
+  if(!itemLayouts.length){
+    ctx.fillStyle='#6b7874';
+    ctx.font='600 20px "Plus Jakarta Sans", Inter, system-ui, sans-serif';
+    ctx.fillText('Nenhum lançamento neste período.',inX,y+44);
+    y+=88;
+  }else{
+    itemLayouts.forEach(({x,lines,h})=>{
+      const cInfo=cards[x.cd||'nu']||{n:'Cartão',c:'#0f6b5c'};
+      ctx.fillStyle='#fafcfb';
+      drawRoundRect(ctx,inX,y,inW,h,16);ctx.fill();
+      ctx.strokeStyle='#e3e9e7';ctx.lineWidth=1.5;ctx.stroke();
+
+      // Card badge + date
+      ctx.fillStyle=cInfo.c||'#0f6b5c';
+      ctx.beginPath();ctx.arc(inX+20,y+25,5,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='#3b4744';
+      ctx.font='700 16px "Plus Jakarta Sans", Inter, system-ui, sans-serif';
+      const dtStr=x.dt?fd(x.dt):fk2(x.fk);
+      const parcStr=x.n>1?' · Parcela '+x.pn+'/'+x.n:'';
+      const shStr=x.isShared?' · Compartilhada':'';
+      ctx.fillText(cInfo.n+' · '+dtStr+parcStr+shStr,inX+32,y+30);
+
+      // Status pill top-right
+      const stTxt=x.r?'Reembolsado':'Pendente';
+      ctx.font='700 15px "Plus Jakarta Sans", Inter, system-ui, sans-serif';
+      const stW=ctx.measureText(stTxt).width+24;
+      ctx.fillStyle=x.r?'#eaf6ed':'#fcf3d9';
+      drawRoundRect(ctx,inX+inW-stW-16,y+12,stW,28,14);ctx.fill();
+      ctx.fillStyle=x.r?'#1e7e45':'#9e6c00';
+      ctx.fillText(stTxt,inX+inW-stW-4,y+31);
+
+      // Description lines
+      ctx.fillStyle='#161615';
+      ctx.font='700 22px "Plus Jakarta Sans", Inter, system-ui, sans-serif';
+      lines.forEach((ln,li)=>ctx.fillText(ln,inX+18,y+64+li*29));
+
+      // Valor devido (right) & Valor original (bottom-left)
+      const origVal=x.isShared?(+x.sharedTotal||+x.v):(+x.v*(+x.n||1));
+      ctx.fillStyle='#63706c';
+      ctx.font='600 16px "Plus Jakarta Sans", Inter, system-ui, sans-serif';
+      const origTxt=(Math.abs(origVal-(+x.v))>0.01)?'Valor original: '+brl(origVal):'Valor à vista: '+brl(origVal);
+      ctx.fillText(origTxt,inX+18,y+h-16);
+
+      const dueTxt=brl(x.v);
+      ctx.fillStyle='#161615';
+      ctx.font='800 24px "Plus Jakarta Sans", Inter, system-ui, sans-serif';
+      ctx.fillText(dueTxt,inX+inW-ctx.measureText(dueTxt).width-18,y+h-16);
+
+      y+=h+14;
+    });
+  }
+
+  // 5. Rodapé
+  y+=14;
+  drawDashedDivider(ctx,inX-16,inX+inW+16,y,bg);
+  y+=40;
+  ctx.fillStyle='#5f6c68';
+  ctx.font='700 19px "Plus Jakarta Sans", Inter, system-ui, sans-serif';
+  ctx.fillText('Total geral devido',inX,y);
+  ctx.fillStyle=totRest>0?'#161615':'#1e7e45';
+  ctx.font='800 32px "Plus Jakarta Sans", Inter, system-ui, sans-serif';
+  const totTxt=brl(totRest);
+  ctx.fillText(totTxt,inX+inW-ctx.measureText(totTxt).width,y+4);
+  y+=38;
+  ctx.fillStyle='#798682';
+  ctx.font='600 16px "Plus Jakarta Sans", Inter, system-ui, sans-serif';
+  ctx.fillText('Extrato gerado pelo aplicativo · '+periodLbl,inX,y);
+
+  return canvas;
+}
+let lastExtratoJpgUrl='';
+async function shareExtratoWhatsApp(){
+  const p=xp,sc=xs;
+  if(!stmt(p,sc).length){toast('Nenhum lançamento para gerar o extrato');return}
+  const canvas=buildExtratoCanvas(p,sc);
+  const blob=await new Promise(res=>canvas.toBlob(res,'image/jpeg',0.94));
+  if(!blob){toast('Não foi possível gerar a imagem');return}
+  const safeName=norm(p).replace(/[^a-z0-9]+/g,'-')||'extrato';
+  const fileName='extrato-'+safeName+'.jpg';
+  const file=new File([blob],fileName,{type:'image/jpeg'});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){
+    try{
+      await navigator.share({files:[file],title:'Extrato financeiro · '+p});
+      return;
+    }catch(err){
+      if(err&&err.name==='AbortError')return;
+    }
+  }
+  if(lastExtratoJpgUrl)try{URL.revokeObjectURL(lastExtratoJpgUrl)}catch(e){}
+  lastExtratoJpgUrl=URL.createObjectURL(blob);
+  document.getElementById('ov').innerHTML=`<div class="ov" data-a="close"><div class="sheet" data-a="stop">
+    <h2>Extrato em JPG · ${esc(p)}</h2>
+    <p class="sub" style="margin-bottom:10px">Seu navegador não permite anexar arquivos direto no compartilhamento. Baixe a imagem JPG abaixo e envie no WhatsApp:</p>
+    <div style="border:1px solid var(--line);border-radius:16px;overflow:hidden;max-height:52vh;overflow-y:auto;margin-bottom:12px;background:#eef2f1"><img src="${lastExtratoJpgUrl}" alt="Extrato financeiro" style="width:100%;display:block"></div>
+    <a class="btn" style="background:#25d366;color:#fff;text-decoration:none" href="${lastExtratoJpgUrl}" download="${esc(fileName)}">Baixar imagem JPG</a>
+    <button type="button" class="btn sec" style="margin-top:8px" data-a="extback">Voltar ao extrato</button>
+  </div></div>`;
+}
 
 let wishEditSize='1x2';
 function wishSheet(id){
@@ -3755,7 +4008,8 @@ document.addEventListener('click',e=>{
   if(a==='ext'){xp=el.dataset.p;xs='mes';extrato();return}
   if(a==='xs'){xs=k;extrato();return}
   if(a==='xcopy'){copyTxt();return}
-  if(a==='xwa'){window.open('https://wa.me/?text='+encodeURIComponent(stmtText(xp,xs)),'_blank');return}
+  if(a==='xwa'){shareExtratoWhatsApp();return}
+  if(a==='extback'){extrato();return}
 
   /* Widgets */
   if(a==='togglewedit'){editWidgets=!editWidgets;renderApp();return}
