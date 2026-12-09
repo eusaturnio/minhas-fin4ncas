@@ -973,6 +973,20 @@ nav.tabs{width:min(436px,calc(100% - 24px))}
 .klist-val b{font-size:11px;line-height:1.15}
 @media (max-width:380px){.klist-hd,.klist-row{grid-template-columns:34px minmax(0,1.4fr) minmax(0,1fr) minmax(0,.8fr) 58px;gap:4px}.klist-desc,.klist-val b{font-size:10.5px}.klist-est,.klist-cat,.klist-dt{font-size:9.5px}}
 .cat-hint{margin-top:5px;font-size:11.5px;color:var(--acc-deep);font-weight:600;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+button.shared-p{cursor:pointer;text-align:left;width:100%;transition:transform .12s,border-color .15s,box-shadow .15s}
+button.shared-p:active{transform:scale(.98)}
+.ch-cats-hd{font-size:11px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.35px;padding:4px 4px 6px}
+.ch-cat-row{padding:7px 4px;border-top:1px solid var(--line)}
+.ch-cat-row:first-of-type{border-top:0}
+.ch-cat-top{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12.5px;margin-bottom:5px}
+.ch-cat-top b{color:var(--ink);font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ch-cat-meta{display:inline-flex;align-items:center;gap:6px;flex:none;font-variant-numeric:tabular-nums}
+.ch-cat-meta strong{color:var(--ink);font-size:12.5px;font-weight:700}
+.ch-cat-meta span{font-size:11px;font-weight:700;color:var(--acc-deep);background:var(--acc-soft);padding:1px 7px;border-radius:99px}
+.ch-cat-row .bar{height:6px;margin:0}
+.ch-foot-discreet{display:flex;justify-content:flex-end;padding:4px 8px 6px}
+.ch-del-discreet{background:transparent;color:var(--mut);font-size:11.5px;font-weight:600;padding:5px 10px;border-radius:99px;border:1px solid var(--line);transition:color .15s,border-color .15s}
+.ch-del-discreet:hover,.ch-del-discreet:active{color:var(--neg);border-color:#f1c7c4}
 </style>
 </head>
 <body>
@@ -1586,7 +1600,7 @@ function getSharedGroup(x){
     const[mk]=findAny('k',x.id);
     if(mk){
       const linked=(M(mk).k||[]).filter(e=>e.sharedId===x.sharedId);
-      if(linked.length)return linked.map(e=>({w:e.w,v:+e.v||0}));
+      if(linked.length)return linked.map(e=>({id:e.id,w:e.w,v:+e.v||0,r:mk===cur?!!e.r:!!(e.rs&&e.rs[cur])}));
     }
   }
   return Array.isArray(x.sharedParticipants)?x.sharedParticipants:[];
@@ -2122,23 +2136,30 @@ function sheet(t,id,opts){
   if(t==='k'&&x&&!kEditMode){
     const cards=getCards(),cardName=(cards[dcd]&&cards[dcd].n)||'Cartão';
     const totVal=isShared?(x.sharedTotal||x.v):x.v;
+    const selW=(opts&&opts.viewW)?opts.viewW:x.w;
+    const selPart=isShared?(sharedGroup.find(p=>normN(p.w)===normN(selW))||sharedGroup[0]||{w:x.w,v:+x.v||0,r:!!x.r}):null;
     const sharedBanner=isShared?`<div class="shared-banner">
-      <div class="shared-head"><span class="tag v">Compra compartilhada</span><small>Total: ${brl(totVal)}</small></div>
-      <div class="shared-grid">${sharedGroup.map(p=>`<div class="shared-p ${normN(p.w)===normN(x.w)?'me':''}">${av(p.w,34)}<div class="shared-p-info"><b>${esc(p.w)}</b><small>${brl(p.v)}</small></div></div>`).join('')}</div>
+      <div class="shared-head"><span class="tag v">Compra compartilhada</span><small>Total: ${brl(totVal)} · Toque para consultar</small></div>
+      <div class="shared-grid">${sharedGroup.map(p=>{
+        const on=selPart&&normN(p.w)===normN(selPart.w);
+        return`<button type="button" class="shared-p ${on?'me':''}" data-a="kselectp" data-id="${id}" data-w="${esc(p.w)}">${av(p.w,34)}<div class="shared-p-info"><b>${esc(p.w)}</b><small>${brl(p.v)}</small></div></button>`;
+      }).join('')}</div>
     </div>`:'';
-    const instTxt=xn>1?`${xn}x de ${brl(totVal/xn)} (parcelado)`:'À vista (compra única)';
-    const personRow=isShared
-      ?`<b>${esc(x.w)} · ${brl(x.v)} (${sharedGroup.length} participantes)</b>`
+    const partVal=isShared&&selPart?+selPart.v||0:totVal;
+    const instTxt=xn>1?`${xn}x de ${brl(partVal/xn)} (parcelado)`:'À vista (compra única)';
+    const personRow=isShared&&selPart
+      ?`<b style="display:inline-flex;align-items:center;gap:8px">${av(selPart.w,24)}<span>${esc(selPart.w)}</span></b>`
       :`<b style="display:inline-flex;align-items:center;gap:8px">${av(x.w,24)}<span>${esc(x.w)}</span></b>`;
-    const reembRow=!isShared&&!ME(x.w)?`<div class="kview-row"><span>Reembolso</span><b>${first?(x.r?'Reembolsado':'Pendente'):'Definido por mês'}</b></div>`:'';
+    const reembTarget=isShared&&selPart?selPart:x;
+    const reembRow=!ME(reembTarget.w)?`<div class="kview-row"><span>Reembolso (${esc(reembTarget.w)})</span><b>${reembTarget.r?'Reembolsado':'Pendente'}</b></div>`:'';
     document.getElementById('ov').innerHTML=`<div class="ov" data-a="close"><div class="sheet" data-a="stop"><h2>Detalhes · Gasto no cartão</h2>${sharedBanner}
       <div class="kview-grid">
         <div class="kview-row"><span>Descrição</span><b>${esc(x.d)}</b></div>
         <div class="kview-row"><span>Estabelecimento</span><b>${x.est?esc(x.est):'Não informado'}</b></div>
-        <div class="kview-row"><span>Valor total</span><b>${brl(totVal)}</b></div>
-        ${isShared?`<div class="kview-row"><span>Sua parcela / parte</span><b>${brl(x.v)}</b></div>`:''}
+        <div class="kview-row"><span>Valor total da compra</span><b>${brl(totVal)}</b></div>
+        ${isShared&&selPart?`<div class="kview-row"><span>Parte de ${esc(selPart.w)}</span><b>${brl(selPart.v)}</b></div>`:''}
         <div class="kview-row"><span>Categoria</span><b>${esc(catOf(x))}</b></div>
-        <div class="kview-row"><span>Pessoa</span>${personRow}</div>
+        <div class="kview-row"><span>${isShared?'Participante selecionado':'Pessoa'}</span>${personRow}</div>
         ${reembRow}
         <div class="kview-row"><span>Cartão</span><b>${esc(cardName)}</b></div>
         <div class="kview-row"><span>Data da compra</span><b>${x.dt?fd(x.dt):'Não informada'}</b></div>
@@ -2277,8 +2298,9 @@ function vCartao(m,c){
   });
   thirdMap.forEach(g=>thirdGroups.push(g));
   const ci=KEYS.indexOf(cur),prevTot=ci>0?sum(E(KEYS[ci-1]).filter(x=>x.cd===cc),x=>+x.v):0;
-  const sorted=L;
-  const recent=heroAll?sorted:sorted.slice(0,5);
+  const catMap={};
+  L.forEach(x=>{const val=+x.v||0;if(val<=0)return;const k=catOf(x);catMap[k]=(catMap[k]||0)+val});
+  const topCats=Object.entries(catMap).sort((a,b)=>b[1]-a[1]).map(([cat,val])=>({cat,val,pct:totCard>0?Math.round((val/totCard)*100):0}));
   return`
   <div class="ctiles rise">
     ${Object.keys(cards).map(k=>`<button class="ctile ${cc===k?'on':''}" style="--cc:${cards[k].c}" data-a="cc" data-k="${k}">
@@ -2293,13 +2315,13 @@ function vCartao(m,c){
       <div class="ch-row"><div class="ch-amt">${brl(totCard)}</div>${deltaChip(totCard,prevTot)}</div>
     </div>
     <div class="ch-list">
-      ${recent.length?recent.map(x=>`<button type="button" class="ch-it" data-a="edit" data-t="k" data-id="${x.id}">${gi(CAT_IC[catOf(x)]||'dots','',34)}<div class="t"><b>${esc(x.d)}${x.est?' · '+esc(x.est):''}</b><span>${relDay(x.dt)||esc(ME(x.w)?me:x.w)}${x.n>1?' · '+x.pn+'/'+x.n:''}${!ME(x.w)?' · '+esc(x.w):''}${x.isShared?' · Compartilhada':''}</span></div><em>${brl(x.v)}</em></button>`).join(''):'<div class="empty">Nenhuma compra neste mês</div>'}
-      ${sorted.length>5?`<button type="button" class="ch-more" data-a="heroall">${heroAll?'Mostrar menos':'Ver todas as '+sorted.length+' compras'}</button>`:''}
+      <div class="ch-cats-hd">Categorias mais compradas</div>
+      ${topCats.length?topCats.map(ct=>`<div class="ch-cat-row">
+        <div class="ch-cat-top"><b>${esc(ct.cat)}</b><span class="ch-cat-meta"><strong>${brl(ct.val)}</strong><span>${ct.pct}%</span></span></div>
+        <div class="bar"><i style="width:${Math.max(2,ct.pct)}%"></i></div>
+      </div>`).join(''):'<div class="empty" style="padding:12px 6px;font-size:12.5px">Ainda não existem gastos suficientes para gerar o resumo.</div>'}
     </div>
-    <div class="ch-foot">
-      <button type="button" class="ch-btn" data-a="addk">+ Nova compra</button>
-      ${Object.keys(cards).length>1?`<button type="button" class="ch-btn ghost" data-a="delcard" data-k="${cc}">Excluir cartão</button>`:''}
-    </div>
+    ${Object.keys(cards).length>1?`<div class="ch-foot-discreet"><button type="button" class="ch-del-discreet" data-a="delcard" data-k="${cc}">Excluir cartão</button></div>`:''}
   </section>
   <div class="duo solo rise" style="margin-bottom:12px">
     <div class="tile"><span>Minha parte</span><b>${brl(minhaCard)}</b></div>
@@ -3482,6 +3504,7 @@ document.addEventListener('click',e=>{
   if(a==='edit'){sheet(t,id);return}
   if(a==='kedit'){sheet('k',id,{edit:true});return}
   if(a==='kcancel'){sheet('k',id,{edit:false});return}
+  if(a==='kselectp'){sheet('k',id,{edit:false,viewW:el.dataset.w||''});return}
   if(a==='add'){sheet(t);return}
   if(a==='addk'){sheet('k');return}
   if(a==='rph'){pf=null;pvRender();return}
