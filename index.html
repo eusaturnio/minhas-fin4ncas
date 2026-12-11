@@ -1314,6 +1314,10 @@ html,body{overscroll-behavior-y:contain}
 .cp-pencil-d{top:14px;right:14px;width:36px;height:36px;background:var(--card);box-shadow:var(--shadow)}
 .cp-pastebox{margin:-4px 0 12px;padding:12px;border:1.5px dashed var(--line);border-radius:14px;font-size:13px;color:var(--mut);text-align:center;min-height:44px;outline:none;-webkit-user-select:text;user-select:text}
 .cp-pastebox:focus{border-color:var(--acc);color:var(--ink)}
+/* Compras: foto preenche o espaço (imagem salva continua inteira) */
+.cp-thumb img{object-fit:cover;padding:0}
+.cp-thumb.lg:has(img){height:auto;max-height:340px}
+.cp-thumb.lg img{height:auto;max-height:340px;object-fit:cover}
 </style>
 </head>
 <body>
