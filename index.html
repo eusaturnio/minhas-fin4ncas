@@ -1240,6 +1240,51 @@ html,body{overscroll-behavior-y:contain}
 .ptr .ptr-bg{stroke:var(--fill)}
 .ptr .ptr-fg{stroke:var(--acc);stroke-linecap:round}
 .ptr.done .ptr-fg{stroke:var(--pos)}
+/* ===== Compras: versão compacta (fontes e cards menores) ===== */
+.cp-hero{padding:14px}
+.cp-hero .hero-top{font-size:13px}
+.cp-hero .hero-amt{font-size:28px;margin:4px 0 8px}
+.cp-hero .hero-prog{font-size:12px;margin-bottom:10px}
+.cp-hero .hero-prog .bar{height:5px}
+.cp-hero .tile{padding:8px 10px;border-radius:12px}
+.cp-hero .tile span{font-size:11.5px}
+.cp-hero .tile b{font-size:15px}
+.cp-hero .cp-kpis{margin-top:8px;font-size:12px}
+.cp-cats{gap:2px;margin-bottom:6px}
+.cp-cat{width:60px;gap:4px}
+.cp-cat-ic{width:42px;height:42px;border-radius:14px}
+.cp-cat-ic svg{width:18px;height:18px}
+.cp-cat-l{font-size:11px;max-width:60px}
+.cp-cat i{min-width:16px;height:16px;font-size:10px;right:4px}
+.cp-list{gap:8px;margin-top:10px}
+.cp-card{gap:10px;padding:9px 10px;border-radius:16px;align-items:center}
+.cp-card .cp-thumb{width:56px;height:56px;border-radius:13px}
+.cp-card .cp-thumb svg{width:20px;height:20px}
+.cp-body{gap:2px}
+.cp-name{font-size:14px;-webkit-line-clamp:1}
+.cp-sub{font-size:11.5px}
+.cp-price-row{margin-top:0}
+.cp-price{font-size:15.5px}
+.cp-noprice{font-size:12.5px}
+.cp-prog{margin-top:3px}
+.cp-prog .bar{height:4px}
+.cp-prog small{font-size:11px}
+.cp-more{margin-top:14px}
+.cp-dhero{padding:10px}
+.cp-thumb.lg{height:150px;border-radius:16px}
+.cp-dinfo{padding:8px 4px 2px}
+.cp-dcat{font-size:11.5px}
+.cp-dinfo h2{font-size:18px}
+.cp-dprice{margin:6px 0 2px}
+.cp-dprice b{font-size:24px}
+.cp-dinfo .btn{margin-top:10px}
+.cp-sec h3{font-size:15px}
+.cp-plan{gap:6px}
+.cp-plan div{border-radius:12px;padding:8px}
+.cp-plan span{font-size:11px}
+.cp-plan b{font-size:clamp(12px,3.4vw,14.5px)}
+.cp-empty h2{font-size:20px}
+.cp-empty-ic{width:68px;height:68px;border-radius:22px}
 </style>
 </head>
 <body>
@@ -2660,7 +2705,7 @@ function compCard(w){
     ${compThumb(w)}
     <span class="cp-body">
       <span class="cp-top"><b class="cp-name">${esc(w.name)}</b></span>
-      <span class="cp-sub">${esc(cat.name)}</span>
+      <span class="cp-sub">${esc(cat.name)}${safeUrl(w.link)?' · com link':''}</span>
       <span class="cp-price-row"><b class="cp-price">${i.val?brl(i.val):'<span class="cp-noprice">Sem valor</span>'}</b></span>
       ${i.val>0?`<span class="cp-prog"><span class="bar"><i style="width:${i.pct.toFixed(1)}%"></i></span><small>${i.left>0?`Tenho ${brl(i.saved)} · faltam ${brl(i.left)}`:'Você já tem o valor'}</small></span>`:''}
     </span>
@@ -2743,10 +2788,11 @@ function compDetail(w){
       <h2>${esc(w.name)}</h2>
       <div class="cp-dprice"><b>${i.val?brl(i.val):'Sem valor'}</b></div>
       ${i.val?'':`<p class="cp-dstore">Toque em Editar para informar o valor do item.</p>`}
+      ${safeUrl(w.link)?`<a class="btn sec" href="${esc(safeUrl(w.link))}" target="_blank" rel="noopener noreferrer nofollow">${icon('ext',18)}Abrir link do produto</a>`:''}
     </div>
   </section>
 
-  <div class="card rise">
+  <div class="card rise cp-sec">
     <h3>Quanto tenho <span>${i.val>0?fmtPct(i.pct/100)+' guardado':''}</span></h3>
     <div class="cp-plan">
       <div><span>Valor</span><b>${i.val?brl(i.val):'—'}</b></div>
@@ -2785,6 +2831,7 @@ function compForm(id,prefill){
       <div class="f"><label for="cf_price">Valor do item (R$)</label><input class="inp" id="cf_price" inputmode="decimal" value="${v(d.price)}" placeholder="0,00"></div>
       <div class="f"><label for="cf_saved">Quanto tenho (R$)</label><input class="inp" id="cf_saved" inputmode="decimal" value="${v(d.saved)}" placeholder="0,00"></div>
     </div>
+    <div class="f"><label for="cf_link">Link do produto (opcional)</label><input class="inp" id="cf_link" type="url" inputmode="url" value="${esc(d.link||'')}" placeholder="https://" autocomplete="off"></div>
     <div class="f"><span class="f-lbl">Categoria</span><div class="cp-catpick" id="cf_cat">${compAllCats().map(c=>`<button type="button" class="${d.ccat===c.id?'on':''}" data-a="cfcat" data-k="${c.id}">${icon(c.ic,16)}<span>${esc(c.name)}</span></button>`).join('')}</div></div>
     ${w&&safeImg(w.img)&&!d._noImg?`<p class="cp-hint">Este produto tem uma foto salva. <button type="button" class="lnk" data-a="cfrmimg">Remover foto</button></p>`:''}
     <button type="button" class="btn" data-a="csave" data-id="${id||''}">${w?'Salvar alterações':'Adicionar produto'}</button>
@@ -2793,6 +2840,8 @@ function compForm(id,prefill){
 function compReadForm(){
   const d=compDraft||{};
   d.name=val('cf_name').trim();
+  let lk=val('cf_link').trim();if(lk&&!/^https?:\/\//i.test(lk)&&/^[^\s\/]+\.[^\s]+$/.test(lk))lk='https://'+lk;
+  d.link=lk;
   const p=parseV(val('cf_price')),s=parseV(val('cf_saved'));
   d.price=isFinite(p)&&p>0?round2(p):null;
   d.saved=isFinite(s)&&s>0?round2(s):0;
@@ -2801,16 +2850,17 @@ function compReadForm(){
 function compSave(id){
   const d=compReadForm();
   if(!d.name){toast('Informe o nome do produto');return}
+  if(d.link&&!safeUrl(d.link)){toast('O link precisa começar com https://');return}
   S.wishes=S.wishes||[];
   let w=id?S.wishes.find(x=>x.id===id):null;
   if(w){
     /* Só muda o que está no formulário; os outros campos antigos ficam como estão */
-    w.name=d.name;w.ccat=d.ccat||'outros';w.price=d.price;w.target=d.price||w.target;
+    w.name=d.name;w.ccat=d.ccat||'outros';w.price=d.price;w.link=d.link||'';w.target=d.price||w.target;
     if(d._noImg)w.img=null;
     const diff=round2(d.saved-(+w.saved||0));
     if(Math.abs(diff)>=.005){w.moves=[...(w.moves||[]),{id:uid(),t:Date.now(),v:Math.abs(diff),kind:diff>0?'in':'out',note:'Ajuste ao editar'}];w.saved=d.saved}
   }else{
-    w={id:uid(),v2:true,created:Date.now(),name:d.name,ccat:d.ccat||'outros',price:d.price,prio:'Média',
+    w={id:uid(),v2:true,created:Date.now(),name:d.name,link:d.link||'',ccat:d.ccat||'outros',price:d.price,prio:'Média',
       saved:d.saved||0,moves:d.saved>0?[{id:uid(),t:Date.now(),v:d.saved,kind:'in',note:'Valor inicial'}]:[],
       target:d.price||0,fav:false,cat:'Compras',size:'1x2'};
     S.wishes.push(w);
