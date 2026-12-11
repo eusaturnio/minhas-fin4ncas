@@ -1986,7 +1986,8 @@ function getSharedGroup(x){
 
 const savePayload=()=>({months:S.months,fotos:S.fotos||{},limites:S.limites||{},cards:S.cards||null,profile:S.profile||{},prefs:S.prefs||{},widgets:getWidgets(),wishes:S.wishes||[],comprasCfg:S.comprasCfg||{},establishments:S.establishments||[],splitPeople:S.splitPeople||[],customCats:S.customCats||[],updatedAt:Date.now()});
 /* Envia na hora o que ainda estava aguardando para ir à nuvem (antes, trocar de perfil descartava a última alteração) */
-/* Puxar e segurar para atualizar: no topo da página, puxe a tela para baixo e segure por 3 segundos. */
+/* Puxar e segurar para atualizar: no topo da página, puxe a tela para baixo e segure por 3 segundos.
+   Funciona em qualquer aba, menos quando um formulário, janela de cadastro ou modo de edição está aberto. */
 (function(){
   const HOLD=3000,ARM=70,MAXPULL=110,C=2*Math.PI*12;
   let el=null,y0=0,x0=0,pull=0,active=false,armedAt=0,raf=0,busy=false;
@@ -1996,7 +1997,19 @@ const savePayload=()=>({months:S.months,fotos:S.fotos||{},limites:S.limites||{},
     el.innerHTML=`<svg viewBox="0 0 30 30"><circle class="ptr-bg" cx="15" cy="15" r="12"/><circle class="ptr-fg" cx="15" cy="15" r="12" stroke-dasharray="${C}" stroke-dashoffset="${C}"/></svg><span>Puxe para atualizar</span>`;
     document.body.appendChild(el);return el;
   }
-  const overlayOpen=()=>{const o=document.getElementById('ov');return !!(o&&o.children.length)};
+  /* Não atualiza enquanto algo está sendo adicionado ou editado, para não perder o que foi digitado */
+  const FIELDS='input:not([type=search]):not([type=hidden]):not([type=checkbox]):not([type=radio]),textarea,select,[contenteditable=""],[contenteditable=true]';
+  function editing(){
+    if(typeof editWidgets!=='undefined'&&editWidgets)return true;
+    const a=document.activeElement;
+    if(a&&a!==document.body&&(a.matches('input,textarea,select')||a.isContentEditable))return true;
+    const o=document.getElementById('ov');
+    if(o){
+      const open=[...o.children].filter(n=>!(n.classList&&n.classList.contains('closing')));
+      if(open.some(n=>n.querySelector('.sheet')||n.querySelector(FIELDS)))return true;
+    }
+    return false;
+  }
   function inScroller(t){
     for(let n=t;n&&n!==document.body&&n.nodeType===1;n=n.parentElement){
       const st=getComputedStyle(n).overflowY;
@@ -2023,7 +2036,9 @@ const savePayload=()=>({months:S.months,fotos:S.fotos||{},limites:S.limites||{},
     raf=requestAnimationFrame(tick);
   }
   async function refresh(){
-    if(busy)return;busy=true;active=false;
+    if(busy)return;
+    if(editing()){active=false;hide();return}
+    busy=true;active=false;
     ui().classList.add('done');label('Atualizando…');
     try{if(navigator.vibrate)navigator.vibrate(15)}catch(e){}
     try{
@@ -2035,7 +2050,7 @@ const savePayload=()=>({months:S.months,fotos:S.fotos||{},limites:S.limites||{},
   }
   document.addEventListener('touchstart',e=>{
     active=false;pull=0;
-    if(busy||e.touches.length!==1||window.scrollY>0||overlayOpen()||inScroller(e.target))return;
+    if(busy||e.touches.length!==1||window.scrollY>0||editing()||inScroller(e.target))return;
     active=true;y0=e.touches[0].clientY;x0=e.touches[0].clientX;
   },{passive:true});
   document.addEventListener('touchmove',e=>{
@@ -2043,6 +2058,7 @@ const savePayload=()=>({months:S.months,fotos:S.fotos||{},limites:S.limites||{},
     const t=e.touches[0],dy=t.clientY-y0,dx=Math.abs(t.clientX-x0);
     if(window.scrollY>0||(!armedAt&&dx>Math.max(dy,10))){active=false;pull=0;hide();return}
     if(dy<=0){pull=0;hide();return}
+    if(editing()){active=false;pull=0;hide();return}
     pull=dy;show();
     if(dy>=ARM){if(!armedAt){armedAt=performance.now();raf=requestAnimationFrame(tick)}}
     else{if(armedAt){cancelAnimationFrame(raf);raf=0;armedAt=0;setProg(0)}label('Puxe para atualizar')}
