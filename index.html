@@ -1285,6 +1285,46 @@ html,body{overscroll-behavior-y:contain}
 .cp-plan b{font-size:clamp(12px,3.4vw,14.5px)}
 .cp-empty h2{font-size:20px}
 .cp-empty-ic{width:68px;height:68px;border-radius:22px}
+.cp-prog{flex-direction:column;align-items:stretch;gap:3px;margin-top:4px}
+.cp-prog .bar{height:6px}
+.cp-prog small{white-space:normal}
+.cp-prio{font-weight:600}
+.cp-prio.p-alta{color:var(--neg-ink)}.cp-prio.p-media{color:var(--gold-ink)}.cp-prio.p-baixa{color:var(--pos)}
+.cp-have{padding:12px 14px}
+.cp-have-top{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:600;color:var(--mut)}
+.cp-have-top b{color:var(--ink);font-family:var(--font-num)}
+.cp-have-amt{font-size:13px;color:var(--mut);margin:2px 0 8px}
+.cp-have-amt b{font-family:var(--font-num);font-size:18px;font-weight:700;color:var(--ink);letter-spacing:-.02em}
+.cp-have .cp-bar{height:10px;margin:0 0 6px}
+.cp-have-foot{font-size:12px;color:var(--mut)}
+.cp-have-foot.ok{color:var(--pos);font-weight:600}
+.cp-have .btn-row{gap:8px;margin-top:10px}
+.cp-have .btn{min-height:38px;padding:7px 10px;font-size:14px}
+.cp-have .cp-movlink{font-size:12.5px;margin-top:8px}
+.cp-chartcard{padding:12px 12px 10px}
+.cp-chartcard h3{font-size:15px;margin-bottom:6px}
+.cp-legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:11.5px;color:var(--mut);margin:0 2px 4px}
+.cp-legend span{display:inline-flex;align-items:center;gap:5px}
+.cp-legend i{display:inline-block;width:14px;height:3px;border-radius:2px}
+.cp-legend i.v{background:var(--mut)}.cp-legend i.t{background:var(--acc)}
+.cp-chart-wrap{overflow-x:auto;margin:0 -4px;scrollbar-width:none}
+.cp-chart-wrap::-webkit-scrollbar{display:none}
+.cp-lchart{display:block}
+.cp-lchart .gl{stroke:var(--line);stroke-width:1}
+.cp-lchart .lv{fill:none;stroke:var(--mut);stroke-width:1.8;stroke-dasharray:4 3;stroke-linejoin:round}
+.cp-lchart .lt{fill:none;stroke:var(--acc);stroke-width:2.6;stroke-linejoin:round;stroke-linecap:round}
+.cp-lchart .dv{fill:var(--card);stroke:var(--mut);stroke-width:1.6}
+.cp-lchart .dt{fill:var(--acc);stroke:var(--card);stroke-width:1.5}
+.cp-lchart text{font-size:9.5px;fill:var(--mut);font-family:var(--font-num)}
+.cp-lchart text.vl{fill:var(--ink);font-weight:600}
+.cp-lchart text.tl{fill:var(--acc-ink);font-weight:600}
+.cp-lchart text.nm{fill:var(--ink);font-family:var(--font)}
+.cp-lchart text.p-alta{fill:var(--neg-ink);font-weight:600}.cp-lchart text.p-media{fill:var(--gold-ink);font-weight:600}.cp-lchart text.p-baixa{fill:var(--pos);font-weight:600}
+.cp-chartnote{font-size:11.5px;color:var(--mut);margin:6px 2px 0}
+.cp-imgrow{display:flex;align-items:center;gap:12px;margin:2px 0 12px}
+.cp-imgrow .cp-thumb{width:64px;height:64px;border-radius:14px}
+.cp-imgbtns{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+.cp-imgbtns .btn{min-height:36px;padding:6px 14px;font-size:14px;margin:0;width:auto}
 </style>
 </head>
 <body>
@@ -2692,6 +2732,9 @@ function compInfo(w){
   const left=Math.max(0,round2(val-saved)),pct=val>0?Math.min(100,saved/val*100):0;
   return{val,saved,left,pct};
 }
+const COMP_PRIO=['Alta','Média','Baixa'];
+const compPrio=w=>COMP_PRIO.includes(w&&w.prio)?w.prio:'Média';
+const compPrioCls=p=>'p-'+norm(p);
 const fmtPct=(x,d=1)=>(Math.round(x*Math.pow(10,d+2))/Math.pow(10,d)).toLocaleString('pt-BR',{minimumFractionDigits:0,maximumFractionDigits:d})+'%';
 
 /* ---------- Componentes visuais ---------- */
@@ -2705,7 +2748,7 @@ function compCard(w){
     ${compThumb(w)}
     <span class="cp-body">
       <span class="cp-top"><b class="cp-name">${esc(w.name)}</b></span>
-      <span class="cp-sub">${esc(cat.name)}${safeUrl(w.link)?' · com link':''}</span>
+      <span class="cp-sub"><span class="cp-prio ${compPrioCls(compPrio(w))}">${compPrio(w)}</span> · ${esc(cat.name)}${safeUrl(w.link)?' · com link':''}</span>
       <span class="cp-price-row"><b class="cp-price">${i.val?brl(i.val):'<span class="cp-noprice">Sem valor</span>'}</b></span>
       ${i.val>0?`<span class="cp-prog"><span class="bar"><i style="width:${i.pct.toFixed(1)}%"></i></span><small>${i.left>0?`Tenho ${brl(i.saved)} · faltam ${brl(i.left)}`:'Você já tem o valor'}</small></span>`:''}
     </span>
@@ -2719,13 +2762,13 @@ function compCats(){
     <button type="button" class="cp-cat edit" data-a="ccats"><span class="cp-cat-ic">${icon('edit',20)}</span><span class="cp-cat-l">Editar</span></button>
   </div>`;
 }
-/* Ordem: quem está mais perto de ser comprado aparece primeiro */
+/* Ordem: prioridade (Alta, Média, Baixa) e, dentro dela, quem está mais perto de ser comprado */
 function compFiltered(){
   const q=norm(compQ);
   let l=compActive().map(w=>({w,i:compInfo(w)}));
   if(compCat!=='all')l=l.filter(x=>(x.w.ccat||'outros')===compCat);
   if(q)l=l.filter(x=>[x.w.name,compCatOf(x.w.ccat).name].some(s=>norm(s||'').includes(q)));
-  return l.sort((a,b)=>((b.i.val?b.i.pct:-1)-(a.i.val?a.i.pct:-1))||String(a.w.name).localeCompare(String(b.w.name),'pt-BR'));
+  return l.sort((a,b)=>(COMP_PRIO.indexOf(compPrio(a.w))-COMP_PRIO.indexOf(compPrio(b.w)))||((b.i.val?b.i.pct:-1)-(a.i.val?a.i.pct:-1))||String(a.w.name).localeCompare(String(b.w.name),'pt-BR'));
 }
 function compListHtml(){
   const l=compFiltered();
@@ -2757,6 +2800,7 @@ function vDesejos(c){
     </div>
     ${ready?`<div class="cp-kpis"><span>${icon('check',14)}<b>${ready}</b> ${ready===1?'produto já pode ser comprado':'produtos já podem ser comprados'}</span></div>`:''}
   </section>
+  ${compLineChart(infos)}
   <div class="sec-title"><span>Seus produtos</span></div>
   ${compCats()}
   <div class="cp-tools">
@@ -2766,6 +2810,37 @@ function vDesejos(c){
   <div class="list-card cp-more">
     <button type="button" class="item" data-a="clist" data-k="bought">${gi('check','',34)}<div class="t"><div>Comprados</div><span>${bought.length?`${bought.length} ${bought.length===1?'produto':'produtos'}`:'Histórico das suas compras'}</span></div>${CHEV_R}</button>
     <button type="button" class="item" data-a="clist" data-k="archived">${gi('archive','plain',34)}<div class="t"><div>Arquivados</div><span>${arch.length} ${arch.length===1?'produto':'produtos'}</span></div>${CHEV_R}</button>
+  </div>`;
+}
+/* Gráfico de linha: um ponto por produto, na ordem de prioridade.
+   Linha tracejada = valor do item; linha verde = quanto você tem. */
+function compLineChart(infos){
+  const l=infos.filter(x=>x.i.val>0).sort((a,b)=>(COMP_PRIO.indexOf(compPrio(a.w))-COMP_PRIO.indexOf(compPrio(b.w)))||(b.i.val-a.i.val));
+  if(!l.length)return'';
+  const n=l.length,step=64,pl=10,pr=10,top=22,bot=40,H=190;
+  const W=Math.max(320,pl+pr+n*step),fit=W<=320;
+  const max=Math.max(...l.map(x=>Math.max(x.i.val,x.i.saved)))||1;
+  const X=ix=>pl+(ix+.5)*((W-pl-pr)/n),Y=v=>top+(1-v/max)*(H-top-bot);
+  const short=v=>'R$ '+(v>=10000?(Math.round(v/100)/10).toLocaleString('pt-BR')+' mil':Math.round(v).toLocaleString('pt-BR'));
+  const cut=t=>{t=String(t||'');return t.length>9?t.slice(0,8).trim()+'…':t};
+  const path=k=>l.map((x,ix)=>`${ix?'L':'M'}${X(ix).toFixed(1)},${Y(x.i[k]).toFixed(1)}`).join('');
+  const base=H-bot;
+  const svg=`<svg class="cp-lchart" ${fit?'width="100%"':`width="${W}" height="${H}"`} viewBox="0 0 ${W} ${H}" role="img" aria-label="Valor de cada produto e quanto você tem, por prioridade">
+    <line class="gl" x1="${pl}" x2="${W-pr}" y1="${base}" y2="${base}"/>
+    ${n>1?`<path class="lv" d="${path('val')}"/><path class="lt" d="${path('saved')}"/>`:''}
+    ${l.map((x,ix)=>{const cx=X(ix).toFixed(1),yv=Y(x.i.val),yt=Y(x.i.saved),p=compPrio(x.w);
+      return`<g><title>${esc(x.w.name)} · prioridade ${p.toLowerCase()} · valor ${brl(x.i.val)} · tenho ${brl(x.i.saved)}${x.i.left>0?' · faltam '+brl(x.i.left):''}</title>
+      <circle class="dv" cx="${cx}" cy="${yv.toFixed(1)}" r="3.6"/><circle class="dt" cx="${cx}" cy="${yt.toFixed(1)}" r="4"/>
+      <text class="vl" x="${cx}" y="${(yv-8).toFixed(1)}" text-anchor="middle">${short(x.i.val)}</text>
+      ${yt-yv>16&&x.i.saved>0?`<text class="tl" x="${cx}" y="${Math.min(base-4,yt+14).toFixed(1)}" text-anchor="middle">${short(x.i.saved)}</text>`:''}
+      <text class="nm" x="${cx}" y="${base+15}" text-anchor="middle">${esc(cut(x.w.name))}</text>
+      <text class="${compPrioCls(p)}" x="${cx}" y="${base+28}" text-anchor="middle">${p}</text></g>`}).join('')}
+  </svg>`;
+  const bought=(S.wishes||[]).filter(w=>w.bought).length;
+  return`<div class="card rise cp-chartcard"><h3>Valores por prioridade <span>${n} ${n===1?'produto':'produtos'}</span></h3>
+    <div class="cp-legend"><span><i class="v"></i>Valor do item</span><span><i class="t"></i>Quanto tenho</span></div>
+    <div class="cp-chart-wrap">${svg}</div>
+    <p class="cp-chartnote">${n>5?'Arraste para o lado para ver todos. ':''}Toque em um ponto para ver os valores.${bought?` ${bought} ${bought===1?'produto já comprado':'produtos já comprados'} ficam em Comprados.`:''}</p>
   </div>`;
 }
 function compEmpty(){
@@ -2784,7 +2859,7 @@ function compDetail(w){
   <section class="card cp-dhero rise">
     ${safeImg(w.img)?`<div class="cp-dimg">${compThumb(w,'lg')}</div>`:''}
     <div class="cp-dinfo">
-      <span class="cp-dcat">${icon(cat.ic,14)}${esc(cat.name)}</span>
+      <span class="cp-dcat">${icon(cat.ic,14)}${esc(cat.name)} · <span class="cp-prio ${compPrioCls(compPrio(w))}">Prioridade ${compPrio(w).toLowerCase()}</span></span>
       <h2>${esc(w.name)}</h2>
       <div class="cp-dprice"><b>${i.val?brl(i.val):'Sem valor'}</b></div>
       ${i.val?'':`<p class="cp-dstore">Toque em Editar para informar o valor do item.</p>`}
@@ -2792,16 +2867,12 @@ function compDetail(w){
     </div>
   </section>
 
-  <div class="card rise cp-sec">
-    <h3>Quanto tenho <span>${i.val>0?fmtPct(i.pct/100)+' guardado':''}</span></h3>
-    <div class="cp-plan">
-      <div><span>Valor</span><b>${i.val?brl(i.val):'—'}</b></div>
-      <div><span>Tenho</span><b class="pos">${brl(i.saved)}</b></div>
-      <div><span>Falta</span><b>${i.val?brl(i.left):'—'}</b></div>
-    </div>
-    <div class="bar cp-bar"><i style="width:${i.pct.toFixed(1)}%"></i></div>
-    ${i.val&&i.left===0?`<p class="cp-note ok">${icon('check',14)}Você já tem o valor para comprar.</p>`:''}
-    <div class="btn-row"><button type="button" class="btn" data-a="cmove" data-id="${w.id}" data-k="in">${icon('plus',18)}Guardar</button><button type="button" class="btn sec" data-a="cmove" data-id="${w.id}" data-k="out">${icon('minus',18)}Retirar</button></div>
+  <div class="card rise cp-sec cp-have">
+    <div class="cp-have-top"><span>Quanto tenho</span>${i.val>0?`<b>${fmtPct(i.pct/100)}</b>`:''}</div>
+    <div class="cp-have-amt"><b>${brl(i.saved)}</b>${i.val?` de ${brl(i.val)}`:''}</div>
+    ${i.val?`<div class="bar cp-bar"><i style="width:${i.pct.toFixed(1)}%"></i></div>
+    <div class="cp-have-foot ${i.left===0?'ok':''}">${i.left>0?`Faltam ${brl(i.left)}`:'Você já tem o valor para comprar'}</div>`:''}
+    <div class="btn-row"><button type="button" class="btn" data-a="cmove" data-id="${w.id}" data-k="in">${icon('plus',16)}Guardar</button><button type="button" class="btn sec" data-a="cmove" data-id="${w.id}" data-k="out">${icon('minus',16)}Retirar</button></div>
     ${(w.moves||[]).length?`<button type="button" class="lnk cp-movlink" data-a="cmoves" data-id="${w.id}">Ver ${(w.moves||[]).length} ${(w.moves||[]).length===1?'movimentação':'movimentações'}</button>`:''}
   </div>
 
@@ -2822,18 +2893,24 @@ function compListPage(kind){
 
 /* ---------- Formulário: nome, valor do item e quanto você tem ---------- */
 function compForm(id,prefill){
-  const w=id?(S.wishes||[]).find(x=>x.id===id):null,d=compDraft=prefill||{...(w||{}),ccat:(w&&w.ccat)||(compCat!=='all'?compCat:'outros')};
+  const w=id?(S.wishes||[]).find(x=>x.id===id):null,d=compDraft=prefill||{...(w||{}),ccat:(w&&w.ccat)||(compCat!=='all'?compCat:'outros'),prio:compPrio(w)};
+  if(!prefill)wf=undefined;           /* foto: undefined = sem mudança, null = remover, texto = nova foto */
+  const img=wf!==undefined?(wf||''):safeImg(d.img),cat=compCatOf(d.ccat);
   const v=x=>x!=null&&x!==''&&+x>0?String(round2(x)).replace('.',','):'';
   document.getElementById('ov').innerHTML=`<div class="ov" data-a="close"><div class="sheet cp-form" data-a="stop" role="dialog" aria-modal="true" aria-label="${w?'Editar produto':'Novo produto'}">
     <div class="sheet-h"><h2>${w?'Editar produto':'Novo produto'}</h2></div>
+    <div class="cp-imgrow">
+      <span id="cf_pv" class="cp-thumb">${img?`<img src="${esc(img)}" alt="" referrerpolicy="no-referrer" onerror="this.parentNode.classList.add('noimg');this.remove()">`:''}<span class="cp-ph">${icon(cat.ic,24)}</span></span>
+      <div class="cp-imgbtns"><label class="btn sec">${icon('plus',16)}${img?'Trocar foto':'Adicionar foto'}<input id="cf_ph" type="file" accept="image/*" hidden></label>${img?`<button type="button" class="lnk" data-a="cfrmimg">Remover foto</button>`:''}</div>
+    </div>
     <div class="f"><label for="cf_name">Nome do produto</label><input class="inp" id="cf_name" value="${esc(d.name||'')}" placeholder="Ex.: Fone de ouvido"></div>
     <div class="two">
       <div class="f"><label for="cf_price">Valor do item (R$)</label><input class="inp" id="cf_price" inputmode="decimal" value="${v(d.price)}" placeholder="0,00"></div>
       <div class="f"><label for="cf_saved">Quanto tenho (R$)</label><input class="inp" id="cf_saved" inputmode="decimal" value="${v(d.saved)}" placeholder="0,00"></div>
     </div>
     <div class="f"><label for="cf_link">Link do produto (opcional)</label><input class="inp" id="cf_link" type="url" inputmode="url" value="${esc(d.link||'')}" placeholder="https://" autocomplete="off"></div>
+    <div class="f"><span class="f-lbl">Prioridade</span><div class="seg" id="cf_prio">${COMP_PRIO.map(p=>`<button type="button" class="${d.prio===p?'on':''}" data-a="cfprio" data-k="${p}">${p}</button>`).join('')}</div></div>
     <div class="f"><span class="f-lbl">Categoria</span><div class="cp-catpick" id="cf_cat">${compAllCats().map(c=>`<button type="button" class="${d.ccat===c.id?'on':''}" data-a="cfcat" data-k="${c.id}">${icon(c.ic,16)}<span>${esc(c.name)}</span></button>`).join('')}</div></div>
-    ${w&&safeImg(w.img)&&!d._noImg?`<p class="cp-hint">Este produto tem uma foto salva. <button type="button" class="lnk" data-a="cfrmimg">Remover foto</button></p>`:''}
     <button type="button" class="btn" data-a="csave" data-id="${id||''}">${w?'Salvar alterações':'Adicionar produto'}</button>
   </div></div>`;
 }
@@ -2855,17 +2932,17 @@ function compSave(id){
   let w=id?S.wishes.find(x=>x.id===id):null;
   if(w){
     /* Só muda o que está no formulário; os outros campos antigos ficam como estão */
-    w.name=d.name;w.ccat=d.ccat||'outros';w.price=d.price;w.link=d.link||'';w.target=d.price||w.target;
-    if(d._noImg)w.img=null;
+    w.name=d.name;w.ccat=d.ccat||'outros';w.prio=COMP_PRIO.includes(d.prio)?d.prio:'Média';w.price=d.price;w.link=d.link||'';w.target=d.price||w.target;
+    if(wf!==undefined)w.img=wf||null;
     const diff=round2(d.saved-(+w.saved||0));
     if(Math.abs(diff)>=.005){w.moves=[...(w.moves||[]),{id:uid(),t:Date.now(),v:Math.abs(diff),kind:diff>0?'in':'out',note:'Ajuste ao editar'}];w.saved=d.saved}
   }else{
-    w={id:uid(),v2:true,created:Date.now(),name:d.name,link:d.link||'',ccat:d.ccat||'outros',price:d.price,prio:'Média',
+    w={id:uid(),v2:true,created:Date.now(),name:d.name,link:d.link||'',ccat:d.ccat||'outros',price:d.price,prio:COMP_PRIO.includes(d.prio)?d.prio:'Média',img:wf||null,
       saved:d.saved||0,moves:d.saved>0?[{id:uid(),t:Date.now(),v:d.saved,kind:'in',note:'Valor inicial'}]:[],
       target:d.price||0,fav:false,cat:'Compras',size:'1x2'};
     S.wishes.push(w);
   }
-  compDraft=null;closeS();persist();
+  compDraft=null;wf=undefined;closeS();persist();
   toast(id?'Produto atualizado':'Produto adicionado');
 }
 
@@ -2925,7 +3002,8 @@ function compHandle(a,el,id,k){
     case 'clist':screenSwap(()=>{compView={list:k};renderApp();window.scrollTo(0,0)},'push');return true;
     case 'cedit':compForm(id);return true;
     case 'cfcat':compDraft=compReadForm();compDraft.ccat=k;document.querySelectorAll('#cf_cat button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));return true;
-    case 'cfrmimg':{compDraft=compReadForm();compDraft._noImg=true;const p=el.closest('p');if(p)p.textContent='A foto será removida ao salvar.';return true}
+    case 'cfprio':compDraft=compReadForm();compDraft.prio=k;document.querySelectorAll('#cf_prio button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));return true;
+    case 'cfrmimg':{wf=null;const d=compReadForm();compForm(d.id&&(S.wishes||[]).some(x=>x.id===d.id)?d.id:'',d);return true}
     case 'csave':compSave(id);return true;
     case 'cmove':compMoveSheet(id,k);return true;
     case 'cmoves':compMovesSheet(id);return true;
@@ -5420,6 +5498,7 @@ document.addEventListener('change',async e=>{
   if(e.target.id==='msel'){const v=e.target.value,dir=KEYS.indexOf(v)>KEYS.indexOf(cur)?'fwd':'back';screenSwap(()=>{cur=v;renderApp()},dir);return}
   if(e.target.id==='jcal_sel'){jCalMonth=e.target.value;jCalSheet();return}
   if(e.target.id==='ph'&&e.target.files[0]){pf=await readPhoto(e.target.files[0]);pvRender();return}
+  if(e.target.id==='cf_ph'&&e.target.files[0]){wf=await readPhoto(e.target.files[0],520);const d=compReadForm();compForm(d.id&&(S.wishes||[]).some(x=>x.id===d.id)?d.id:'',d);return}
   if(e.target.id==='rec_vph'&&e.target.files[0]){const h=recFind(rec.id);if(h){h.r.img=await readPhoto(e.target.files[0],480);persistJuntos();rec._keepY=true;recRender();toast('Foto adicionada')}return}
   if(e.target.id==='rec_ph'&&e.target.files[0]){recSyncDraft();rec.img=await readPhoto(e.target.files[0],480);recFormScr();return}
   if(e.target.id==='jr_folder'&&e.target.value==='__new'){recSyncDraft();rec._afterFolder='form';jRecFolderFormSheet();return}
