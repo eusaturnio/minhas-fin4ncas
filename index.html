@@ -1306,6 +1306,12 @@ html,body{overscroll-behavior-y:contain}
 .cp-imgbtns{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
 .cp-imgbtns .btn{min-height:36px;padding:6px 14px;font-size:14px;margin:0;width:auto}
 .cp-imgbtns .cp-imgline{display:flex;flex-wrap:wrap;gap:6px}
+.cp-cardw{position:relative}
+.cp-cardw .cp-card{padding-right:44px}
+.cp-pencil{position:absolute;top:8px;right:8px;width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--fill);color:var(--ink);z-index:2}
+.cp-pencil:active{transform:scale(.92)}
+.cp-dhero{position:relative}
+.cp-pencil-d{top:14px;right:14px;width:36px;height:36px;background:var(--card);box-shadow:var(--shadow)}
 .cp-pastebox{margin:-4px 0 12px;padding:12px;border:1.5px dashed var(--line);border-radius:14px;font-size:13px;color:var(--mut);text-align:center;min-height:44px;outline:none;-webkit-user-select:text;user-select:text}
 .cp-pastebox:focus{border-color:var(--acc);color:var(--ink)}
 </style>
@@ -2727,7 +2733,7 @@ function compThumb(w,cls=''){
 }
 function compCard(w){
   const i=compInfo(w),cat=compCatOf(w.ccat);
-  return`<button type="button" class="cp-card" data-a="copen" data-id="${w.id}">
+  return`<div class="cp-cardw"><button type="button" class="cp-card" data-a="copen" data-id="${w.id}">
     ${compThumb(w)}
     <span class="cp-body">
       <span class="cp-top"><b class="cp-name">${esc(w.name)}</b></span>
@@ -2735,7 +2741,7 @@ function compCard(w){
       <span class="cp-price-row"><b class="cp-price">${i.val?brl(i.val):'<span class="cp-noprice">Sem valor</span>'}</b></span>
       ${i.val>0?`<span class="cp-prog"><span class="bar"><i style="width:${i.pct.toFixed(1)}%"></i></span><small>${i.left>0?`Tenho ${brl(i.saved)} · faltam ${brl(i.left)}`:'Você já tem o valor'}</small></span>`:''}
     </span>
-  </button>`;
+  </button><button type="button" class="cp-pencil" data-a="cacts" data-id="${w.id}" aria-label="Opções de ${esc(w.name)}">${icon('edit',15)}</button></div>`;
 }
 function compCats(){
   const act=compActive(),cnt=id=>id==='all'?act.length:act.filter(w=>(w.ccat||'outros')===id).length;
@@ -2808,6 +2814,7 @@ function compDetail(w){
   const i=compInfo(w),cat=compCatOf(w.ccat);
   return`
   <section class="card cp-dhero rise">
+    <button type="button" class="cp-pencil cp-pencil-d" data-a="cacts" data-id="${w.id}" aria-label="Editar, comprar, arquivar ou excluir">${icon('edit',17)}</button>
     ${safeImg(w.img)?`<div class="cp-dimg">${compThumb(w,'lg')}</div>`:''}
     <div class="cp-dinfo">
       <span class="cp-dcat">${icon(cat.ic,14)}${esc(cat.name)} · <span class="cp-prio ${compPrioCls(compPrio(w))}">Prioridade ${compPrio(w).toLowerCase()}</span></span>
@@ -2825,13 +2832,6 @@ function compDetail(w){
     <div class="cp-have-foot ${i.left===0?'ok':''}">${i.left>0?`Faltam ${brl(i.left)}`:'Você já tem o valor para comprar'}</div>`:''}
     <div class="btn-row"><button type="button" class="btn" data-a="cmove" data-id="${w.id}" data-k="in">${icon('plus',16)}Guardar</button><button type="button" class="btn sec" data-a="cmove" data-id="${w.id}" data-k="out">${icon('minus',16)}Retirar</button></div>
     ${(w.moves||[]).length?`<button type="button" class="lnk cp-movlink" data-a="cmoves" data-id="${w.id}">Ver ${(w.moves||[]).length} ${(w.moves||[]).length===1?'movimentação':'movimentações'}</button>`:''}
-  </div>
-
-  <div class="list-card cp-actions rise">
-    <button type="button" class="item" data-a="cedit" data-id="${w.id}">${gi('edit','',34)}<div class="t"><div>Editar</div></div>${CHEV_R}</button>
-    <button type="button" class="item" data-a="cbuy" data-id="${w.id}">${gi('check','',34)}<div class="t"><div>Marcar como comprado</div></div>${CHEV_R}</button>
-    <button type="button" class="item" data-a="carch" data-id="${w.id}">${gi('archive','plain',34)}<div class="t"><div>${w.archived?'Desarquivar':'Arquivar'}</div></div></button>
-    <button type="button" class="item cp-del" data-a="wdel" data-id="${w.id}">${gi('trash','',34)}<div class="t"><div>Excluir produto</div></div></button>
   </div>`;
 }
 function compListPage(kind){
@@ -2868,15 +2868,20 @@ function compForm(id,prefill){
 }
 /* Colar foto: usa a área de transferência (no iPhone o Safari mostra o botão Colar).
    Se o navegador não deixar, abre uma área onde dá para tocar e segurar e escolher Colar. */
-async function compUsePhoto(blob){
-  try{wf=await readPhoto(blob,520)}catch(e){toast('Não consegui usar essa imagem');return}
-  const d=compReadForm();compForm(d.id&&(S.wishes||[]).some(x=>x.id===d.id)?d.id:'',d);toast('Foto colada');
+/* Lê a foto inteira (sem cortar em quadrado); só reduz para no máximo 720 px no lado maior */
+function compReadPhoto(blob,max=720){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{
+  const k=Math.min(1,max/Math.max(im.width,im.height)),w=Math.max(1,Math.round(im.width*k)),h=Math.max(1,Math.round(im.height*k));
+  const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(im,0,0,w,h);
+  res(c.toDataURL('image/jpeg',.82))};im.onerror=rej;im.src=r.result};r.onerror=rej;r.readAsDataURL(blob)})}
+async function compUsePhoto(blob,pasted){
+  try{wf=await compReadPhoto(blob)}catch(e){toast('Não consegui usar essa imagem');return}
+  const d=compReadForm();compForm(d.id&&(S.wishes||[]).some(x=>x.id===d.id)?d.id:'',d);if(pasted)toast('Foto colada');
 }
 async function compPastePhoto(){
   try{
     if(navigator.clipboard&&navigator.clipboard.read){
       const items=await navigator.clipboard.read();
-      for(const it of items){const t=it.types.find(x=>/^image\//.test(x));if(t){await compUsePhoto(await it.getType(t));return}}
+      for(const it of items){const t=it.types.find(x=>/^image\//.test(x));if(t){await compUsePhoto(await it.getType(t),true);return}}
       toast('Não há imagem copiada. Copie uma foto e tente de novo.');return;
     }
   }catch(e){}
@@ -2916,6 +2921,19 @@ function compSave(id){
 }
 
 /* ---------- Folhas auxiliares ---------- */
+/* Menu do lápis: editar, marcar como comprado, arquivar ou excluir */
+function compActsSheet(id){
+  const w=(S.wishes||[]).find(x=>x.id===id);if(!w)return;
+  document.getElementById('ov').innerHTML=`<div class="ov" data-a="close"><div class="sheet" data-a="stop" role="dialog" aria-modal="true" aria-label="Opções do produto">
+    <h2>${esc(w.name)}</h2>
+    <div class="list-card cp-actions">
+      <button type="button" class="item" data-a="cedit" data-id="${w.id}">${gi('edit','',34)}<div class="t"><div>Editar</div></div>${CHEV_R}</button>
+      ${w.bought?'':`<button type="button" class="item" data-a="cbuy" data-id="${w.id}">${gi('check','',34)}<div class="t"><div>Marcar como comprado</div></div>${CHEV_R}</button>`}
+      <button type="button" class="item" data-a="carch" data-id="${w.id}">${gi('archive','plain',34)}<div class="t"><div>${w.archived?'Desarquivar':'Arquivar'}</div></div></button>
+      <button type="button" class="item cp-del" data-a="wdel" data-id="${w.id}">${gi('trash','',34)}<div class="t"><div>Excluir produto</div></div></button>
+    </div>
+  </div></div>`;
+}
 function compMoveSheet(id,kind){
   const w=(S.wishes||[]).find(x=>x.id===id);if(!w)return;const i=compInfo(w);
   document.getElementById('ov').innerHTML=`<div class="ov" data-a="close"><div class="sheet" data-a="stop" role="dialog" aria-modal="true">
@@ -2972,6 +2990,7 @@ function compHandle(a,el,id,k){
     case 'cedit':compForm(id);return true;
     case 'cfcat':compDraft=compReadForm();compDraft.ccat=k;document.querySelectorAll('#cf_cat button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));return true;
     case 'cfprio':compDraft=compReadForm();compDraft.prio=k;document.querySelectorAll('#cf_prio button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));return true;
+    case 'cacts':compActsSheet(id);return true;
     case 'cfpaste':compPastePhoto();return true;
     case 'cfrmimg':{wf=null;const d=compReadForm();compForm(d.id&&(S.wishes||[]).some(x=>x.id===d.id)?d.id:'',d);return true}
     case 'csave':compSave(id);return true;
@@ -2994,7 +3013,7 @@ function compHandle(a,el,id,k){
       screenSwap(()=>{compView={list:'bought'};renderApp();window.scrollTo(0,0)},'push');
       toast('Compra registrada');return true}
     case 'cunbuy':{const w=W();if(w){delete w.bought;persist();keepScroll(renderApp);toast('Produto voltou para a lista')}return true}
-    case 'carch':{const w=W();if(!w)return true;w.archived=!w.archived;persist();
+    case 'carch':{const w=W();if(!w)return true;w.archived=!w.archived;closeS();persist();
       if(w.archived){screenSwap(()=>{compView=null;renderApp();window.scrollTo(0,0)},'pop');toast('Produto arquivado','Desfazer',()=>{w.archived=false;persist();renderApp()})}
       else{keepScroll(renderApp);toast('Produto restaurado')}
       return true}
@@ -5462,7 +5481,7 @@ document.addEventListener('paste',e=>{
   const cd=e.clipboardData;if(!cd)return;
   const f=[...(cd.items||[])].find(x=>x.kind==='file'&&/^image\//.test(x.type));
   const file=f&&f.getAsFile();
-  if(file){e.preventDefault();compUsePhoto(file);return}
+  if(file){e.preventDefault();compUsePhoto(file,true);return}
   if(e.target&&e.target.id==='cf_pastebox'){e.preventDefault();toast('Não há imagem copiada. Copie uma foto e tente de novo.')}
 });
 document.addEventListener('change',async e=>{
@@ -5476,7 +5495,7 @@ document.addEventListener('change',async e=>{
   if(e.target.id==='msel'){const v=e.target.value,dir=KEYS.indexOf(v)>KEYS.indexOf(cur)?'fwd':'back';screenSwap(()=>{cur=v;renderApp()},dir);return}
   if(e.target.id==='jcal_sel'){jCalMonth=e.target.value;jCalSheet();return}
   if(e.target.id==='ph'&&e.target.files[0]){pf=await readPhoto(e.target.files[0]);pvRender();return}
-  if(e.target.id==='cf_ph'&&e.target.files[0]){wf=await readPhoto(e.target.files[0],520);const d=compReadForm();compForm(d.id&&(S.wishes||[]).some(x=>x.id===d.id)?d.id:'',d);return}
+  if(e.target.id==='cf_ph'&&e.target.files[0]){await compUsePhoto(e.target.files[0]);return}
   if(e.target.id==='rec_vph'&&e.target.files[0]){const h=recFind(rec.id);if(h){h.r.img=await readPhoto(e.target.files[0],480);persistJuntos();rec._keepY=true;recRender();toast('Foto adicionada')}return}
   if(e.target.id==='rec_ph'&&e.target.files[0]){recSyncDraft();rec.img=await readPhoto(e.target.files[0],480);recFormScr();return}
   if(e.target.id==='jr_folder'&&e.target.value==='__new'){recSyncDraft();rec._afterFolder='form';jRecFolderFormSheet();return}
@@ -5533,7 +5552,7 @@ document.addEventListener('input',e=>{
     const q=e.target.value;
     jLocTimer=setTimeout(()=>searchJLocations(q),380);
   }
-  if(e.target.id==='cf_pastebox'){const im=e.target.querySelector('img');if(im&&im.src){fetch(im.src).then(r=>r.blob()).then(b=>compUsePhoto(b)).catch(()=>toast('Não consegui usar essa imagem'))}else if(e.target.textContent.trim()&&!/Toque e segure/.test(e.target.textContent)){e.target.textContent='';toast('Isso não é uma imagem. Copie uma foto e tente de novo.')}return}
+  if(e.target.id==='cf_pastebox'){const im=e.target.querySelector('img');if(im&&im.src){fetch(im.src).then(r=>r.blob()).then(b=>compUsePhoto(b,true)).catch(()=>toast('Não consegui usar essa imagem'))}else if(e.target.textContent.trim()&&!/Toque e segure/.test(e.target.textContent)){e.target.textContent='';toast('Isso não é uma imagem. Copie uma foto e tente de novo.')}return}
   if(e.target.id==='csearch'){compQ=e.target.value;const g=document.getElementById('compList');if(g)g.innerHTML=compListHtml()}
 });
 
