@@ -3152,7 +3152,7 @@ function compListPage(kind){
 /* ---------- Formulário (cadastro inteligente) ---------- */
 function compSlugName(u){
   try{const p=new URL(u).pathname.split('/').filter(Boolean);const c=p.filter(s=>/[a-z]/i.test(s)&&s.includes('-')&&s.length>8).sort((a,b)=>b.length-a.length)[0]||'';
-    return decodeURIComponent(c).replace(/\.(html?|aspx)$/i,'').replace(/^(MLB|MLA)-?\d+-?/i,'').replace(/[-_]+/g,' ').replace(/\s+/g,' ').trim().replace(/\b\w/g,x=>x.toUpperCase()).slice(0,160)}catch(e){return''}
+    return decodeURIComponent(c).replace(/\.(html?|aspx)$/i,'').replace(/-p-\d+(-cat-\d+)?$/i,'').replace(/-?_JM$/i,'').replace(/^(MLB|MLA)-?\d+-?/i,'').replace(/[-_]+/g,' ').replace(/\s+/g,' ').trim().replace(/\b\w/g,x=>x.toUpperCase()).slice(0,160)}catch(e){return''}
 }
 function compStoreName(u){
   const M=[[/amazon\./,'Amazon'],[/mercadoli[vb]re|meli\./,'Mercado Livre'],[/magazineluiza|magalu/,'Magazine Luiza'],[/shopee/,'Shopee'],[/kabum/,'KaBuM!'],[/casasbahia/,'Casas Bahia'],[/americanas/,'Americanas'],[/aliexpress/,'AliExpress'],[/shein/,'Shein'],[/carrefour/,'Carrefour'],[/fastshop/,'Fast Shop'],[/pontofrio|ponto\.com/,'Ponto'],[/netshoes/,'Netshoes'],[/centauro/,'Centauro'],[/apple\.com/,'Apple'],[/samsung\.com/,'Samsung']];
@@ -3167,7 +3167,7 @@ function compForm(id,prefill){
     <div class="sheet-h"><h2>${w?'Editar produto':'Novo produto'}</h2></div>
     <div class="f"><label for="cf_link">Link do produto</label>
       <div class="cp-linkrow"><input class="inp" id="cf_link" type="url" inputmode="url" value="${esc(d.link||'')}" placeholder="Cole o link da loja (opcional)" autocomplete="off"><button type="button" class="btn sec" data-a="cextract" ${d._busy?'disabled':''}>${d._busy?'<span class="spin sm"></span>':icon('sparkle',17)}<span>${d._busy?'Lendo…':'Buscar'}</span></button></div>
-      ${d._msg?`<p class="cp-note ${d._msgCls||''}">${esc(d._msg)}</p>`:'<p class="cp-hint">O app tenta identificar nome, foto, marca, modelo e preço. Você revisa tudo antes de salvar.</p>'}
+      ${d._msg?`<p class="cp-note ${d._msgCls||''}">${esc(d._msg)}</p>`:'<p class="cp-hint">Cole o link e o app preenche sozinho nome, foto, marca, modelo, categoria, descrição e preço. Você revisa tudo antes de salvar.</p>'}
     </div>
     <div class="cp-imgrow">
       <span id="cf_pv" class="cp-thumb md">${img?`<img src="${esc(img)}" alt="" referrerpolicy="no-referrer" onerror="this.parentNode.classList.add('noimg');this.remove()">`:`<span class="cp-ph">${icon(compCatOf(d.ccat).ic,26)}</span>`}${img?`<span class="cp-ph">${icon(compCatOf(d.ccat).ic,26)}</span>`:''}</span>
@@ -3200,28 +3200,228 @@ function compReadForm(){
   const sv=document.getElementById('cf_saved');if(sv){const s=parseV(sv.value);d.saved=isFinite(s)&&s>0?round2(s):0}
   return d;
 }
+/* ---------- Leitura automática do link (sem servidor) ----------
+   O navegador não pode ler a página da loja direto (CORS), então o app pede a página a
+   leitores públicos e gratuitos, sem chave: r.jina.ai (abre a página como um navegador),
+   api.allorigins.win (devolve o HTML) e api.microlink.io (devolve título, foto e descrição).
+   Só o link do produto é enviado a eles. Do HTML saem os dados estruturados que as lojas
+   publicam (JSON-LD de produto e as tags og:/product:). O que não for encontrado fica em branco. */
+const CX_READERS=[
+  {id:'jina',url:u=>'https://r.jina.ai/'+u,opt:{headers:{'X-Return-Format':'html'}},kind:'html'},
+  {id:'allorigins',url:u=>'https://api.allorigins.win/raw?url='+encodeURIComponent(u),opt:{},kind:'html'},
+  {id:'microlink',url:u=>'https://api.microlink.io/?url='+encodeURIComponent(u),opt:{},kind:'json'}
+];
+const cxDecode=s=>String(s==null?'':s).replace(/&#(\d+);/g,(m,n)=>String.fromCharCode(+n)).replace(/&#x([0-9a-f]+);/gi,(m,n)=>String.fromCharCode(parseInt(n,16)))
+  .replace(/&quot;/g,'"').replace(/&apos;|&#39;/g,"'").replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&nbsp;/g,' ').replace(/&amp;/g,'&');
+const cxText=s=>cxDecode(String(s||'').replace(/<br\s*\/?>/gi,'\n').replace(/<[^>]+>/g,' ')).replace(/[ \t\r\f\v]+/g,' ').replace(/\s*\n\s*/g,'\n').trim();
+const cxNorm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+function cxAbs(u,base){
+  let s=cxDecode(String(u||'').trim());if(!s)return'';
+  if(s.startsWith('//'))s='https:'+s;
+  try{s=new URL(s,base).href}catch(e){return''}
+  return s.replace(/^http:\/\//i,'https://');
+}
+function cxMeta(html){
+  const m={};
+  (html.match(/<meta\b[^>]*>/gi)||[]).forEach(t=>{
+    const k=(t.match(/\b(?:property|name|itemprop)\s*=\s*["']([^"']+)["']/i)||[])[1];
+    const v=(t.match(/\bcontent\s*=\s*"([^"]*)"/i)||t.match(/\bcontent\s*=\s*'([^']*)'/i)||[])[1];
+    if(k&&v!=null){const kk=k.toLowerCase();if(!(kk in m))m[kk]=cxDecode(v).trim()}
+  });
+  const ti=html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);if(ti)m._title=cxText(ti[1]);
+  const ip=html.match(/itemprop\s*=\s*["']price["'][^>]*?content\s*=\s*["']([^"']+)["']/i)||html.match(/content\s*=\s*["']([^"']+)["'][^>]*?itemprop\s*=\s*["']price["']/i);if(ip)m._itemprice=ip[1];
+  return m;
+}
+function cxJsonLd(html){
+  const out=[];
+  (html.match(/<script[^>]*application\/ld\+json[^>]*>[\s\S]*?<\/script>/gi)||[]).forEach(b=>{
+    const raw=b.replace(/^<script[^>]*>/i,'').replace(/<\/script>$/i,'').trim();
+    let j=null;try{j=JSON.parse(raw)}catch(e){try{j=JSON.parse(raw.replace(/[\u0000-\u001f]+/g,' '))}catch(e2){}}
+    const walk=x=>{if(!x||typeof x!=='object')return;if(Array.isArray(x)){x.forEach(walk);return}out.push(x);if(x['@graph'])walk(x['@graph']);if(x.mainEntity)walk(x.mainEntity)};
+    walk(j);
+  });
+  return out;
+}
+const cxType=(o,t)=>{const v=o&&o['@type'];return Array.isArray(v)?v.some(x=>String(x).toLowerCase()===t):String(v||'').toLowerCase()===t};
+const cxStr=v=>{if(v==null)return'';if(Array.isArray(v))return cxStr(v[0]);if(typeof v==='object')return cxStr(v.name||v['@value']||v.url||v['@id']||'');return cxText(String(v))};
+function cxPriceOf(o){
+  if(o==null)return null;
+  if(Array.isArray(o)){const ps=o.map(cxPriceOf).filter(x=>x>0);return ps.length?Math.min(...ps):null}
+  if(typeof o!=='object')return cpxParseBRL(o);
+  const cur=String(o.priceCurrency||'').toUpperCase();if(cur&&cur!=='BRL')return null;
+  const p=cpxParseBRL(o.price!=null?o.price:o.lowPrice!=null?o.lowPrice:(o.priceSpecification&&o.priceSpecification.price));
+  if(p>0)return p;
+  if(o.offers)return cxPriceOf(o.offers);
+  return null;
+}
+/* Lê os dados de produto de uma página HTML */
+function cxParseHtml(html,pageUrl){
+  html=String(html||'');
+  const r={},meta=cxMeta(html),ld=cxJsonLd(html);
+  const prod=ld.find(o=>cxType(o,'product'))||ld.find(o=>cxType(o,'productgroup'))||null;
+  const crumbs=ld.filter(o=>cxType(o,'breadcrumblist')).flatMap(o=>(o.itemListElement||[]).map(i=>cxStr(i.name||(i.item&&i.item.name)))).filter(Boolean);
+  if(prod){
+    r.name=cxStr(prod.name);r.brand=cxStr(prod.brand||prod.manufacturer);
+    r.model=cxStr(prod.model||prod.mpn);
+    r.description=cxStr(prod.description);
+    r.image=cxStr(prod.image);
+    r.price=cxPriceOf(prod.offers)||cxPriceOf(prod.hasVariant&&prod.hasVariant.map(v=>v.offers));
+    r.color=cxStr(prod.color);r.size=cxStr(prod.size);r.category=cxStr(prod.category);
+    const ar=prod.aggregateRating;if(ar&&+ar.ratingValue>0)r.rating={v:+ar.ratingValue,n:+(ar.reviewCount||ar.ratingCount)||0,best:+ar.bestRating||5};
+    const of=Array.isArray(prod.offers)?prod.offers[0]:prod.offers;
+    if(of){const av=String(of.availability||'');if(/instock/i.test(av))r.avail='Em estoque';else if(/outofstock|soldout/i.test(av))r.avail='Esgotado';
+      const sel=of.seller&&cxStr(of.seller);if(sel)r.seller=sel}
+  }
+  r.name=r.name||meta['og:title']||meta['twitter:title']||meta._title||'';
+  r.description=r.description||meta['og:description']||meta['description']||meta['twitter:description']||'';
+  r.image=r.image||meta['og:image']||meta['og:image:secure_url']||meta['twitter:image']||meta['twitter:image:src']||meta['image']||'';
+  r.brand=r.brand||meta['product:brand']||meta['og:brand']||meta['brand']||'';
+  if(!(r.price>0)){
+    const mc=String(meta['product:price:currency']||meta['og:price:currency']||'BRL').toUpperCase();
+    if(mc==='BRL')r.price=cpxParseBRL(meta['product:price:amount']||meta['og:price:amount']||meta['product:sale_price:amount']||meta._itemprice||'')||null;
+  }
+  /* Shein e outras lojas que só põem os dados num JSON dentro da página */
+  if(!r.image){const g=html.match(/"goods_img"\s*:\s*"([^"]+)"/);if(g)r.image=g[1].replace(/\\\//g,'/')}
+  if(!r.name){const g=html.match(/"goods_name"\s*:\s*"([^"]+)"/);if(g)r.name=cxDecode(g[1])}
+  if(!(r.price>0)){const g=html.match(/"salePrice"\s*:\s*\{[^}]*?"amount"\s*:\s*"?([\d.]+)/);if(g)r.price=cpxParseBRL(+g[1])}
+  if(!r.category&&crumbs.length)r.category=crumbs.slice(-3).join(' > ');
+  if(r.image)r.image=cxAbs(r.image,pageUrl);
+  if(r.description)r.description=r.description.replace(/\s+/g,' ').trim();
+  return r;
+}
+/* Páginas de bloqueio, login ou verificação não servem */
+const cxBlocked=(html,r)=>/captcha|access denied|are you a robot|verify you are human|unusual traffic|challenge-platform|robot check|acesso negado/i.test(String(html).slice(0,20000))&&!(r&&r.image&&r.price);
+async function cxFetch(reader,u,ms){
+  const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),ms||18000);
+  try{
+    const res=await fetch(reader.url(u),{...reader.opt,signal:ctl.signal});
+    if(!res.ok)return null;
+    if(reader.kind==='json'){
+      const j=await res.json();const d=j&&j.status==='success'&&j.data;if(!d)return null;
+      return{name:d.title||'',description:d.description||'',image:(d.image&&d.image.url)||'',brand:'',from:reader.id};
+    }
+    const html=await res.text();if(!html||html.length<300)return null;
+    const r=cxParseHtml(html,u);if(cxBlocked(html,r))return null;
+    r.from=reader.id;return r;
+  }catch(e){return null}finally{clearTimeout(tm)}
+}
+const cxScore=r=>r?(r.name?1:0)+(r.image?2:0)+(r.price>0?2:0)+(r.brand?1:0)+(r.description?1:0):0;
+/* Consulta os leitores em paralelo e junta o melhor de cada um */
+async function cxReadLink(u){
+  const res=(await Promise.all(CX_READERS.map(rd=>cxFetch(rd,u)))).filter(Boolean).sort((a,b)=>cxScore(b)-cxScore(a));
+  if(!res.length)return null;
+  const out={};
+  res.forEach(r=>Object.keys(r).forEach(k=>{const v=r[k];if(v!=null&&v!==''&&!(k in out&&out[k]!==''&&out[k]!=null))out[k]=v}));
+  return out;
+}
+/* ---------- Limpeza e classificação ---------- */
+const CX_BRANDS=['Apple','Samsung','Xiaomi','Motorola','LG','Sony','JBL','Philips','Mondial','Britânia','Britania','Electrolux','Brastemp','Consul','Panasonic','Nike','Adidas','Puma','Olympikus','Mizuno','Asics','Fila','Vans','Converse','New Balance','Havaianas','Melissa','Lenovo','Dell','HP','Asus','Acer','Positivo','Multilaser','Philco','Arno','Oster','Tramontina','Natura','O Boticário','Boticário','Eudora','Avon','Vult','Ruby Rose','Nivea','Dove','Garnier','L\'Oréal','Loreal','Maybelline','Lancôme','Carolina Herrera','Paco Rabanne','Calvin Klein','Hering','Renner','Riachuelo','C&A','Zara','Levi\'s','Lacoste','Tommy Hilfiger','Oakley','Ray-Ban','Casio','Technos','Mormaii','Logitech','Redragon','Microsoft','Nintendo','Amazon','Kindle','Intelbras','TP-Link','Epson','Canon','Nikon','GoPro','Edifier','Baseus','Anker','Haylou','QCY','Realme','Huawei','Honor','Oppo','Lenovo','Wap','Black+Decker','Black & Decker','Bosch','Makita','Dewalt','Stanley','Cadence','Electrolux','Midea','Gree','Elgin','Fischer','Mallory','Walita','Polishop','Ninja','Nespresso','Dolce Gusto','Três Corações'];
+const CX_CATS={
+  calcados:['tenis','tênis','sneaker','sneakers','sapato','sapatos','shoe','shoes','sandalia','sandal','sandals','chinelo','slipper','slippers','slide','bota','botas','boot','boots','rasteira','sapatilha','scarpin','salto','heels','mocassim','loafer','loafers','papete','crocs','tamanco','mule','coturno','calcado','calcados','footwear'],
+  tecnologia:['celular','smartphone','iphone','galaxy','redmi','poco','moto g','notebook','laptop','macbook','tablet','ipad','computador','pc gamer','monitor','teclado','keyboard','mouse','ssd','hd externo','pendrive','memoria ram','roteador','router','impressora','printer','smartwatch','apple watch','smartband','carregador','charger','powerbank','power bank','kindle','processador','placa de video','webcam','headset gamer','informatica'],
+  eletronicos:['tv','smart tv','televisao','televisor','fone','fones','headphone','headphones','earbuds','earphone','airpods','caixa de som','speaker','soundbar','home theater','camera','cameras','console','playstation','ps5','ps4','xbox','nintendo switch','videogame','projetor','projector','alexa','echo dot','chromecast','fire tv','drone','eletronico','eletronicos'],
+  casa:['air fryer','airfryer','fritadeira','geladeira','refrigerador','fogao','cooktop','micro-ondas','microondas','liquidificador','batedeira','cafeteira','panela','panelas','frigideira','sofa','cama','colchao','travesseiro','mesa','cadeira','armario','guarda-roupa','estante','rack','luminaria','abajur','tapete','cortina','toalha','lencol','edredom','aspirador','ventilador','ar-condicionado','ar condicionado','maquina de lavar','lava e seca','organizador','decoracao','prato','copo','talheres','utensilio','utensilios','cozinha','banheiro','jardim','eletrodomestico','eletroportatil','moveis'],
+  beleza:['perfume','colonia','maquiagem','makeup','batom','lipstick','gloss','rimel','corretivo','blush','shampoo','condicionador','conditioner','creme','cream','hidratante','moisturizer','serum','skincare','protetor solar','sunscreen','esmalte','secador','chapinha','prancha','modelador','barbeador','depilador','sabonete','desodorante','beleza','cosmetico','cosmeticos'],
+  acessorios:['relogio','watch','bolsa','bag','handbag','mochila','backpack','carteira','wallet','oculos','sunglasses','colar','necklace','brinco','brincos','earring','earrings','pulseira','bracelet','anel','cinto','belt','bone','chapeu','hat','lenco','scarf','mala','suitcase','necessaire','tiara','presilha','acessorio','acessorios','jewelry','bijuteria','joia'],
+  roupas:['calca','calcas','pants','trousers','jeans','legging','leggings','shorts','short','bermuda','saia','skirt','vestido','dress','camisa','camiseta','shirt','t-shirt','tee','blusa','blouse','top','cropped','jaqueta','jacket','casaco','coat','moletom','hoodie','sweatshirt','macacao','jumpsuit','romper','pijama','pajama','lingerie','sutia','bra','calcinha','panties','cueca','boxer','biquini','bikini','maio','swimsuit','sueter','sweater','cardigan','colete','regata','tank','bodysuit','conjunto','blazer','kimono','polo','roupa','roupas','meia-calca','tights','overall','jardineira','vestuario','clothing','apparel']
+};
+function cxGuessCat(text){
+  const t=' '+cxNorm(text).replace(/[^a-z0-9+&\-\s]/g,' ').replace(/\s+/g,' ')+' ';
+  const custom=compCfg().cats.filter(c=>c.name&&t.includes(' '+cxNorm(c.name)+' '));
+  if(custom.length)return custom[0].id;
+  let best='',bs=0;
+  Object.entries(CX_CATS).forEach(([id,ws])=>{let s=0;ws.forEach(w=>{const k=' '+cxNorm(w)+' ';let i=t.indexOf(k);while(i>=0){s+=1;i=t.indexOf(k,i+1)}});if(s>bs){bs=s;best=id}});
+  return bs>0?best:'';
+}
+const CX_STORE_TAIL=/\s*[|\-–—:]\s*(shein( brasil| br)?|mercado ?livre|amazon(\.com)?(\.br)?|magazine luiza|magalu|shopee( brasil)?|kabum!?|casas bahia|americanas|aliexpress|carrefour|netshoes|centauro|fast shop|submarino|leroy merlin|renner|riachuelo|c&a|zara|dafiti|zattini)\b.*$/i;
+const CX_JUNK=/\b(frete gr[aá]tis|promo[cç][aã]o|oferta( rel[aâ]mpago)?|lan[cç]amento|envio imediato|pronta entrega|original|nf-?e?|nota fiscal|garantia( de)? \d+ (meses|anos?)|mais vendido|super oferta)\b/gi;
+/* Nome curto e limpo. Devolve também o título completo, para a descrição. */
+function cxCleanName(raw,store){
+  let full=cxText(raw).replace(/\s+/g,' ').trim();
+  for(let i=0;i<2;i++)full=full.replace(CX_STORE_TAIL,'').trim();
+  if(store){const re=new RegExp('\\s*[|\\-–—:]\\s*'+store.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'.*$','i');full=full.replace(re,'').trim()}
+  full=full.replace(/\s*\|\s*$/,'').trim();
+  let name=full.replace(CX_JUNK,' ').replace(/\s{2,}/g,' ').replace(/^[\s,\-–—|]+|[\s,\-–—|]+$/g,'').trim();
+  const words=name.split(' ');
+  if(name.length>60||words.length>9){
+    const cut=name.split(/\s*(?:,|\s[-–—|]\s|\s\/\s|\(|;)\s*/)[0].trim();
+    if(cut.split(' ').length>=3&&cut.length>=12)name=cut;
+    if(name.length>60){const ws=name.split(' ');let s='';for(const w of ws){if((s+' '+w).trim().length>60)break;s=(s+' '+w).trim()}name=s||name.slice(0,60)}
+  }
+  return{name,full};
+}
+function cxGuessBrand(name,store){
+  const n=' '+cxNorm(name)+' ';
+  if(/shein/i.test(store||'')){const m=String(name).match(/^(SHEIN(?:\s+[A-Z][A-Za-z0-9&]+)?)\b/);if(m)return m[1]}
+  const b=CX_BRANDS.find(x=>n.includes(' '+cxNorm(x)+' '));
+  return b||'';
+}
+function cxGuessModel(text,brand){
+  const toks=String(text||'').split(/[\s,;()|/]+/);
+  const unit=/^\d+([.]\d+)?(gb|tb|mb|mah|w|v|hz|ml|l|kg|g|mm|cm|m|pol|pcs|un|x)$/i;
+  const t=toks.find(w=>w.length>=4&&w.length<=14&&/[a-z]/i.test(w)&&/\d/.test(w)&&!unit.test(w)&&!/^\d+x\d+$/i.test(w)&&cxNorm(w)!==cxNorm(brand));
+  return t?t.replace(/[.,:]+$/,''):'';
+}
+function cxNotes(x,store){
+  const L=[];
+  if(x.color)L.push('Cor: '+x.color);
+  if(x.size)L.push('Tamanho: '+x.size);
+  if(x.rating&&x.rating.v>0)L.push(`Avaliação: ${String(Math.round(x.rating.v*10)/10).replace('.',',')} de ${x.rating.best||5}${x.rating.n?` (${x.rating.n.toLocaleString('pt-BR')} avaliações)`:''}`);
+  if(x.avail)L.push('Disponibilidade: '+x.avail);
+  if(x.seller&&cxNorm(x.seller)!==cxNorm(store))L.push('Vendido por: '+x.seller);
+  L.push(`Dados lidos ${store?'da loja '+store+' ':''}em ${new Date().toLocaleDateString('pt-BR')}.`);
+  return L.join('\n');
+}
+const cxList=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' e '+a[a.length-1];
+let cxAutoT=null,cxLast='';
 async function compExtract(){
   const d=compReadForm(),u=safeUrl(d.link);
-  if(!u){d._msg='Cole um link que comece com https://';d._msgCls='warn';compForm(compDraft.id&&compDraft.v2?compDraft.id:'',d);return}
-  d._busy=true;d._msg='';compForm(d.id&&(S.wishes||[]).some(x=>x.id===d.id)?d.id:'',d);
-  const local={name:compSlugName(u),store:compStoreName(u)};
-  let r=await compApi('/extract',{url:u});
-  d._busy=false;
-  if(r.ok&&r.data){
-    const x=r.data;
-    ['name','brand','model'].forEach(k=>{if(x[k])d[k]=x[k]});
-    if(x.description&&!d.desc)d.desc=String(x.description).slice(0,400);
-    if(x.price>0)d.price=round2(x.price);
-    if(x.store)d.store=x.store;
-    if(x.image&&safeImg(x.image)){d.img=x.image;wf=x.image}
-    d._msg=(r.message||'Dados identificados.')+(x.price>0?` Preço anunciado: ${brl(x.price)}.`:'');d._msgCls=r.partial?'warn':'ok';
-  }else{
-    if(!d.name&&local.name)d.name=local.name;
-    d.store=local.store;
-    d._msg=r.error==='not_configured'?`Identificamos a loja (${local.store||'—'})${local.name?' e um nome pelo link':''}. Confira o nome e complete foto e preço — o navegador não consegue ler a página da loja.`:`${r.message||'Não foi possível ler a página.'} Preencha manualmente — nada foi bloqueado.`;
-    d._msgCls='warn';
+  const keepId=()=>d.id&&(S.wishes||[]).some(x=>x.id===d.id)?d.id:'';
+  if(!u){d._msg='Cole um link que comece com https://';d._msgCls='warn';compForm(keepId(),d);return}
+  if(d._busy)return;
+  cxLast=u;d._busy=true;d._msg='';compForm(keepId(),d);
+  const store=compStoreName(u),slug=compSlugName(u);
+  let x=null;
+  if(compApiBase()){const r=await compApi('/extract',{url:u});if(r.ok&&r.data)x={...r.data}}
+  if(!x||!(x.name&&x.image&&x.price>0)){
+    const c=await cxReadLink(u);
+    if(c){const sv={};if(x)Object.entries(x).forEach(([k,v])=>{if(v!=null&&v!=='')sv[k]=v});x={...c,...sv}}
   }
-  compForm(d.id&&(S.wishes||[]).some(x=>x.id===d.id)?d.id:'',d);
+  d._busy=false;
+  if(!document.getElementById('cf_link')||compDraft!==d)return; /* formulário fechado ou trocado */
+  compReadForm();
+  if(safeUrl(d.link)!==u){compForm(keepId(),d);return} /* o link mudou enquanto lia */
+  d._auto=d._auto||{};
+  const filled=[];
+  const set=(k,v,label)=>{if(v==null||v===''||(typeof v==='number'&&!(v>0)))return false;const c=d[k];
+    if(c==null||c===''||d._auto[k]===c){d[k]=v;d._auto[k]=v;if(label)filled.push(label);return true}return false};
+  const src=x||{};
+  const nm=cxCleanName(src.name||slug,store);
+  set('name',nm.name,'nome');
+  const brand=(cxText(src.brand||'').slice(0,40))||cxGuessBrand(nm.full,store);
+  set('brand',brand,'marca');
+  let model=cxText(src.model||'').slice(0,40);if(model&&cxNorm(model)===cxNorm(brand))model='';
+  set('model',model||cxGuessModel(nm.full,brand),'modelo');
+  const descParts=[];if(nm.full&&nm.full!==nm.name)descParts.push(nm.full);
+  if(src.description&&!descParts.some(p=>cxNorm(p)===cxNorm(src.description)))descParts.push(src.description);
+  let desc=descParts.join('\n');if(desc.length>500)desc=desc.slice(0,497).replace(/\s+\S*$/,'')+'…';
+  set('desc',desc,'descrição');
+  if(src.price>0)set('price',round2(src.price),'valor atual');
+  const img=safeImg(src.image);
+  if(img&&(wf===undefined||!wf||d._auto.img===wf)){wf=img;d.img=img;d._auto.img=img;filled.push('foto')}
+  const cat=cxGuessCat([nm.full,nm.full,src.category,slug,src.description].filter(Boolean).join(' '));
+  if(cat&&!d._catTouched){d.ccat=cat;filled.push('categoria '+compCatOf(cat).name)}
+  if(x&&(filled.length>1||src.color||src.rating))set('notes',cxNotes(src,store),'observações');
+  d.store=src.store||store;
+  const miss=[];if(!d.name)miss.push('nome');if(!(wf||safeImg(d.img)))miss.push('foto');if(!(d.price>0))miss.push('valor atual');
+  if(!x){
+    d._msg=`${store||'A loja'} não deixou ler a página agora.${filled.length?' Pelo link, preenchi '+cxList(filled)+'.':''} Complete ${cxList(miss)||'o resto'} à mão ou toque em Buscar para tentar de novo.`;
+    d._msgCls='warn';
+  }else{
+    d._msg=(filled.length?'Preenchi '+cxList(filled)+'.':'Não achei dados novos nessa página.')+(miss.length?` Não encontrei ${cxList(miss)}: complete à mão.`:' Confira antes de salvar.');
+    d._msgCls=miss.length?'warn':'ok';
+  }
+  compForm(keepId(),d);
 }
 function compSave(id){
   const d=compReadForm();
@@ -3382,7 +3582,7 @@ function compHandle(a,el,id,k){
     case 'cback':screenSwap(()=>{compView=null;renderApp();window.scrollTo(0,0)},'pop');return true;
     case 'clist':screenSwap(()=>{compView={list:k};renderApp();window.scrollTo(0,0)},'push');return true;
     case 'cedit':compForm(id);return true;
-    case 'cfcat':compDraft=compReadForm();compDraft.ccat=k;document.querySelectorAll('#cf_cat button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));if(!safeImg(compDraft.img)&&wf===undefined){const pv=document.getElementById('cf_pv');if(pv)pv.innerHTML=`<span class="cp-ph">${icon(compCatOf(k).ic,26)}</span>`}return true;
+    case 'cfcat':compDraft=compReadForm();compDraft.ccat=k;compDraft._catTouched=true;document.querySelectorAll('#cf_cat button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));if(!safeImg(compDraft.img)&&wf===undefined){const pv=document.getElementById('cf_pv');if(pv)pv.innerHTML=`<span class="cp-ph">${icon(compCatOf(k).ic,26)}</span>`}return true;
     case 'cfprio':compDraft=compReadForm();compDraft.prio=k;document.querySelectorAll('#cf_prio button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));return true;
     case 'cfrmimg':wf=null;compDraft=compReadForm();compDraft.img=null;const pv=document.getElementById('cf_pv');if(pv)pv.innerHTML=`<span class="cp-ph">${icon(compCatOf(compDraft.ccat).ic,26)}</span>`;el.remove();return true;
     case 'cextract':compExtract();return true;
@@ -5927,6 +6127,7 @@ document.addEventListener('change',async e=>{
 document.addEventListener('focusin',e=>{if(e.target&&e.target.id==='est')renderEstDropdown();if(e.target&&e.target.id==='sp_new')renderSplitDropdown()});
 document.addEventListener('focusout',e=>{if(e.target&&e.target.id==='est')setTimeout(()=>{const dd=document.getElementById('est_dd');if(dd)dd.hidden=true},180);if(e.target&&e.target.id==='sp_new')setTimeout(()=>{const dd=document.getElementById('sp_dd');if(dd)dd.hidden=true},180)});
 document.addEventListener('input',e=>{
+  if(e.target.id==='cf_link'){clearTimeout(cxAutoT);const v=e.target.value.trim();if(/^https?:\/\/\S+\.\S+/i.test(v)&&v!==cxLast)cxAutoT=setTimeout(()=>{const el=document.getElementById('cf_link');if(el&&el.value.trim()===v&&!(compDraft&&compDraft._busy))compExtract()},800);return}
   if(e.target.id==='recq'){rec.q=e.target.value;const g=document.getElementById('recGrid');if(g)g.innerHTML=recGridHtml();const c=document.getElementById('recCount');if(c){const n=recFiltered().length;c.textContent=n+(n===1?' receita':' receitas')+(rec.cat==='all'?'':' em '+recCatName(rec.cat))}return}
   if(e.target.id==='nutq'){rec.nutQ=e.target.value;const box=document.getElementById('nutRes');if(box)box.innerHTML=recNutResHtml(tacoSearch(rec.nutQ),rec._pick);return}
   if(e.target.dataset&&e.target.dataset.jing){
