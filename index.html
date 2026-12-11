@@ -2105,8 +2105,7 @@ function renderWesLucas(){
   /* Ação principal contextual (antes: FAB de "editar widgets" na tela Mês, que cobria conteúdo) */
   const plus={mes:['data-a="addk"','Novo gasto no cartão'],cartao:['data-a="addk"','Novo gasto no cartão'],contas:['data-a="add" data-t="c"','Nova conta fixa'],desejos:['data-a="addwish"','Novo produto']}[tab];
   if(compMigrate())setTimeout(persist,0);
-  if(compRemote.user!==currentUser){compRemote={items:{},at:0,loading:false,err:null,user:currentUser};compBusy={};compLoadCache()}
-  const cpSub=tab==='desejos'&&compView,cpUnread=tab==='desejos'&&!compView?compUnread():0;
+  const cpSub=tab==='desejos'&&compView;
 
   document.getElementById('app').innerHTML=`
   <div class="wrap">
@@ -2114,7 +2113,7 @@ function renderWesLucas(){
       ${tab==='contas'?`<button type="button" class="back-link" data-a="tab" data-k="mes">${CHEV_L}Meu mês</button>`:''}${tab==='cartao'&&cardAll?`<button type="button" class="back-link" data-a="cardallback">${CHEV_L}Cartões</button>`:''}${cpSub?`<button type="button" class="back-link" data-a="cback">${CHEV_L}Compras</button>`:''}
       <div class="nav-row">
         <h1 class="nav-title">${tab==='cartao'&&cardAll?'Todos os gastos':cpSub?(compView.list==='bought'?'Comprados':compView.list==='archived'?'Arquivados':'Produto'):TAB_TITLE[tab]}</h1>
-        <div class="nav-act"><span id="sync" role="img"></span>${tab==='desejos'&&!compView?`<button type="button" class="cal-min-nav cp-bell" data-a="calerts" aria-label="Alertas${cpUnread?`: ${cpUnread} não lidos`:''}">${icon('bell',18)}${cpUnread?`<b>${cpUnread>9?'9+':cpUnread}</b>`:''}</button>`:''}${themeBtnHtml()}${userBadgeHtml()}</div>
+        <div class="nav-act"><span id="sync" role="img"></span>${themeBtnHtml()}${userBadgeHtml()}</div>
       </div>
       ${showMonth?`<div class="mnav" id="mnav">
         <button type="button" data-a="prev" aria-label="Mês anterior" ${i<1?'disabled':''}>${CHEV_L}</button>
@@ -2258,11 +2257,11 @@ function renderWidgetCard(w,idx,total,m,c,displayName){
   }else if(w.id==='wishes'){
     compMigrate();
     const act=compActive(),inf=act.map(x=>compInfo(x));
-    const totT=sum(inf,x=>x.val),totS=sum(inf,x=>x.saved),opp=inf.filter(x=>x.opp).length;
+    const totT=sum(inf,x=>x.val),totS=sum(inf,x=>x.saved);
     const wp=totT>0?Math.min(100,Math.round(totS/totT*100)):0;
     inner=lg
-      ?`<button type="button" class="card tap wish-row" data-a="tab" data-k="desejos">${gi('bag','lime',40)}<div class="t"><div><b>Compras</b><span>${wp}% guardado</span></div><div class="bar"><i style="width:${wp}%"></i></div><small>${brl(totS)} de ${brl(totT)} · ${act.length} ${act.length===1?'produto':'produtos'}${opp?` · <b style="color:var(--gold-ink)">${opp} ${opp===1?'oportunidade':'oportunidades'}</b>`:''}</small></div></button>`
-      :`<button type="button" class="card tap" style="text-align:left;width:100%" data-a="tab" data-k="desejos">${gi('bag','lime',34)}<h4>Compras · ${wp}%</h4><b class="big2">${brl(totS)}</b><div class="bar"><i style="width:${wp}%"></i></div><small class="foot"><span>de ${brl(totT)}</span>${opp?`<span>${opp} ${icon('sparkle',12)}</span>`:''}</small></button>`;
+      ?`<button type="button" class="card tap wish-row" data-a="tab" data-k="desejos">${gi('bag','lime',40)}<div class="t"><div><b>Compras</b><span>${wp}% guardado</span></div><div class="bar"><i style="width:${wp}%"></i></div><small>${brl(totS)} de ${brl(totT)} · ${act.length} ${act.length===1?'produto':'produtos'}</small></div></button>`
+      :`<button type="button" class="card tap" style="text-align:left;width:100%" data-a="tab" data-k="desejos">${gi('bag','lime',34)}<h4>Compras · ${wp}%</h4><b class="big2">${brl(totS)}</b><div class="bar"><i style="width:${wp}%"></i></div><small class="foot"><span>de ${brl(totT)}</span></small></button>`;
   }
   if(!inner)return'';
 
@@ -2588,10 +2587,11 @@ async function shareExtratoWhatsApp(){
 }
 
 /* ==========================================================================
-   COMPRAS — central de produtos que você quer comprar
+   COMPRAS — lista simples de produtos que você quer comprar
    (antiga aba "Metas"; os dados continuam em S.wishes, migrados sem perda)
-   Preços reais vêm do servidor de preços (Cloudflare Worker + Google Shopping).
-   Sem servidor, tudo funciona com os valores que você informa (histórico manual).
+   Você informa o valor do item e quanto já tem guardado para ele.
+   Campos antigos (link, foto, marca, histórico de preço, comparação) continuam
+   salvos nos itens que já os tinham, mas não são mais usados nem exibidos.
    ========================================================================== */
 const COMP_DEF_CATS=[
   {id:'eletronicos',name:'Eletrônicos',ic:'tv'},{id:'casa',name:'Casa',ic:'home'},{id:'roupas',name:'Roupas',ic:'shirt'},
@@ -2599,25 +2599,15 @@ const COMP_DEF_CATS=[
   {id:'acessorios',name:'Acessórios',ic:'watch'},{id:'outros',name:'Outros',ic:'dots'}
 ];
 const COMP_CAT_ICONS=['tag','gift','car','book','paw','dumbbell','plane','food','heart','star','briefcase','film'];
-const COMP_ALERT_TYPES=[['drop','Queda de preço'],['target','Preço abaixo do desejado'],['newBest','Nova melhor oferta em outra loja'],['rise','Aumento significativo'],['opp','Boa oportunidade']];
-const COMP_LEVEL={excellent:['Excelente oportunidade','opp-x'],good:['Boa oportunidade','opp-g'],normal:['Preço normal','opp-n'],high:['Preço elevado','opp-h'],insufficient:['Histórico insuficiente','opp-i']};
-let compCat='all',compQ='',compSort='prio',compF={prio:'',show:'',min:null,max:null};
+let compCat='all',compQ='';
 let compView=null;            /* null | {id} | {list:'bought'|'archived'} */
-let compPeriod='90';
-let compRemote={items:{},at:0,loading:false,err:null};
-let compBusy={};              /* pid -> 'compare' */
 let compDraft=null;           /* formulário aberto */
-let compHealth=null;
 
 /* ---------- Configuração e migração ---------- */
 function compCfg(){
   if(!S.comprasCfg||typeof S.comprasCfg!=='object')S.comprasCfg={};
   const c=S.comprasCfg;
-  if(typeof c.api!=='string')c.api='';
   if(!Array.isArray(c.cats))c.cats=[];
-  c.alerts={drop:true,target:true,newBest:true,rise:true,opp:true,...(c.alerts||{})};
-  if(!c.read||typeof c.read!=='object')c.read={};
-  if(!Array.isArray(c.local))c.local=[];
   return c;
 }
 const compAllCats=()=>[...COMP_DEF_CATS,...compCfg().cats];
@@ -2643,7 +2633,6 @@ function compMigrate(){
     if(w.price==null)w.price=legacy>0?round2(legacy):null;
     if(!w.ccat)w.ccat=compMapOldCat(w.cat);
     if(!Array.isArray(w.moves)){w.moves=(+w.saved>0)?[{id:uid(),t:Date.now(),v:round2(+w.saved),kind:'in',note:'Saldo que já estava guardado'}]:[]}
-    if(!Array.isArray(w.hist))w.hist=w.price>0?[{t:w.created||Date.now(),p:w.price,src:'manual'}]:[];
     if(!w.created)w.created=Date.now();
     if(!w.prio)w.prio='Média';
     w.v2=true;
@@ -2652,269 +2641,28 @@ function compMigrate(){
 }
 const compActive=()=>(S.wishes||[]).filter(w=>!w.archived&&!w.bought);
 
-/* ---------- Dados efetivos (servidor + informados) ---------- */
-const compR=w=>compRemote.items[w.id]||w.px||null;
-function compHistory(w){
-  const r=compR(w),pts=[];
-  (r&&r.history||[]).forEach(p=>p&&p.p>0&&pts.push({t:p.t,p:p.p,s:p.s,src:'auto'}));
-  (w.hist||[]).forEach(p=>p&&p.p>0&&pts.push({t:p.t,p:p.p,s:w.store||'',src:'manual'}));
-  return pts.sort((a,b)=>a.t-b.t);
-}
-function compBest(w){
-  const r=compR(w);
-  if(r&&r.best&&r.best.value>0)return{value:r.best.value,store:r.best.store,link:r.best.link,t:r.best.t,src:'auto'};
-  if(+w.price>0)return{value:+w.price,store:w.store||'',link:safeUrl(w.link),t:(w.hist&&w.hist.length?w.hist[w.hist.length-1].t:w.created),src:'manual'};
-  return null;
-}
-/* Para cálculos (variação/oportunidade) usa só dados do servidor quando há 2+ registros dele:
-   o preço informado à mão é de uma loja; o do servidor é o menor entre as lojas. */
-function compCalcHistory(w){const h=compHistory(w),auto=h.filter(p=>p.src!=='manual');return auto.length>=2?auto:h}
-function compVar(w){
-  const h=compCalcHistory(w);if(h.length<2)return null;
-  const cur=h[h.length-1].p;let prev=null;
-  for(let i=h.length-2;i>=0;i--){if(h[i].p!==cur){prev=h[i].p;break}}
-  if(prev==null)return{dir:0,pct:0,prev:cur,cur};
-  const d=(cur-prev)/prev;return{dir:d<0?-1:1,pct:Math.abs(d),prev,cur};
-}
-function compClassify(hist,current,want){
-  const DAY=86400000,now=Date.now(),byDay=new Map();
-  (hist||[]).filter(p=>p&&p.p>0&&now-p.t<=90*DAY).forEach(p=>{const d=Math.floor(p.t/DAY);byDay.set(d,Math.min(byDay.get(d)||Infinity,p.p))});
-  const days=[...byDay.values()],res={level:'insufficient',avg:null,days:days.length,ratio:null,belowWant:!!(want&&current&&current<=want)};
-  if(days.length<4||!current)return res;
-  const avg=days.reduce((a,b)=>a+b,0)/days.length,ratio=current/avg;
-  res.avg=round2(avg);res.ratio=ratio;
-  res.level=ratio<=.88?'excellent':ratio<=.96?'good':ratio<=1.04?'normal':'high';
-  return res;
-}
+/* Valor do item = o valor que você informou. Guardado = o que você já tem para ele. */
 function compInfo(w){
-  const best=compBest(w),saved=round2(+w.saved||0),val=best?best.value:0;
-  const cls=compClassify(compCalcHistory(w),val,+w.want||0);
+  const val=+w.price>0?round2(+w.price):0,saved=round2(+w.saved||0);
   const left=Math.max(0,round2(val-saved)),pct=val>0?Math.min(100,saved/val*100):0;
-  const opp=cls.level==='excellent'||cls.level==='good'||cls.belowWant;
-  return{best,saved,val,left,pct,cls,opp,v:compVar(w)};
+  return{val,saved,left,pct};
 }
 const fmtPct=(x,d=1)=>(Math.round(x*Math.pow(10,d+2))/Math.pow(10,d)).toLocaleString('pt-BR',{minimumFractionDigits:0,maximumFractionDigits:d})+'%';
-const fmtWhen=t=>t?new Date(t).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}).replace(',',' às'):'—';
-const fmtDay=t=>new Date(t).toLocaleDateString('pt-BR',{day:'2-digit',month:'short'}).replace('.','');
-
-/* ---------- Comunicação com o servidor de preços ---------- */
-function compApiBase(){const u=String(compCfg().api||'').trim().replace(/\/+$/,'');return /^https:\/\//i.test(u)?u:''}
-async function compApi(path,body,method){
-  const base=compApiBase();
-  if(!base)return{ok:false,error:'not_configured',message:'Servidor de preços não conectado.'};
-  const fu=window.firebase&&firebase.auth&&firebase.auth().currentUser;
-  if(!fu)return{ok:false,error:'no_session',message:'Entre com sua senha (modo online) para consultar preços.'};
-  const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),25000);
-  try{
-    const tok=await fu.getIdToken();
-    const r=await fetch(base+path,{method:method||(body?'POST':'GET'),headers:{authorization:'Bearer '+tok,'content-type':'application/json'},body:body?JSON.stringify(body):undefined,signal:ctl.signal});
-    const j=await r.json().catch(()=>({ok:false,error:'bad_response',message:'Resposta inválida do servidor.'}));
-    if(!r.ok&&j.ok!==false)j.ok=false;
-    return j;
-  }catch(e){return{ok:false,error:'network',message:e&&e.name==='AbortError'?'O servidor demorou para responder.':'Não foi possível falar com o servidor de preços.'}}
-  finally{clearTimeout(tm)}
-}
-const compCfgFor=w=>({pid:w.id,title:w.name,brand:w.brand||'',model:w.model||'',query:w.query||'',url:safeUrl(w.link),want:+w.want||null,excludes:w.excludes||[],active:!w.archived&&!w.bought,alerts:compCfg().alerts});
-const compCacheKey=()=>'compras_remote_'+currentUser;
-function compLoadCache(){try{const c=JSON.parse(localStorage.getItem(compCacheKey())||'null');if(c&&c.items)compRemote={...compRemote,items:c.items,at:c.at||0}}catch(e){}}
-function compSaveCache(){try{localStorage.setItem(compCacheKey(),JSON.stringify({items:compRemote.items,at:compRemote.at}))}catch(e){}}
-function compMergeRemote(list){(list||[]).forEach(it=>{if(it&&it.pid)compRemote.items[it.pid]=it});compSaveCache()}
-async function compRefreshRemote(force){
-  if(!compApiBase()||compRemote.loading)return;
-  if(!force&&Date.now()-compRemote.at<5*60000)return;
-  compRemote.loading=true;
-  const r=await compApi('/items');
-  compRemote.loading=false;
-  if(r.ok){compRemote.at=Date.now();compRemote.err=null;compMergeRemote(r.items);if(tab==='desejos'&&currentUser!=='juntos')keepScroll(renderApp)}
-  else compRemote.err=r.message||'Falha ao atualizar.';
-}
-function compTrack(items){if(!compApiBase()||!items.length)return;compApi('/track',{items:items.map(compCfgFor)}).then(r=>{if(!r.ok&&r.error!=='no_session')compRemote.err=r.message})}
-/* ---------- Modo direto: o app consulta o Google Shopping (Serper) ao abrir ----------
-   A chave fica só neste aparelho (localStorage), nunca no código nem no Firebase.
-   Os resultados (ofertas, histórico, alertas) ficam em w.px, salvos com os seus dados. */
-const COMP_KEY_LS='compras_serper_key',COMP_STALE=12*3600000,COMP_MANUAL_MIN=10*60000;
-const compKey=()=>{try{return(localStorage.getItem(COMP_KEY_LS)||'').trim()}catch(e){return''}};
-const compOn=()=>!!(compApiBase()||compKey());
-const compDirect=()=>!compApiBase()&&!!compKey();
-let compAuto={running:false,done:0,total:0,lastRun:0};
-const CPX_ACC=['capa','capinha','case','pelicula','película','protetor','suporte','cabo','adaptador','refil','adesivo','skin','bolsa','estojo','controle remoto','peça','peca','reparo','tela de reposição','bateria para','carregador para','compativel','compatível'];
-const CPX_COND=['usado','usada','recondicionado','recondicionada','seminovo','seminova','vitrine','refurbished','mostruario','mostruário'];
-const CPX_VAR=['pro','max','plus','ultra','mini','lite','fe','air','neo','slim','edge','note','xl','xs','xr','turbo','premium','kids','infantil','feminino','masculino'];
-const CPX_STOP=new Set(['de','da','do','das','dos','e','com','para','por','em','a','o','as','os','the','and','with','for','novo','nova','original','oficial','garantia','cor','kit']);
-function cpxNorm(s){
-  return String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/(\d)[,.](\d)/g,'$1.$2')
-    .replace(/(\d+(?:\.\d+)?)\s*(gb|tb|mb|mah|w|v|hz|ml|l|kg|g|mm|cm|m|pol|polegadas|"|')(?![a-z])/g,(m,n,u)=>n+({polegadas:'pol','"':'pol',"'":'pol'}[u]||u))
-    .replace(/[^a-z0-9.\s]/g,' ').replace(/\s+/g,' ').trim();
-}
-function cpxParseBRL(v){
-  if(typeof v==='number')return v>0?round2(v):null;
-  const s=String(v||'').replace(/\s/g,''),m=s.match(/(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:,\d{1,2})|\d+(?:\.\d{1,2})?)/);
-  if(!m)return null;let n=m[1];
-  if(/,\d{1,2}$/.test(n))n=n.replace(/\./g,'').replace(',','.');else if(/^\d{1,3}(\.\d{3})+$/.test(n))n=n.replace(/\./g,'');
-  const x=parseFloat(n);return x>0?round2(x):null;
-}
-function cpxShip(d){const s=String(d||'');if(!s)return null;if(/gr[aá]tis|free/i.test(s))return 0;const m=s.match(/R\$\s*([\d.,]+)/);return m?cpxParseBRL(m[1]):null}
-function cpxQuery(w){
-  if(w.query)return w.query;
-  const t=String(w.name||'').replace(/\b(frete gr[aá]tis|promo[cç][aã]o|oferta|lan[cç]amento|original|novo|envio imediato|pronta entrega)\b/gi,' ').replace(/[|•·–—]+/g,' ').replace(/\s+/g,' ').trim();
-  const p=[];if(w.brand&&!cpxNorm(t).includes(cpxNorm(w.brand)))p.push(w.brand);p.push(t);if(w.model&&!cpxNorm(t).includes(cpxNorm(w.model)))p.push(w.model);
-  return p.join(' ').replace(/\s+/g,' ').trim().slice(0,140);
-}
-/* Só aceita o MESMO produto: marca, modelo, números (capacidade/tamanho), versão (Pro/Max…); sem acessório/usado */
-function cpxMatch(w,raw){
-  const base=cpxNorm(`${w.brand||''} ${w.name||''} ${w.model||''}`),crit=new Set();
-  base.split(' ').forEach(t=>{if(/\d/.test(t)&&t.length>=2&&!/^\d{5,}$/.test(t))crit.add(t.replace(/\.$/,''))});
-  if(w.brand)cpxNorm(w.brand).split(' ').filter(x=>x.length>1).forEach(x=>crit.add(x));
-  if(w.model)cpxNorm(w.model).split(' ').filter(x=>x.length>1).forEach(x=>crit.add(x));
-  const C=[...crit],title=cpxNorm(w.name),tt=new Set(title.split(' '));
-  const words=title.split(' ').filter(x=>x.length>2&&!CPX_STOP.has(x)&&!/\d/.test(x));
-  const isAcc=CPX_ACC.some(a=>title.includes(cpxNorm(a))),isUsed=CPX_COND.some(a=>title.includes(a));
-  const ex=new Set(w.excludes||[]);let disc=0;const kept=[];
-  for(const o of raw){
-    if(!o.price||!o.link||/\/\s*m[eê]s|por m[eê]s|assinatura/i.test(o.priceText||'')){disc++;continue}
-    const t=` ${cpxNorm(o.title)} `,key=`${cpxNorm(o.store)}|${cpxNorm(o.title).slice(0,80)}`;
-    if(ex.has(o.link)||ex.has(key)){disc++;continue}
-    if(!isAcc&&CPX_ACC.some(a=>t.includes(` ${cpxNorm(a)} `))){disc++;continue}
-    if(!isUsed&&CPX_COND.some(a=>t.includes(` ${a} `))){disc++;continue}
-    const tok=new Set(t.trim().split(' ')),hit=c=>tok.has(c)||t.includes(` ${c} `)||(c.length>=4&&t.replace(/\s/g,'').includes(c));
-    if(C.length&&!C.every(hit)){disc++;continue}
-    if(CPX_VAR.some(v=>tok.has(v)!==tt.has(v))){disc++;continue}
-    const sc=words.length?words.filter(x=>tok.has(x)).length/words.length:1;
-    if(sc<(C.length?.45:.7)){disc++;continue}
-    kept.push({title:o.title.slice(0,140),store:o.store,price:o.price,shipping:o.shipping,total:o.shipping!=null?round2(o.price+o.shipping):null,link:o.link,key});
-  }
-  const ps=kept.map(o=>o.price).sort((a,b)=>a-b),med=ps.length?ps[Math.floor(ps.length/2)]:0;
-  const sane=kept.filter(o=>{const ok=!med||o.price>=med*.4;if(!ok)disc++;return ok});
-  const bv=o=>o.total!=null?o.total:o.price,by=new Map();
-  for(const o of sane){const k=cpxNorm(o.store),c=by.get(k);if(!c||bv(o)<bv(c)){if(c)disc++;by.set(k,o)}else disc++}
-  const offers=[...by.values()].sort((a,b)=>bv(a)-bv(b)).slice(0,10);
-  offers.forEach((o,i)=>o.lowest=i===0);
-  return{offers,discarded:disc};
-}
-async function cpxSearch(q){
-  const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),20000);
-  try{
-    const r=await fetch('https://google.serper.dev/shopping',{method:'POST',headers:{'X-API-KEY':compKey(),'Content-Type':'application/json'},body:JSON.stringify({q,gl:'br',hl:'pt-br'}),signal:ctl.signal});
-    if(r.status===401||r.status===403)return{ok:false,msg:'A chave da Serper foi recusada. Confira em Monitoramento de preços.'};
-    if(r.status===429)return{ok:false,msg:'Limite de consultas da Serper atingido. Tente mais tarde.'};
-    if(!r.ok)return{ok:false,msg:'A Serper não respondeu agora. O último dado válido foi mantido.'};
-    const j=await r.json();
-    return{ok:true,raw:(j.shopping||[]).map(x=>({title:String(x.title||''),store:String(x.source||'Loja').slice(0,60),priceText:String(x.price||''),price:cpxParseBRL(x.price),shipping:cpxShip(x.delivery),link:safeUrl(x.link)}))};
-  }catch(e){return{ok:false,msg:e&&e.name==='AbortError'?'A consulta demorou demais. Tente de novo.':'Sem conexão com a Serper. O último dado válido foi mantido.'}}
-  finally{clearTimeout(tm)}
-}
-async function cpxRefresh(w,src){
-  const px=w.px=w.px||{offers:[],best:null,history:[],alerts:[],lastCheck:0};
-  const q=cpxQuery(w);
-  if(!q){px.lastStatus={ok:false,msg:'Informe nome, marca ou modelo para comparar.',t:Date.now()};return false}
-  const r=await cpxSearch(q);
-  const now=Date.now();
-  if(!r.ok){px.lastStatus={ok:false,msg:r.msg,t:now};return false}
-  const{offers,discarded}=cpxMatch(w,r.raw);
-  px.lastCheck=now;px.discarded=discarded;px.query=q;
-  if(!offers.length){px.lastStatus={ok:true,msg:'Nenhuma oferta equivalente encontrada nesta verificação.',t:now};return true}
-  offers.forEach(o=>o.checkedAt=now);
-  const prevBest=px.best,b=offers[0],val=b.total!=null?b.total:b.price;
-  px.offers=offers;px.best={price:b.price,total:b.total,value:val,store:b.store,link:b.link,t:now};
-  px.history=[...(px.history||[]),{t:now,p:val,s:b.store,n:offers.length,src}].slice(-360);
-  px.lastStatus={ok:true,msg:`${offers.length} ${offers.length===1?'oferta equivalente':'ofertas equivalentes'}${offers.length<5?' (menos de 5 lojas com este produto agora)':''}.`,t:now};
-  /* alertas */
-  const A=compCfg().alerts,prev=prevBest?prevBest.value:null,out=[],mk=(type,title,msg)=>out.push({id:`${now}-${type}-${w.id}`,t:now,type,title,msg,price:val,prev,store:b.store});
-  if(prev&&val<prev*.99&&A.drop)mk('drop','Preço caiu',`${w.name}: de ${brl(prev)} para ${brl(val)} (−${fmtPct((prev-val)/prev)}).`);
-  if(prev&&val>prev*1.1&&A.rise)mk('rise','Aumento significativo',`${w.name}: subiu de ${brl(prev)} para ${brl(val)} (+${fmtPct((val-prev)/prev)}).`);
-  if(+w.want&&val<=+w.want&&(!prev||prev>+w.want)&&A.target)mk('target','Preço desejado atingido',`${w.name} está por ${brl(val)} em ${b.store} (desejado: ${brl(w.want)}).`);
-  if(prevBest&&prevBest.store&&cpxNorm(prevBest.store)!==cpxNorm(b.store)&&prev&&val<prev&&A.newBest)mk('newBest','Nova melhor oferta',`${w.name}: ${b.store} agora tem o menor preço (${brl(val)}).`);
-  if(A.opp){const hist=px.history,before=compClassify(hist.slice(0,-1),prev,+w.want||0).level,nowL=compClassify(hist,val,+w.want||0).level;
-    if((nowL==='excellent'||nowL==='good')&&nowL!==before)mk('opp',nowL==='excellent'?'Excelente oportunidade':'Boa oportunidade',`${w.name} está ${nowL==='excellent'?'bem ':''}abaixo da média de preço registrada.`)}
-  if(out.length)px.alerts=[...out,...(px.alerts||[])].slice(0,40);
-  return true;
-}
-/* Ao abrir a aba: atualiza, um por vez, os produtos sem verificação nas últimas 12 horas */
-async function compAutoRefresh(){
-  if(!compDirect()||compAuto.running||Date.now()-compAuto.lastRun<60000)return;
-  const due=compActive().filter(w=>w.name&&(!w.px||!w.px.lastCheck||Date.now()-w.px.lastCheck>=COMP_STALE)).sort((a,b)=>((a.px&&a.px.lastCheck)||0)-((b.px&&b.px.lastCheck)||0)).slice(0,15);
-  compAuto.lastRun=Date.now();
-  if(!due.length)return;
-  compAuto={...compAuto,running:true,done:0,total:due.length};compRender();
-  let changed=false;
-  for(const w of due){
-    if(!compDirect())break;
-    compBusy[w.id]='compare';
-    const ok=await cpxRefresh(w,'auto');changed=changed||ok;
-    delete compBusy[w.id];compAuto.done++;
-    if(w.px&&w.px.lastStatus&&!w.px.lastStatus.ok&&/recusada|Limite/.test(w.px.lastStatus.msg)){toast(w.px.lastStatus.msg);break}
-    compRender();
-    await new Promise(r=>setTimeout(r,500));
-  }
-  compAuto.running=false;
-  if(changed)persist();
-  compRender();
-}
-
-async function compCompare(w){
-  if(compBusy[w.id])return;
-  if(compDirect()){
-    if(w.px&&w.px.lastCheck&&Date.now()-w.px.lastCheck<COMP_MANUAL_MIN){toast('Preços atualizados há pouco. Nova consulta liberada às '+new Date(w.px.lastCheck+COMP_MANUAL_MIN).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}));return}
-    compBusy[w.id]='compare';compRemote.lastErr=null;compRender();
-    const ok=await cpxRefresh(w,'manual');delete compBusy[w.id];persist();
-    const st=w.px&&w.px.lastStatus;
-    if(!ok||!st||!st.ok){compRemote.lastErr={pid:w.id,msg:(st&&st.msg)||'Falha na consulta.'};toast(compRemote.lastErr.msg)}
-    else toast(w.px.offers&&w.px.offers.length&&w.px.lastCheck===st.t?'Comparação atualizada':'Nenhuma oferta equivalente encontrada');
-    compRender();return;
-  }
-  compBusy[w.id]='compare';compRender();
-  const r=await compApi('/compare',{...compCfgFor(w)});
-  delete compBusy[w.id];
-  if(r.item){compMergeRemote([r.item])}
-  if(r.ok&&r.throttled)toast('Preços atualizados há pouco. Nova consulta liberada às '+new Date(r.nextAllowed).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}));
-  else if(r.ok)toast(r.item&&r.item.offers&&r.item.offers.length?'Comparação atualizada':'Nenhuma oferta equivalente encontrada');
-  else{compRemote.lastErr={pid:w.id,msg:r.message||(r.item&&r.item.lastStatus&&r.item.lastStatus.msg)||'Falha na consulta.'};toast(compRemote.lastErr.msg)}
-  compRender();
-}
-function compRender(){if(currentUser&&currentUser!=='juntos'&&tab==='desejos')keepScroll(renderApp)}
-
-/* ---------- Alertas (servidor + gerados ao editar preço) ---------- */
-function compAlerts(){
-  const out=[],byId=Object.fromEntries((S.wishes||[]).map(w=>[w.id,w]));
-  Object.values(compRemote.items).forEach(it=>{const w=byId[it.pid];if(!w)return;(it.alerts||[]).forEach(a=>out.push({...a,pid:it.pid,name:w.name}))});
-  if(!compApiBase())(S.wishes||[]).forEach(w=>(w.px&&w.px.alerts||[]).forEach(a=>out.push({...a,pid:w.id,name:w.name})));
-  compCfg().local.forEach(a=>{const w=byId[a.pid];if(w)out.push({...a,name:w.name})});
-  return out.sort((a,b)=>b.t-a.t);
-}
-const compUnread=()=>compAlerts().filter(a=>!compCfg().read[a.id]).length;
-function compLocalAlert(w,prev,cur){
-  const c=compCfg(),A=c.alerts,t=Date.now(),mk=(type,title,msg)=>c.local.unshift({id:t+'-'+type+'-'+w.id,t,type,title,msg,pid:w.id,price:cur,prev,local:true});
-  if(prev&&cur<prev*.99&&A.drop)mk('drop','Preço caiu',`${w.name}: de ${brl(prev)} para ${brl(cur)} (−${fmtPct((prev-cur)/prev)}).`);
-  if(prev&&cur>prev*1.1&&A.rise)mk('rise','Aumento significativo',`${w.name}: subiu de ${brl(prev)} para ${brl(cur)}.`);
-  if(+w.want&&cur<=+w.want&&(!prev||prev>+w.want)&&A.target)mk('target','Preço desejado atingido',`${w.name} chegou a ${brl(cur)} (desejado: ${brl(w.want)}).`);
-  c.local=c.local.slice(0,60);
-}
 
 /* ---------- Componentes visuais ---------- */
 function compThumb(w,cls=''){
   const img=safeImg(w.img),cat=compCatOf(w.ccat);
   return`<span class="cp-thumb ${cls}">${img?`<img src="${esc(img)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.classList.add('noimg');this.remove()">`:''}<span class="cp-ph">${icon(cat.ic,26)}</span></span>`;
 }
-function compVarBadge(v,small){
-  if(!v)return'';
-  if(v.dir===0||v.pct<.005)return`<span class="cp-var eq" title="Preço estável">${icon('minus',12)}${small?'':'Estável'}</span>`;
-  return v.dir<0?`<span class="cp-var dn" title="Preço caindo">${icon('tdown',13)}${fmtPct(v.pct)}</span>`:`<span class="cp-var up" title="Preço subindo">${icon('tup',13)}${fmtPct(v.pct)}</span>`;
-}
-function compOppBadge(info){
-  if(info.cls.belowWant)return`<span class="cp-opp opp-w">${icon('target',12)}No preço desejado</span>`;
-  if(info.cls.level==='excellent'||info.cls.level==='good'){const[l,c]=COMP_LEVEL[info.cls.level];return`<span class="cp-opp ${c}">${icon('sparkle',12)}${l}</span>`}
-  return'';
-}
 function compCard(w){
-  const i=compInfo(w),cat=compCatOf(w.ccat),busy=compBusy[w.id];
+  const i=compInfo(w),cat=compCatOf(w.ccat);
   return`<button type="button" class="cp-card" data-a="copen" data-id="${w.id}">
     ${compThumb(w)}
     <span class="cp-body">
-      <span class="cp-top"><b class="cp-name">${esc(w.name)}</b>${w.fav?`<span class="cp-fav" aria-label="Favorito">${icon('star',14)}</span>`:''}</span>
-      <span class="cp-sub">${esc(cat.name)}${i.best&&i.best.store?` · ${esc(i.best.store)}`:''}</span>
-      <span class="cp-price-row"><b class="cp-price">${i.best?brl(i.val):'<span class="cp-noprice">Sem preço</span>'}</b>${compVarBadge(i.v,true)}${busy?'<span class="spin sm"></span>':''}</span>
-      ${compOppBadge(i)}
-      ${i.val>0?`<span class="cp-prog"><span class="bar"><i style="width:${i.pct.toFixed(1)}%"></i></span><small>${i.left>0?`${fmtPct(i.pct/100)} guardado`:'Valor guardado'}</small></span>`:''}
+      <span class="cp-top"><b class="cp-name">${esc(w.name)}</b></span>
+      <span class="cp-sub">${esc(cat.name)}</span>
+      <span class="cp-price-row"><b class="cp-price">${i.val?brl(i.val):'<span class="cp-noprice">Sem valor</span>'}</b></span>
+      ${i.val>0?`<span class="cp-prog"><span class="bar"><i style="width:${i.pct.toFixed(1)}%"></i></span><small>${i.left>0?`Tenho ${brl(i.saved)} · faltam ${brl(i.left)}`:'Você já tem o valor'}</small></span>`:''}
     </span>
   </button>`;
 }
@@ -2926,40 +2674,21 @@ function compCats(){
     <button type="button" class="cp-cat edit" data-a="ccats"><span class="cp-cat-ic">${icon('edit',20)}</span><span class="cp-cat-l">Editar</span></button>
   </div>`;
 }
+/* Ordem: quem está mais perto de ser comprado aparece primeiro */
 function compFiltered(){
   const q=norm(compQ);
   let l=compActive().map(w=>({w,i:compInfo(w)}));
   if(compCat!=='all')l=l.filter(x=>(x.w.ccat||'outros')===compCat);
-  if(compF.prio)l=l.filter(x=>(x.w.prio||'Média')===compF.prio);
-  if(compF.show==='fav')l=l.filter(x=>x.w.fav);
-  if(compF.show==='opp')l=l.filter(x=>x.i.opp);
-  if(compF.min!=null)l=l.filter(x=>x.i.val>=compF.min);
-  if(compF.max!=null)l=l.filter(x=>x.i.val&&x.i.val<=compF.max);
-  if(q)l=l.filter(x=>[x.w.name,x.w.brand,x.w.model,x.w.desc,x.i.best&&x.i.best.store,compCatOf(x.w.ccat).name].some(s=>norm(s||'').includes(q)));
-  const P={Alta:0,'Média':1,Baixa:2};
-  const S_={prio:(a,b)=>(P[a.w.prio||'Média']-P[b.w.prio||'Média'])||((b.w.fav?1:0)-(a.w.fav?1:0)),
-    price:(a,b)=>(a.i.val||9e15)-(b.i.val||9e15),
-    drop:(a,b)=>((a.i.v&&a.i.v.dir<0?-a.i.v.pct:0)-(b.i.v&&b.i.v.dir<0?-b.i.v.pct:0)),
-    recent:(a,b)=>(b.w.created||0)-(a.w.created||0),
-    name:(a,b)=>String(a.w.name).localeCompare(String(b.w.name),'pt-BR')}[compSort]||(()=>0);
-  return l.sort((a,b)=>S_(a,b)||String(a.w.name).localeCompare(String(b.w.name),'pt-BR'));
+  if(q)l=l.filter(x=>[x.w.name,compCatOf(x.w.ccat).name].some(s=>norm(s||'').includes(q)));
+  return l.sort((a,b)=>((b.i.val?b.i.pct:-1)-(a.i.val?a.i.pct:-1))||String(a.w.name).localeCompare(String(b.w.name),'pt-BR'));
 }
 function compListHtml(){
   const l=compFiltered();
   if(!l.length){
     const none=!compActive().length,cn=compCat!=='all'?compCatOf(compCat).name:'';
-    return`<div class="j-empty">${none?'Nenhum produto ainda.':compQ?'Nada encontrado para essa busca.':cn&&!compActive().some(w=>(w.ccat||'outros')===compCat)?`Nenhum produto em <b>${esc(cn)}</b>.`:'Nenhum produto com esses filtros.'}<br><button type="button" data-a="addwish">${icon('plus',16)}Adicionar produto</button></div>`;
+    return`<div class="j-empty">${none?'Nenhum produto ainda.':compQ?'Nada encontrado para essa busca.':cn?`Nenhum produto em <b>${esc(cn)}</b>.`:'Nenhum produto.'}<br><button type="button" data-a="addwish">${icon('plus',16)}Adicionar produto</button></div>`;
   }
   return`<div class="cp-list">${l.map(x=>compCard(x.w)).join('')}</div>`;
-}
-const compSortName={prio:'Prioridade',price:'Menor preço',drop:'Maior redução',recent:'Mais recentes',name:'Nome'};
-function compActiveChips(){
-  const ch=[];
-  if(compSort!=='prio')ch.push(['sort','Ordem: '+compSortName[compSort]]);
-  if(compF.prio)ch.push(['prio','Prioridade '+compF.prio.toLowerCase()]);
-  if(compF.show)ch.push(['show',compF.show==='fav'?'Favoritos':'Oportunidades']);
-  if(compF.min!=null||compF.max!=null)ch.push(['price',`${compF.min!=null?brl(compF.min):'R$ 0'} – ${compF.max!=null?brl(compF.max):'∞'}`]);
-  return ch.length?`<div class="chips cp-chips">${ch.map(([k,l])=>`<button type="button" class="fc on" data-a="cfclear" data-k="${k}">${esc(l)}${icon('x',13)}</button>`).join('')}</div>`:'';
 }
 
 /* ---------- Tela principal ---------- */
@@ -2967,85 +2696,61 @@ function vDesejos(c){
   compMigrate();
   if(compView&&compView.id){const w=(S.wishes||[]).find(x=>x.id===compView.id);if(w)return compDetail(w);compView=null}
   if(compView&&compView.list)return compListPage(compView.list);
-  setTimeout(()=>{compRefreshRemote(false);compAutoRefresh()},0);
   const act=compActive(),infos=act.map(w=>({w,i:compInfo(w)}));
   const tot=sum(infos,x=>x.i.val),sav=sum(infos,x=>x.i.saved),left=sum(infos,x=>x.i.left);
-  const drops=infos.filter(x=>x.i.v&&x.i.v.dir<0&&x.i.v.pct>=.005).length,opps=infos.filter(x=>x.i.opp);
+  const ready=infos.filter(x=>x.i.val>0&&x.i.left===0).length;
   const bought=(S.wishes||[]).filter(w=>w.bought),arch=(S.wishes||[]).filter(w=>w.archived&&!w.bought);
-  const noPrice=infos.filter(x=>!x.i.val).length;
   if(!act.length&&!bought.length&&!arch.length)return compEmpty();
   return`
   <section class="hero cp-hero rise">
-    <div class="hero-top"><span>Total estimado</span><span>${act.length} ${act.length===1?'produto':'produtos'}</span></div>
+    <div class="hero-top"><span>Total dos produtos</span><span>${act.length} ${act.length===1?'produto':'produtos'}</span></div>
     <div class="hero-amt">${brl(tot)}</div>
     <div class="hero-prog"><div class="bar"><i style="width:${tot>0?Math.min(100,sav/tot*100).toFixed(1):0}%"></i></div><span><b>${tot>0?fmtPct(Math.min(1,sav/tot)):'0%'}</b> guardado</span></div>
     <div class="tiles">
-      <div class="tile"><span>Guardado</span><b class="l">${brl(sav)}</b></div>
-      <div class="tile"><span>Falta comprar</span><b>${brl(left)}</b></div>
+      <div class="tile"><span>Tenho</span><b class="l">${brl(sav)}</b></div>
+      <div class="tile"><span>Falta</span><b>${brl(left)}</b></div>
     </div>
-    <div class="cp-kpis"><span>${icon('tdown',14)}<b>${drops}</b> com redução</span><span>${icon('sparkle',14)}<b>${opps.length}</b> ${opps.length===1?'oportunidade':'oportunidades'}</span>${noPrice?`<span>${icon('alert',14)}<b>${noPrice}</b> sem preço</span>`:''}</div>
+    ${ready?`<div class="cp-kpis"><span>${icon('check',14)}<b>${ready}</b> ${ready===1?'produto já pode ser comprado':'produtos já podem ser comprados'}</span></div>`:''}
   </section>
-  ${opps.length?`<button type="button" class="cp-oppcard rise" data-a="cfopp">
-      <span class="cp-oppic">${icon('sparkle',22)}</span>
-      <span class="cp-oppt"><b>${opps.length} ${opps.length===1?'oportunidade encontrada':'oportunidades encontradas'}</b><small>${opps.slice(0,2).map(x=>esc(x.w.name)).join(' · ')}${opps.length>2?' e mais':''}</small></span>
-      ${CHEV_R}
-    </button>
-    <div class="sec-title"><span>Oportunidades</span></div>
-    <div class="cp-hscroll">${opps.map(({w,i})=>`<button type="button" class="cp-mini" data-a="copen" data-id="${w.id}">${compThumb(w,'sm')}<b>${esc(w.name)}</b><span class="cp-price">${brl(i.val)}</span>${compOppBadge(i)}</button>`).join('')}</div>`:''}
-  <div class="sec-title"><span>Seus produtos</span>${compApiBase()?`<span class="cp-sync">${compRemote.loading?'<span class="spin sm"></span>Atualizando…':compRemote.at?'Preços de '+fmtWhen(compRemote.at):''}</span>`:compDirect()?`<span class="cp-sync">${compAuto.running?`<span class="spin sm"></span>Atualizando ${compAuto.done+1} de ${compAuto.total}`:(()=>{const t=Math.max(0,...compActive().map(w=>(w.px&&w.px.lastCheck)||0));return t?'Preços de '+fmtWhen(t):''})()}</span>`:''}</div>
+  <div class="sec-title"><span>Seus produtos</span></div>
   ${compCats()}
   <div class="cp-tools">
     <div class="search">${icon('search',17)}<input class="inp" id="csearch" type="search" value="${esc(compQ)}" placeholder="Buscar produtos" autocomplete="off"></div>
-    <button type="button" class="cp-toolbtn" data-a="cfilter" aria-label="Filtrar e ordenar">${icon('sliders',19)}</button>
   </div>
-  ${compActiveChips()}
   <div id="compList">${compListHtml()}</div>
   <div class="list-card cp-more">
-    <button type="button" class="item" data-a="clist" data-k="bought">${gi('check','',34)}<div class="t"><div>Comprados</div><span>${bought.length?`${bought.length} ${bought.length===1?'produto':'produtos'} · economia de ${brl(sum(bought,w=>+(w.bought&&w.bought.saving)||0))}`:'Histórico das suas compras'}</span></div>${CHEV_R}</button>
+    <button type="button" class="item" data-a="clist" data-k="bought">${gi('check','',34)}<div class="t"><div>Comprados</div><span>${bought.length?`${bought.length} ${bought.length===1?'produto':'produtos'}`:'Histórico das suas compras'}</span></div>${CHEV_R}</button>
     <button type="button" class="item" data-a="clist" data-k="archived">${gi('archive','plain',34)}<div class="t"><div>Arquivados</div><span>${arch.length} ${arch.length===1?'produto':'produtos'}</span></div>${CHEV_R}</button>
-    <button type="button" class="item" data-a="csettings">${gi('gear','plain',34)}<div class="t"><div>Monitoramento de preços</div><span>${compApiBase()?(compRemote.err?'Atenção: '+esc(compRemote.err):'Servidor conectado · verificações 2x por dia'):compDirect()?'Ativo · atualiza ao abrir (até 2x por dia)':'Não configurado — toque para ativar'}</span></div>${CHEV_R}</button>
   </div>`;
 }
 function compEmpty(){
   return`<div class="cp-empty rise">
     <span class="cp-empty-ic">${icon('bag',40)}</span>
-    <h2>Sua central de compras</h2>
-    <p>Cadastre o que você quer comprar. O app compara lojas, acompanha o preço e avisa quando vale a pena.</p>
+    <h2>Suas compras</h2>
+    <p>Cadastre o que você quer comprar, o valor do item e quanto você já tem para ele.</p>
     <button type="button" class="btn" data-a="addwish">${icon('plus',18)}Adicionar produto</button>
-    <div class="cp-feat">
-      <span>${icon('link',18)}Cole o link e o produto é identificado</span>
-      <span>${icon('chart',18)}Histórico e gráfico de preço</span>
-      <span>${icon('bell',18)}Alertas de queda e oportunidade</span>
-      <span>${icon('wallet',18)}Quanto você já guardou para cada item</span>
-    </div>
-    ${compOn()?'':`<button type="button" class="lnk" data-a="csettings">Ativar comparação de preços</button>`}
   </div>`;
 }
 
 /* ---------- Detalhe do produto ---------- */
 function compDetail(w){
-  const i=compInfo(w),r=compR(w),cat=compCatOf(w.ccat),busy=compBusy[w.id];
-  const link=(i.best&&i.best.link)||safeUrl(w.link);
-  const alerts=compAlerts().filter(a=>a.pid===w.id).slice(0,4);
+  const i=compInfo(w),cat=compCatOf(w.ccat);
   return`
   <section class="card cp-dhero rise">
-    <div class="cp-dimg">${compThumb(w,'lg')}<button type="button" class="cp-favbtn ${w.fav?'on':''}" data-a="cfav" data-id="${w.id}" aria-pressed="${!!w.fav}" aria-label="${w.fav?'Remover dos favoritos':'Favoritar'}">${icon('star',20)}</button></div>
+    ${safeImg(w.img)?`<div class="cp-dimg">${compThumb(w,'lg')}</div>`:''}
     <div class="cp-dinfo">
-      <span class="cp-dcat">${icon(cat.ic,14)}${esc(cat.name)}${w.prio?` · Prioridade ${esc(w.prio.toLowerCase())}`:''}</span>
+      <span class="cp-dcat">${icon(cat.ic,14)}${esc(cat.name)}</span>
       <h2>${esc(w.name)}</h2>
-      ${w.brand||w.model?`<p class="cp-bm">${esc([w.brand,w.model].filter(Boolean).join(' · '))}</p>`:''}
-      <div class="cp-dprice"><b>${i.best?brl(i.val):'Sem preço'}</b>${compVarBadge(i.v)}</div>
-      <p class="cp-dstore">${i.best?(i.best.src==='auto'?`Menor preço em <b>${esc(i.best.store)}</b> · ${fmtWhen(i.best.t)}`:`Preço informado por você${i.best.store?` · ${esc(i.best.store)}`:''}`):'Informe o valor atual ou conecte o monitoramento.'}</p>
-      ${compOppBadge(i)}
-      ${link?`<a class="btn" href="${esc(link)}" target="_blank" rel="noopener noreferrer nofollow">${icon('ext',18)}Comprar ${i.best&&i.best.store?'na '+esc(i.best.store):'na loja'}</a>`:''}
+      <div class="cp-dprice"><b>${i.val?brl(i.val):'Sem valor'}</b></div>
+      ${i.val?'':`<p class="cp-dstore">Toque em Editar para informar o valor do item.</p>`}
     </div>
   </section>
 
   <div class="card rise">
-    <h3>Planejamento <span>${i.val>0?fmtPct(i.pct/100)+' guardado':''}</span></h3>
+    <h3>Quanto tenho <span>${i.val>0?fmtPct(i.pct/100)+' guardado':''}</span></h3>
     <div class="cp-plan">
-      <div><span>Melhor preço</span><b>${i.val?brl(i.val):'—'}</b></div>
-      <div><span>Guardado</span><b class="pos">${brl(i.saved)}</b></div>
+      <div><span>Valor</span><b>${i.val?brl(i.val):'—'}</b></div>
+      <div><span>Tenho</span><b class="pos">${brl(i.saved)}</b></div>
       <div><span>Falta</span><b>${i.val?brl(i.left):'—'}</b></div>
     </div>
     <div class="bar cp-bar"><i style="width:${i.pct.toFixed(1)}%"></i></div>
@@ -3054,409 +2759,44 @@ function compDetail(w){
     ${(w.moves||[]).length?`<button type="button" class="lnk cp-movlink" data-a="cmoves" data-id="${w.id}">Ver ${(w.moves||[]).length} ${(w.moves||[]).length===1?'movimentação':'movimentações'}</button>`:''}
   </div>
 
-  ${compCompareCard(w,r,busy)}
-  ${compChartCard(w,i)}
-  ${compOppCard(w,i)}
-
-  ${alerts.length?`<div class="card rise"><h3>Alertas recentes</h3>${alerts.map(compAlertRow).join('')}</div>`:''}
-
-  ${w.desc||w.notes?`<div class="card rise"><h3>Detalhes</h3>${w.desc?`<p class="cp-desc">${esc(w.desc)}</p>`:''}${w.notes?`<p class="cp-desc"><b>Observações:</b> ${esc(w.notes)}</p>`:''}</div>`:''}
-
   <div class="list-card cp-actions rise">
     <button type="button" class="item" data-a="cedit" data-id="${w.id}">${gi('edit','',34)}<div class="t"><div>Editar</div></div>${CHEV_R}</button>
     <button type="button" class="item" data-a="cbuy" data-id="${w.id}">${gi('check','',34)}<div class="t"><div>Marcar como comprado</div></div>${CHEV_R}</button>
-    <button type="button" class="item" data-a="cshare" data-id="${w.id}">${gi('share','plain',34)}<div class="t"><div>Compartilhar</div></div></button>
-    <button type="button" class="item" data-a="cdup" data-id="${w.id}">${gi('copy','plain',34)}<div class="t"><div>Duplicar cadastro</div></div></button>
     <button type="button" class="item" data-a="carch" data-id="${w.id}">${gi('archive','plain',34)}<div class="t"><div>${w.archived?'Desarquivar':'Arquivar'}</div></div></button>
     <button type="button" class="item cp-del" data-a="wdel" data-id="${w.id}">${gi('trash','',34)}<div class="t"><div>Excluir produto</div></div></button>
   </div>`;
 }
-function compCompareCard(w,r,busy){
-  const base=compOn();
-  const head=`<h3>Onde comprar <span>${r&&r.lastCheck?'Atualizado '+fmtWhen(r.lastCheck):''}</span></h3>`;
-  if(!base)return`<div class="card rise">${head}<div class="cp-state">${icon('store',26)}<b>Comparação de preços desativada</b><p>Para buscar o mesmo produto em Amazon, Mercado Livre, Magalu, Shopee, KaBuM!, Casas Bahia e outras lojas, adicione sua chave da Serper.</p><button type="button" class="btn sec" data-a="csettings">Configurar</button></div></div>`;
-  if(busy&&!(r&&r.offers&&r.offers.length))return`<div class="card rise">${head}<div class="cp-skel">${'<i></i>'.repeat(4)}</div><p class="cp-note">Procurando o mesmo produto nas lojas…</p></div>`;
-  const offers=(r&&r.offers)||[];
-  const err=compRemote.lastErr&&compRemote.lastErr.pid===w.id?compRemote.lastErr.msg:(r&&r.lastStatus&&!r.lastStatus.ok?r.lastStatus.msg:'');
-  const btn=`<button type="button" class="btn sec cp-refresh" data-a="ccompare" data-id="${w.id}" ${busy?'disabled':''}>${busy?'<span class="spin sm"></span>Atualizando…':icon('refresh',18)+'Atualizar comparação'}</button>`;
-  if(!offers.length)return`<div class="card rise">${head}<div class="cp-state">${icon(err?'alert':'search',26)}<b>${err?'Não foi possível comparar agora':r&&r.lastCheck?'Nenhuma oferta equivalente':'Ainda não comparado'}</b><p>${err?esc(err):r&&r.lastCheck?'Não encontramos este mesmo modelo nas lojas consultadas. Confira nome, marca e modelo no cadastro.':'Toque em atualizar para procurar este produto nas lojas.'}</p>${btn}</div></div>`;
-  return`<div class="card rise">${head}
-    ${err?`<p class="cp-note warn">${icon('alert',14)}${esc(err)}</p>`:''}
-    <div class="cp-offers">${offers.map((o,ix)=>{
-      const ship=o.shipping===0?'Frete grátis':o.shipping>0?'+ '+brl(o.shipping)+' de frete':'Frete não informado';
-      return`<div class="cp-offer ${o.lowest?'best':''}">
-        <span class="cp-store-av">${esc((o.store||'?').slice(0,1).toUpperCase())}</span>
-        <span class="cp-of-t"><b>${esc(o.store)}</b><small>${esc(ship)}${o.total!=null&&o.shipping>0?' · total '+brl(o.total):''}</small>${o.lowest?'<em>Menor oferta</em>':''}</span>
-        <span class="cp-of-p"><b>${brl(o.price)}</b>${safeUrl(o.link)?`<a href="${esc(safeUrl(o.link))}" target="_blank" rel="noopener noreferrer nofollow" class="cp-go">Ver${icon('ext',12)}</a>`:''}</span>
-        <button type="button" class="cp-x" data-a="cexcl" data-id="${w.id}" data-k="${esc(o.key||o.link)}" aria-label="Não é o mesmo produto">${icon('x',14)}</button>
-      </div>`}).join('')}</div>
-    <p class="cp-note">${offers.length<5?`Encontramos ${offers.length} ${offers.length===1?'loja':'lojas'} com este produto equivalente agora (menos de 5 disponíveis).`:`${offers.length} lojas com o produto equivalente.`}${r.discarded?` ${r.discarded} anúncios diferentes (outra versão, acessório ou usado) foram ignorados.`:''} Toque em ✕ se alguma oferta não for o mesmo produto.</p>
-    ${btn}
-  </div>`;
-}
-function compChartCard(w,i){
-  const h=compHistory(w),DAY=86400000,days=compPeriod==='all'?Infinity:+compPeriod;
-  const pts=h.filter(p=>days===Infinity||Date.now()-p.t<=days*DAY);
-  const seg=`<div class="seg mini cp-per">${[['30','30 dias'],['90','90 dias'],['180','180 dias'],['all','Tudo']].map(([k,l])=>`<button type="button" class="${compPeriod===k?'on':''}" data-a="cper" data-k="${k}">${l}</button>`).join('')}</div>`;
-  const last=h.length?h[h.length-1]:null;
-  if(pts.length<2)return`<div class="card rise"><h3>Histórico de preço</h3>${seg}<div class="cp-state slim">${icon('chart',24)}<b>Histórico insuficiente</b><p>${pts.length?'Há só 1 registro neste período.':'Nenhum registro neste período.'} O gráfico aparece a partir de 2 preços registrados${compApiBase()?' — o monitoramento registra 2 por dia':compDirect()?' — o app registra até 2 por dia quando você abre a aba':'. Atualize o valor atual ao editar ou ative a comparação'}.</p></div></div>`;
-  const vals=pts.map(p=>p.p),mn=Math.min(...vals),mx=Math.max(...vals),avg=vals.reduce((a,b)=>a+b,0)/vals.length;
-  const first=pts[0].p,cur=pts[pts.length-1].p,chg=(cur-first)/first;
-  const W_=320,H_=150,pl=6,pr=6,pt=14,pb=22,t0=pts[0].t,t1=pts[pts.length-1].t||t0+1;
-  const want=+w.want||0,lo=Math.min(mn,want||mn),hi=Math.max(mx,want||mx),span=(hi-lo)||hi*.1||1;
-  const X=t=>pl+(t1===t0?0.5:(t-t0)/(t1-t0))*(W_-pl-pr),Y=v=>pt+(1-(v-(lo-span*.08))/(span*1.16))*(H_-pt-pb);
-  const line=pts.map((p,ix)=>`${ix?'L':'M'}${X(p.t).toFixed(1)},${Y(p.p).toFixed(1)}`).join('');
-  const area=`${line}L${X(t1).toFixed(1)},${H_-pb}L${X(t0).toFixed(1)},${H_-pb}Z`;
-  return`<div class="card rise"><h3>Histórico de preço <span>${pts.length} registros</span></h3>${seg}
-    <svg class="cp-chart" viewBox="0 0 ${W_} ${H_}" role="img" aria-label="Evolução do preço de ${brl(first)} para ${brl(cur)}">
-      <defs><linearGradient id="cpg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="var(--acc)" stop-opacity=".28"/><stop offset="1" stop-color="var(--acc)" stop-opacity="0"/></linearGradient></defs>
-      <line x1="${pl}" x2="${W_-pr}" y1="${Y(avg).toFixed(1)}" y2="${Y(avg).toFixed(1)}" class="cp-avg"/>
-      ${want?`<line x1="${pl}" x2="${W_-pr}" y1="${Y(want).toFixed(1)}" y2="${Y(want).toFixed(1)}" class="cp-want"/><text x="${W_-pr}" y="${(Y(want)-4).toFixed(1)}" text-anchor="end" class="cp-tl w">desejado</text>`:''}
-      <path d="${area}" fill="url(#cpg)"/><path d="${line}" class="cp-line"/>
-      ${pts.map(p=>`<circle cx="${X(p.t).toFixed(1)}" cy="${Y(p.p).toFixed(1)}" r="${pts.length>40?1.6:2.6}" class="cp-pt ${p.src==='manual'?'m':''}"><title>${fmtWhen(p.t)} · ${brl(p.p)}${p.s?' · '+esc(p.s):''}</title></circle>`).join('')}
-      <text x="${pl}" y="${H_-6}" class="cp-tl">${fmtDay(t0)}</text><text x="${W_-pr}" y="${H_-6}" text-anchor="end" class="cp-tl">${fmtDay(t1)}</text>
-    </svg>
-    <div class="cp-stats">
-      <div><span>Menor</span><b>${brl(mn)}</b></div><div><span>Maior</span><b>${brl(mx)}</b></div><div><span>Média</span><b>${brl(avg)}</b></div>
-      <div><span>Atual</span><b>${brl(cur)}</b></div><div><span>Variação</span><b class="${chg<0?'pos':chg>0?'neg':''}">${chg===0?'0%':(chg<0?'−':'+')+fmtPct(Math.abs(chg))}</b></div><div><span>Atualizado</span><b>${last?fmtWhen(last.t).replace(' às',''):'—'}</b></div>
-    </div>
-    ${pts.some(p=>p.src==='manual')?`<p class="cp-note">Pontos vazados são preços informados por você.</p>`:''}
-  </div>`;
-}
-function compOppCard(w,i){
-  const[l,c]=COMP_LEVEL[i.cls.level],want=+w.want||0;
-  const expl={excellent:`O preço atual está ${fmtPct(1-i.cls.ratio)} abaixo da média dos últimos ${i.cls.days} dias registrados.`,
-    good:`O preço atual está ${fmtPct(1-i.cls.ratio)} abaixo da média dos últimos ${i.cls.days} dias registrados.`,
-    normal:`O preço está próximo da média dos últimos ${i.cls.days} dias registrados (${brl(i.cls.avg||0)}).`,
-    high:`O preço está ${fmtPct(i.cls.ratio-1)} acima da média dos últimos ${i.cls.days} dias. Se puder, vale esperar.`,
-    insufficient:`São necessários registros em pelo menos 4 dias diferentes para comparar com a média. Agora há ${i.cls.days}.`}[i.cls.level];
-  return`<div class="card rise"><h3>Vale a pena comprar agora?</h3>
-    <div class="cp-verdict ${c}"><b>${l}</b><p>${expl}</p></div>
-    ${want?`<div class="cp-wantrow ${i.val&&i.val<=want?'ok':''}">${icon('target',16)}<span>Preço desejado <b>${brl(want)}</b></span><span>${i.val?(i.val<=want?'Atingido':'Faltam '+brl(i.val-want)):'—'}</span></div>`:`<button type="button" class="lnk" data-a="cedit" data-id="${w.id}">Definir um preço desejado para receber alerta</button>`}
-    <p class="cp-note">Análise baseada só nos preços já registrados; não é previsão. Uma queda pontual não garante que o preço continuará caindo.</p>
-  </div>`;
-}
-function compAlertRow(a){
-  const ic={drop:'tdown',rise:'tup',target:'target',newBest:'store',opp:'sparkle'}[a.type]||'bell';
-  const unread=!compCfg().read[a.id];
-  return`<button type="button" class="cp-alert ${unread?'unread':''} t-${a.type}" data-a="copen" data-id="${a.pid}"><span class="cp-al-ic">${icon(ic,16)}</span><span class="cp-al-t"><b>${esc(a.title)}</b><small>${esc(a.msg)}</small><em>${fmtWhen(a.t)}${a.local?' · registrado por você':''}</em></span></button>`;
-}
 function compListPage(kind){
   const l=(S.wishes||[]).filter(w=>kind==='bought'?w.bought:(w.archived&&!w.bought)).sort((a,b)=>((b.bought&&b.bought.t)||b.created||0)-((a.bought&&a.bought.t)||a.created||0));
-  const eco=sum(l,w=>+(w.bought&&w.bought.saving)||0),paid=sum(l,w=>+(w.bought&&w.bought.paid)||0);
-  return`${kind==='bought'&&l.length?`<section class="hero cp-hero rise"><div class="hero-top"><span>Economia registrada</span><span>${l.length} ${l.length===1?'compra':'compras'}</span></div><div class="hero-amt">${brl(eco)}</div><div class="tiles"><div class="tile"><span>Total pago</span><b>${brl(paid)}</b></div><div class="tile"><span>Média por compra</span><b>${brl(l.length?paid/l.length:0)}</b></div></div></section>`:''}
-  ${l.length?`<div class="list-card">${l.map(w=>{const b=w.bought;return`<div class="item">${compThumb(w,'xs')}<button type="button" class="t" style="text-align:left" data-a="copen" data-id="${w.id}"><div>${esc(w.name)}</div><span>${b?`Pago ${brl(b.paid)}${b.store?' em '+esc(b.store):''} · ${new Date(b.t).toLocaleDateString('pt-BR')}${b.saving>0?` · economizou ${brl(b.saving)} vs. ${b.refKind==='avg'?'média':'preço anterior'}`:''}`:esc(compCatOf(w.ccat).name)}</span></button><button type="button" class="tag v" data-a="${kind==='bought'?'cunbuy':'carch'}" data-id="${w.id}">${kind==='bought'?'Desfazer':'Restaurar'}</button></div>`}).join('')}</div>`
-    :`<div class="j-empty">${kind==='bought'?'Nenhuma compra registrada ainda.<br>Ao marcar um produto como comprado, ele aparece aqui com o valor pago e a economia.':'Nenhum produto arquivado.'}</div>`}`;
+  const paid=sum(l,w=>+(w.bought&&w.bought.paid)||0);
+  return`${kind==='bought'&&l.length?`<section class="hero cp-hero rise"><div class="hero-top"><span>Total pago</span><span>${l.length} ${l.length===1?'compra':'compras'}</span></div><div class="hero-amt">${brl(paid)}</div></section>`:''}
+  ${l.length?`<div class="list-card">${l.map(w=>{const b=w.bought;return`<div class="item">${compThumb(w,'xs')}<button type="button" class="t" style="text-align:left" data-a="copen" data-id="${w.id}"><div>${esc(w.name)}</div><span>${b?`Pago ${brl(b.paid)} · ${new Date(b.t).toLocaleDateString('pt-BR')}`:esc(compCatOf(w.ccat).name)}</span></button><button type="button" class="tag v" data-a="${kind==='bought'?'cunbuy':'carch'}" data-id="${w.id}">${kind==='bought'?'Desfazer':'Restaurar'}</button></div>`}).join('')}</div>`
+    :`<div class="j-empty">${kind==='bought'?'Nenhuma compra registrada ainda.<br>Ao marcar um produto como comprado, ele aparece aqui com o valor pago.':'Nenhum produto arquivado.'}</div>`}`;
 }
 
-/* ---------- Formulário (cadastro inteligente) ---------- */
-function compSlugName(u){
-  try{const p=new URL(u).pathname.split('/').filter(Boolean);const c=p.filter(s=>/[a-z]/i.test(s)&&s.includes('-')&&s.length>8).sort((a,b)=>b.length-a.length)[0]||'';
-    return decodeURIComponent(c).replace(/\.(html?|aspx)$/i,'').replace(/-p-\d+(-cat-\d+)?$/i,'').replace(/-?_JM$/i,'').replace(/-s-/gi,"'s-").replace(/^(MLB|MLA)-?\d+-?/i,'').replace(/[-_]+/g,' ').replace(/\s+/g,' ').trim().replace(/\b\w/g,x=>x.toUpperCase()).replace(/'S\b/g,"'s").slice(0,160)}catch(e){return''}
-}
-function compStoreName(u){
-  const M=[[/amazon\./,'Amazon'],[/mercadoli[vb]re|meli\./,'Mercado Livre'],[/magazineluiza|magalu/,'Magazine Luiza'],[/shopee/,'Shopee'],[/kabum/,'KaBuM!'],[/casasbahia/,'Casas Bahia'],[/americanas/,'Americanas'],[/aliexpress/,'AliExpress'],[/shein/,'Shein'],[/carrefour/,'Carrefour'],[/fastshop/,'Fast Shop'],[/pontofrio|ponto\.com/,'Ponto'],[/netshoes/,'Netshoes'],[/centauro/,'Centauro'],[/apple\.com/,'Apple'],[/samsung\.com/,'Samsung']];
-  try{const h=new URL(u).hostname.replace(/^www\./,'');const f=M.find(([r])=>r.test(h));return f?f[1]:h.split('.')[0].replace(/^\w/,x=>x.toUpperCase())}catch(e){return''}
-}
+/* ---------- Formulário: nome, valor do item e quanto você tem ---------- */
 function compForm(id,prefill){
-  const w=id?(S.wishes||[]).find(x=>x.id===id):null,d=compDraft=prefill||{...(w||{}),ccat:(w&&w.ccat)||(compCat!=='all'?compCat:'outros'),prio:(w&&w.prio)||'Média'};
-  if(!prefill)wf=undefined;
-  const img=wf!==undefined?(wf||''):safeImg(d.img);
+  const w=id?(S.wishes||[]).find(x=>x.id===id):null,d=compDraft=prefill||{...(w||{}),ccat:(w&&w.ccat)||(compCat!=='all'?compCat:'outros')};
   const v=x=>x!=null&&x!==''&&+x>0?String(round2(x)).replace('.',','):'';
   document.getElementById('ov').innerHTML=`<div class="ov" data-a="close"><div class="sheet cp-form" data-a="stop" role="dialog" aria-modal="true" aria-label="${w?'Editar produto':'Novo produto'}">
     <div class="sheet-h"><h2>${w?'Editar produto':'Novo produto'}</h2></div>
-    <div class="f"><label for="cf_link">Link do produto</label>
-      <div class="cp-linkrow"><input class="inp" id="cf_link" type="url" inputmode="url" value="${esc(d.link||'')}" placeholder="Cole o link da loja (opcional)" autocomplete="off"><button type="button" class="btn sec" data-a="cextract" ${d._busy?'disabled':''}>${d._busy?'<span class="spin sm"></span>':icon('sparkle',17)}<span>${d._busy?'Lendo…':'Buscar'}</span></button></div>
-      ${d._msg?`<p class="cp-note ${d._msgCls||''}">${esc(d._msg)}</p>`:'<p class="cp-hint">Cole o link e o app preenche sozinho nome, foto, marca, modelo, categoria, descrição e preço. Você revisa tudo antes de salvar.</p>'}
-    </div>
-    <div class="cp-imgrow">
-      <span id="cf_pv" class="cp-thumb md">${img?`<img src="${esc(img)}" alt="" referrerpolicy="no-referrer" onerror="this.parentNode.classList.add('noimg');this.remove()">`:`<span class="cp-ph">${icon(compCatOf(d.ccat).ic,26)}</span>`}${img?`<span class="cp-ph">${icon(compCatOf(d.ccat).ic,26)}</span>`:''}</span>
-      <div class="cp-imgbtns"><label class="btn sec">${icon('plus',16)}Escolher foto<input id="cf_ph" type="file" accept="image/*" hidden></label>${img?`<button type="button" class="lnk" data-a="cfrmimg">Remover imagem</button>`:''}</div>
-    </div>
-    <div class="f"><label for="cf_name">Nome do produto</label><input class="inp" id="cf_name" value="${esc(d.name||'')}" placeholder="Ex.: Apple iPhone 15 128GB Preto"></div>
+    <div class="f"><label for="cf_name">Nome do produto</label><input class="inp" id="cf_name" value="${esc(d.name||'')}" placeholder="Ex.: Fone de ouvido"></div>
     <div class="two">
-      <div class="f"><label for="cf_brand">Marca</label><input class="inp" id="cf_brand" value="${esc(d.brand||'')}" placeholder="Ex.: Apple"></div>
-      <div class="f"><label for="cf_model">Modelo</label><input class="inp" id="cf_model" value="${esc(d.model||'')}" placeholder="Ex.: A3090"></div>
+      <div class="f"><label for="cf_price">Valor do item (R$)</label><input class="inp" id="cf_price" inputmode="decimal" value="${v(d.price)}" placeholder="0,00"></div>
+      <div class="f"><label for="cf_saved">Quanto tenho (R$)</label><input class="inp" id="cf_saved" inputmode="decimal" value="${v(d.saved)}" placeholder="0,00"></div>
     </div>
     <div class="f"><span class="f-lbl">Categoria</span><div class="cp-catpick" id="cf_cat">${compAllCats().map(c=>`<button type="button" class="${d.ccat===c.id?'on':''}" data-a="cfcat" data-k="${c.id}">${icon(c.ic,16)}<span>${esc(c.name)}</span></button>`).join('')}</div></div>
-    <div class="f"><label for="cf_desc">Descrição ou especificações</label><textarea class="inp" id="cf_desc" rows="2" placeholder="Ex.: 128 GB, tela 6,1&quot;, cor preta">${esc(d.desc||'')}</textarea></div>
-    <div class="two">
-      <div class="f"><label for="cf_price">Valor atual (R$)</label><input class="inp" id="cf_price" inputmode="decimal" value="${v(d.price)}" placeholder="0,00"></div>
-      <div class="f"><label for="cf_want">Preço desejado (R$)</label><input class="inp" id="cf_want" inputmode="decimal" value="${v(d.want)}" placeholder="Opcional"></div>
-    </div>
-    ${w?`<p class="cp-hint">Guardado: <b>${brl(+w.saved||0)}</b> — use Guardar/Retirar no produto para manter o histórico.</p>`:`<div class="f"><label for="cf_saved">Já tenho guardado (R$)</label><input class="inp" id="cf_saved" inputmode="decimal" value="${v(d.saved)}" placeholder="0,00"></div>`}
-    <div class="f"><span class="f-lbl">Prioridade</span><div class="seg" id="cf_prio">${['Alta','Média','Baixa'].map(p=>`<button type="button" class="${d.prio===p?'on':''}" data-a="cfprio" data-k="${p}">${p}</button>`).join('')}</div></div>
-    <div class="f"><label for="cf_notes">Observações</label><textarea class="inp" id="cf_notes" rows="2" placeholder="Opcional">${esc(d.notes||'')}</textarea></div>
-    <input type="hidden" id="cf_store" value="${esc(d.store||'')}">
+    ${w&&safeImg(w.img)&&!d._noImg?`<p class="cp-hint">Este produto tem uma foto salva. <button type="button" class="lnk" data-a="cfrmimg">Remover foto</button></p>`:''}
     <button type="button" class="btn" data-a="csave" data-id="${id||''}">${w?'Salvar alterações':'Adicionar produto'}</button>
   </div></div>`;
 }
 function compReadForm(){
   const d=compDraft||{};
-  d.link=val('cf_link').trim();d.name=val('cf_name').trim();d.brand=val('cf_brand').trim();d.model=val('cf_model').trim();
-  d.desc=val('cf_desc').trim();d.notes=val('cf_notes').trim();d.store=val('cf_store').trim()||(d.link?compStoreName(d.link):'');
-  const p=parseV(val('cf_price')),wt=parseV(val('cf_want'));
-  d.price=isFinite(p)&&p>0?round2(p):null;d.want=isFinite(wt)&&wt>0?round2(wt):null;
-  const sv=document.getElementById('cf_saved');if(sv){const s=parseV(sv.value);d.saved=isFinite(s)&&s>0?round2(s):0}
+  d.name=val('cf_name').trim();
+  const p=parseV(val('cf_price')),s=parseV(val('cf_saved'));
+  d.price=isFinite(p)&&p>0?round2(p):null;
+  d.saved=isFinite(s)&&s>0?round2(s):0;
   return d;
-}
-/* ---------- Leitura automática do link (sem servidor) ----------
-   O navegador não pode ler a página da loja direto (CORS), então o app pede a página a
-   leitores públicos e gratuitos, sem chave: r.jina.ai (abre a página como um navegador),
-   api.allorigins.win (devolve o HTML) e api.microlink.io (devolve título, foto e descrição).
-   Só o link do produto é enviado a eles. Do HTML saem os dados estruturados que as lojas
-   publicam (JSON-LD de produto e as tags og:/product:). O que não for encontrado fica em branco. */
-const CX_READERS=[
-  {id:'jina',url:u=>'https://r.jina.ai/'+u,opt:{headers:{'X-Return-Format':'html'}},kind:'html'},
-  {id:'allorigins',url:u=>'https://api.allorigins.win/raw?url='+encodeURIComponent(u),opt:{},kind:'html'},
-  {id:'microlink',url:u=>'https://api.microlink.io/?url='+encodeURIComponent(u),opt:{},kind:'json'}
-];
-const cxDecode=s=>String(s==null?'':s).replace(/&#(\d+);/g,(m,n)=>String.fromCharCode(+n)).replace(/&#x([0-9a-f]+);/gi,(m,n)=>String.fromCharCode(parseInt(n,16)))
-  .replace(/&quot;/g,'"').replace(/&apos;|&#39;/g,"'").replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&nbsp;/g,' ').replace(/&amp;/g,'&');
-const cxText=s=>cxDecode(String(s||'').replace(/<br\s*\/?>/gi,'\n').replace(/<[^>]+>/g,' ')).replace(/[ \t\r\f\v]+/g,' ').replace(/\s*\n\s*/g,'\n').trim();
-const cxNorm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
-function cxAbs(u,base){
-  let s=cxDecode(String(u||'').trim());if(!s)return'';
-  if(s.startsWith('//'))s='https:'+s;
-  try{s=new URL(s,base).href}catch(e){return''}
-  return s.replace(/^http:\/\//i,'https://');
-}
-function cxMeta(html){
-  const m={};
-  (html.match(/<meta\b[^>]*>/gi)||[]).forEach(t=>{
-    const k=(t.match(/\b(?:property|name|itemprop)\s*=\s*["']([^"']+)["']/i)||[])[1];
-    const v=(t.match(/\bcontent\s*=\s*"([^"]*)"/i)||t.match(/\bcontent\s*=\s*'([^']*)'/i)||[])[1];
-    if(k&&v!=null){const kk=k.toLowerCase();if(!(kk in m))m[kk]=cxDecode(v).trim()}
-  });
-  const ti=html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);if(ti)m._title=cxText(ti[1]);
-  const ip=html.match(/itemprop\s*=\s*["']price["'][^>]*?content\s*=\s*["']([^"']+)["']/i)||html.match(/content\s*=\s*["']([^"']+)["'][^>]*?itemprop\s*=\s*["']price["']/i);if(ip)m._itemprice=ip[1];
-  return m;
-}
-function cxJsonLd(html){
-  const out=[];
-  (html.match(/<script[^>]*application\/ld\+json[^>]*>[\s\S]*?<\/script>/gi)||[]).forEach(b=>{
-    const raw=b.replace(/^<script[^>]*>/i,'').replace(/<\/script>$/i,'').trim();
-    let j=null;try{j=JSON.parse(raw)}catch(e){try{j=JSON.parse(raw.replace(/[\u0000-\u001f]+/g,' '))}catch(e2){}}
-    const walk=x=>{if(!x||typeof x!=='object')return;if(Array.isArray(x)){x.forEach(walk);return}out.push(x);if(x['@graph'])walk(x['@graph']);if(x.mainEntity)walk(x.mainEntity)};
-    walk(j);
-  });
-  return out;
-}
-const cxType=(o,t)=>{const v=o&&o['@type'];return Array.isArray(v)?v.some(x=>String(x).toLowerCase()===t):String(v||'').toLowerCase()===t};
-const cxStr=v=>{if(v==null)return'';if(Array.isArray(v))return cxStr(v[0]);if(typeof v==='object')return cxStr(v.name||v['@value']||v.url||v['@id']||'');return cxText(String(v))};
-function cxPriceOf(o){
-  if(o==null)return null;
-  if(Array.isArray(o)){const ps=o.map(cxPriceOf).filter(x=>x>0);return ps.length?Math.min(...ps):null}
-  if(typeof o!=='object')return cpxParseBRL(o);
-  const cur=String(o.priceCurrency||'').toUpperCase();if(cur&&cur!=='BRL')return null;
-  const p=cpxParseBRL(o.price!=null?o.price:o.lowPrice!=null?o.lowPrice:(o.priceSpecification&&o.priceSpecification.price));
-  if(p>0)return p;
-  if(o.offers)return cxPriceOf(o.offers);
-  return null;
-}
-/* Lê os dados de produto de uma página HTML */
-function cxParseHtml(html,pageUrl){
-  html=String(html||'');
-  const r={},meta=cxMeta(html),ld=cxJsonLd(html);
-  const prod=ld.find(o=>cxType(o,'product'))||ld.find(o=>cxType(o,'productgroup'))||null;
-  const crumbs=ld.filter(o=>cxType(o,'breadcrumblist')).flatMap(o=>(o.itemListElement||[]).map(i=>cxStr(i.name||(i.item&&i.item.name)))).filter(Boolean);
-  if(prod){
-    r.name=cxStr(prod.name);r.brand=cxStr(prod.brand||prod.manufacturer);
-    r.model=cxStr(prod.model||prod.mpn);
-    r.description=cxStr(prod.description);
-    r.image=cxStr(prod.image);
-    r.price=cxPriceOf(prod.offers)||cxPriceOf(prod.hasVariant&&prod.hasVariant.map(v=>v.offers));
-    r.color=cxStr(prod.color);r.size=cxStr(prod.size);r.category=cxStr(prod.category);
-    const ar=prod.aggregateRating;if(ar&&+ar.ratingValue>0)r.rating={v:+ar.ratingValue,n:+(ar.reviewCount||ar.ratingCount)||0,best:+ar.bestRating||5};
-    const of=Array.isArray(prod.offers)?prod.offers[0]:prod.offers;
-    if(of){const av=String(of.availability||'');if(/instock/i.test(av))r.avail='Em estoque';else if(/outofstock|soldout/i.test(av))r.avail='Esgotado';
-      const sel=of.seller&&cxStr(of.seller);if(sel)r.seller=sel}
-  }
-  r.name=r.name||meta['og:title']||meta['twitter:title']||meta._title||'';
-  r.description=r.description||meta['og:description']||meta['description']||meta['twitter:description']||'';
-  r.image=r.image||meta['og:image']||meta['og:image:secure_url']||meta['twitter:image']||meta['twitter:image:src']||meta['image']||'';
-  r.brand=r.brand||meta['product:brand']||meta['og:brand']||meta['brand']||'';
-  if(!(r.price>0)){
-    const mc=String(meta['product:price:currency']||meta['og:price:currency']||'BRL').toUpperCase();
-    if(mc==='BRL')r.price=cpxParseBRL(meta['product:price:amount']||meta['og:price:amount']||meta['product:sale_price:amount']||meta._itemprice||'')||null;
-  }
-  /* Shein e outras lojas que só põem os dados num JSON dentro da página */
-  if(!r.image){const g=html.match(/"goods_img"\s*:\s*"([^"]+)"/);if(g)r.image=g[1].replace(/\\\//g,'/')}
-  if(!r.name){const g=html.match(/"goods_name"\s*:\s*"([^"]+)"/);if(g)r.name=cxDecode(g[1])}
-  if(!(r.price>0)){const g=html.match(/"salePrice"\s*:\s*\{[^}]*?"amount"\s*:\s*"?([\d.]+)/);if(g)r.price=cpxParseBRL(+g[1])}
-  if(!r.category&&crumbs.length)r.category=crumbs.slice(-3).join(' > ');
-  if(r.image)r.image=cxAbs(r.image,pageUrl);
-  if(r.description)r.description=r.description.replace(/\s+/g,' ').trim();
-  return r;
-}
-/* Páginas de bloqueio, login ou verificação não servem */
-const cxBlocked=(html,r)=>/captcha|access denied|are you a robot|verify you are human|unusual traffic|challenge-platform|risk\/challenge|robot check|acesso negado/i.test(String(html).slice(0,20000))&&!(r&&r.image&&r.price);
-async function cxFetch(reader,u,ms){
-  const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),ms||18000);
-  try{
-    const res=await fetch(reader.url(u),{...reader.opt,signal:ctl.signal});
-    if(!res.ok)return null;
-    if(reader.kind==='json'){
-      const j=await res.json();const d=j&&j.status==='success'&&j.data;if(!d)return null;
-      return{name:d.title||'',description:d.description||'',image:(d.image&&d.image.url)||'',brand:'',from:reader.id};
-    }
-    const html=await res.text();if(!html||html.length<300)return null;
-    const r=cxParseHtml(html,u);if(cxBlocked(html,r))return null;
-    r.from=reader.id;return r;
-  }catch(e){return null}finally{clearTimeout(tm)}
-}
-const cxScore=r=>r?(r.name?1:0)+(r.image?2:0)+(r.price>0?2:0)+(r.brand?1:0)+(r.description?1:0):0;
-/* Consulta os leitores em paralelo e junta o melhor de cada um */
-async function cxReadLink(u){
-  const res=(await Promise.all(CX_READERS.map(rd=>cxFetch(rd,u)))).filter(Boolean).sort((a,b)=>cxScore(b)-cxScore(a));
-  if(!res.length)return null;
-  const out={};
-  res.forEach(r=>Object.keys(r).forEach(k=>{const v=r[k];if(v!=null&&v!==''&&!(k in out&&out[k]!==''&&out[k]!=null))out[k]=v}));
-  return out;
-}
-/* ---------- Limpeza e classificação ---------- */
-const CX_BRANDS=['Apple','Samsung','Xiaomi','Motorola','LG','Sony','JBL','Philips','Mondial','Britânia','Britania','Electrolux','Brastemp','Consul','Panasonic','Nike','Adidas','Puma','Olympikus','Mizuno','Asics','Fila','Vans','Converse','New Balance','Havaianas','Melissa','Lenovo','Dell','HP','Asus','Acer','Positivo','Multilaser','Philco','Arno','Oster','Tramontina','Natura','O Boticário','Boticário','Eudora','Avon','Vult','Ruby Rose','Nivea','Dove','Garnier','L\'Oréal','Loreal','Maybelline','Lancôme','Carolina Herrera','Paco Rabanne','Calvin Klein','Hering','Renner','Riachuelo','C&A','Zara','Levi\'s','Lacoste','Tommy Hilfiger','Oakley','Ray-Ban','Casio','Technos','Mormaii','Logitech','Redragon','Microsoft','Nintendo','Amazon','Kindle','Intelbras','TP-Link','Epson','Canon','Nikon','GoPro','Edifier','Baseus','Anker','Haylou','QCY','Realme','Huawei','Honor','Oppo','Lenovo','Wap','Black+Decker','Black & Decker','Bosch','Makita','Dewalt','Stanley','Cadence','Electrolux','Midea','Gree','Elgin','Fischer','Mallory','Walita','Polishop','Ninja','Nespresso','Dolce Gusto','Três Corações'];
-const CX_CATS={
-  calcados:['tenis','tênis','sneaker','sneakers','sapato','sapatos','shoe','shoes','sandalia','sandal','sandals','chinelo','slipper','slippers','slide','bota','botas','boot','boots','rasteira','sapatilha','scarpin','salto','heels','mocassim','loafer','loafers','papete','crocs','tamanco','mule','coturno','calcado','calcados','footwear'],
-  tecnologia:['celular','smartphone','iphone','galaxy','redmi','poco','moto g','notebook','laptop','macbook','tablet','ipad','computador','pc gamer','monitor','teclado','keyboard','mouse','ssd','hd externo','pendrive','memoria ram','roteador','router','impressora','printer','smartwatch','apple watch','smartband','carregador','charger','powerbank','power bank','kindle','processador','placa de video','webcam','headset gamer','informatica'],
-  eletronicos:['tv','smart tv','televisao','televisor','fone','fones','headphone','headphones','earbuds','earphone','airpods','caixa de som','speaker','soundbar','home theater','camera','cameras','console','playstation','ps5','ps4','xbox','nintendo switch','videogame','projetor','projector','alexa','echo dot','chromecast','fire tv','drone','eletronico','eletronicos'],
-  casa:['air fryer','airfryer','fritadeira','geladeira','refrigerador','fogao','cooktop','micro-ondas','microondas','liquidificador','batedeira','cafeteira','panela','panelas','frigideira','sofa','cama','colchao','travesseiro','mesa','cadeira','armario','guarda-roupa','estante','rack','luminaria','abajur','tapete','cortina','toalha','lencol','edredom','aspirador','ventilador','ar-condicionado','ar condicionado','maquina de lavar','lava e seca','organizador','decoracao','prato','copo','talheres','utensilio','utensilios','cozinha','banheiro','jardim','eletrodomestico','eletroportatil','moveis'],
-  beleza:['perfume','colonia','maquiagem','makeup','batom','lipstick','gloss','rimel','corretivo','blush','shampoo','condicionador','conditioner','creme','cream','hidratante','moisturizer','serum','skincare','protetor solar','sunscreen','esmalte','secador','chapinha','prancha','modelador','barbeador','depilador','sabonete','desodorante','beleza','cosmetico','cosmeticos'],
-  acessorios:['relogio','watch','bolsa','bag','handbag','mochila','backpack','carteira','wallet','oculos','sunglasses','colar','necklace','brinco','brincos','earring','earrings','pulseira','bracelet','anel','cinto','belt','bone','chapeu','hat','lenco','scarf','mala','suitcase','necessaire','tiara','presilha','acessorio','acessorios','jewelry','bijuteria','joia'],
-  roupas:['calca','calcas','pants','trousers','jeans','legging','leggings','shorts','short','bermuda','saia','skirt','vestido','dress','camisa','camiseta','shirt','t-shirt','tee','blusa','blouse','top','cropped','jaqueta','jacket','casaco','coat','moletom','hoodie','sweatshirt','macacao','jumpsuit','romper','pijama','pajama','lingerie','sutia','bra','calcinha','panties','cueca','boxer','biquini','bikini','maio','swimsuit','sueter','sweater','cardigan','colete','regata','tank','bodysuit','conjunto','blazer','kimono','polo','roupa','roupas','meia-calca','tights','overall','jardineira','vestuario','clothing','apparel']
-};
-function cxGuessCat(text){
-  const t=' '+cxNorm(text).replace(/[^a-z0-9+&\-\s]/g,' ').replace(/\s+/g,' ')+' ';
-  const custom=compCfg().cats.filter(c=>c.name&&t.includes(' '+cxNorm(c.name)+' '));
-  if(custom.length)return custom[0].id;
-  let best='',bs=0;
-  Object.entries(CX_CATS).forEach(([id,ws])=>{let s=0;ws.forEach(w=>{const k=' '+cxNorm(w)+' ';let i=t.indexOf(k);while(i>=0){s+=1;i=t.indexOf(k,i+1)}});if(s>bs){bs=s;best=id}});
-  return bs>0?best:'';
-}
-const CX_STORE_TAIL=/\s*[|\-–—:]\s*(shein( brasil| br)?|mercado ?livre|amazon(\.com)?(\.br)?|magazine luiza|magalu|shopee( brasil)?|kabum!?|casas bahia|americanas|aliexpress|carrefour|netshoes|centauro|fast shop|submarino|leroy merlin|renner|riachuelo|c&a|zara|dafiti|zattini)\b.*$/i;
-const CX_JUNK=/\b(frete gr[aá]tis|promo[cç][aã]o|oferta( rel[aâ]mpago)?|lan[cç]amento|envio imediato|pronta entrega|original|nf-?e?|nota fiscal|garantia( de)? \d+ (meses|anos?)|mais vendido|super oferta)\b/gi;
-/* Nome curto e limpo. Devolve também o título completo, para a descrição. */
-function cxCleanName(raw,store){
-  let full=cxText(raw).replace(/\s+/g,' ').trim();
-  for(let i=0;i<2;i++)full=full.replace(CX_STORE_TAIL,'').trim();
-  if(store){const re=new RegExp('\\s*[|\\-–—:]\\s*'+store.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'.*$','i');full=full.replace(re,'').trim()}
-  full=full.replace(/\s*\|\s*$/,'').trim();
-  let name=full.replace(CX_JUNK,' ').replace(/\s{2,}/g,' ').replace(/^[\s,\-–—|]+|[\s,\-–—|]+$/g,'').trim();
-  const words=name.split(' ');
-  if(name.length>60||words.length>9){
-    const cut=name.split(/\s*(?:,|\s[-–—|]\s|\s\/\s|\(|;)\s*/)[0].trim();
-    if(cut.split(' ').length>=3&&cut.length>=12)name=cut;
-    else{
-      const nouns=Object.values(CX_CATS).flat().filter(w=>!w.includes(' ')),ws=name.split(' ');
-      for(let i=2;i<ws.length;i++){if(nouns.includes(cxNorm(ws[i]).replace(/[^a-z-]/g,''))){const c2=ws.slice(0,i+1).join(' ');if(c2.length<=80)name=c2;break}}
-    }
-    if(name.length>80){const ws=name.split(' ');let s='';for(const w of ws){if((s+' '+w).trim().length>80)break;s=(s+' '+w).trim()}name=s||name.slice(0,80)}
-  }
-  return{name,full};
-}
-/* Links da Shein vêm com o título em inglês: monta um nome curto em português (ex.: "Calça social masculina marrom") */
-const CX_SHEIN_BRANDS=['SHEIN','MOD','Manfinity','Romwe','Emery Rose','Dazy','Cuccoo','MOTF','Glowmode','Luvlette','Frenchy','EZwear','Belle','Coolane','Unity','Aloruh','Clasi','Privé','Prive','Mulvari','Essnce','Slayr','Qutie','Pinkfire','Nueve','Tween','Kids','DAZY','LUNE','BIZwear','Leisure','Teen','Basics','Petite','Curve','Plus','Hypemode','Homme','Mode','LEGND','Sport','Swim','Maternity','Teen'];
-const CX_EN_NOUN=[
-  ['suit pants','Calça social','f'],['dress pants','Calça social','f'],['cargo pants','Calça cargo','f'],['wide leg pants','Calça pantalona','f'],['flare pants','Calça flare','f'],['flared pants','Calça flare','f'],
-  ['jogger','Calça jogger','f'],['sweatpants','Calça de moletom','f'],['jeans','Calça jeans','f'],['pants','Calça','f'],['trousers','Calça','f'],['leggings','Legging','f'],
-  ['t-shirt','Camiseta','f'],['tee','Camiseta','f'],['polo shirt','Camisa polo','f'],['shirt','Camisa','f'],['blouse','Blusa','f'],['tank top','Regata','f'],['crop top','Cropped','m'],['top','Top','m'],
-  ['hoodie','Moletom','m'],['sweatshirt','Moletom','m'],['sweater','Suéter','m'],['cardigan','Cardigã','m'],['jacket','Jaqueta','f'],['coat','Casaco','m'],['blazer','Blazer','m'],['vest','Colete','m'],
-  ['jumpsuit','Macacão','m'],['romper','Macaquinho','m'],['dress','Vestido','m'],['skirt','Saia','f'],['shorts','Shorts','m'],['bikini','Biquíni','m'],['swimsuit','Maiô','m'],['pajama','Pijama','m'],['bra','Sutiã','m'],['socks','Meias','f'],
-  ['sneakers','Tênis','m'],['shoes','Sapato','m'],['sandals','Sandália','f'],['boots','Bota','f'],['slippers','Chinelo','m'],['loafers','Mocassim','m'],
-  ['backpack','Mochila','f'],['handbag','Bolsa','f'],['bag','Bolsa','f'],['wallet','Carteira','f'],['necklace','Colar','m'],['earrings','Brincos','m'],['bracelet','Pulseira','f'],['watch','Relógio','m'],
-  ['sunglasses','Óculos de sol','m'],['hat','Chapéu','m'],['cap','Boné','m'],['belt','Cinto','m'],['scarf','Cachecol','m'],['set','Conjunto','m']
-];
-const CX_EN_COLOR=[['navy blue','azul-marinho'],['navy','azul-marinho'],['black','pret*'],['white','branc*'],['brown','marrom'],['blue','azul'],['red','vermelh*'],['green','verde'],['grey','cinza'],['gray','cinza'],['pink','rosa'],['beige','bege'],['khaki','cáqui'],['yellow','amarel*'],['purple','rox*'],['orange','laranja'],['burgundy','vinho'],['coffee','café'],['apricot','damasco'],['camel','caramelo'],['silver','prata'],['gold','dourad*']];
-function cxPtName(full,force){
-  const t=' '+cxNorm(full).replace(/[^a-z0-9'\s-]/g,' ').replace(/\s+/g,' ')+' ';
-  const en=(t.match(/ (with|and|for|men'?s?|women'?s?|casual|solid|color|design|print|fashion|style|plus|size) /g)||[]).length;
-  if(en<2&&!force)return'';
-  let best=null;CX_EN_NOUN.forEach(n=>{const i=t.indexOf(' '+n[0]+' ');if(i>=0&&(!best||i<best.i||(i===best.i&&n[0].length>best.n[0].length)))best={i,n}});
-  if(!best)return'';
-  const [,pt,g]=best.n,plural=/s$/.test(pt)&&!/(Tênis|Óculos|Shorts)$/.test(pt);
-  const adj=s=>s.endsWith('*')?s.slice(0,-1)+(g==='f'?'a':'o')+(plural?'s':''):s;
-  const out=[pt];
-  if(/ (men'?s?|male|homme|masculin\w*) /.test(t)&&!/ women/.test(t))out.push(adj('masculin*'));
-  else if(/ (women'?s?|female|ladies|girls?) /.test(t))out.push(adj('feminin*'));
-  const c=CX_EN_COLOR.find(([e])=>t.includes(' '+e+' '));if(c)out.push(adj(c[1]));
-  return out.join(' ');
-}
-function cxGuessBrand(name,store){
-  const n=' '+cxNorm(name)+' ';
-  if(/shein/i.test(store||'')){
-    const ws=String(name).trim().split(/\s+/),low=CX_SHEIN_BRANDS.map(cxNorm);
-    if(ws.length&&low.includes(cxNorm(ws[0]))){let k=1;while(k<3&&ws[k]&&low.includes(cxNorm(ws[k]))&&!/^(men|women|kids)$/i.test(ws[k]))k++;return ws.slice(0,k).join(' ')}
-  }
-  const b=CX_BRANDS.find(x=>n.includes(' '+cxNorm(x)+' '));
-  return b||'';
-}
-function cxGuessModel(text,brand){
-  const toks=String(text||'').split(/[\s,;()|/]+/);
-  const unit=/^\d+([.]\d+)?(gb|tb|mb|mah|w|v|hz|ml|l|kg|g|mm|cm|m|pol|pcs|un|x)$/i;
-  const t=toks.find(w=>w.length>=4&&w.length<=14&&/[a-z]/i.test(w)&&/\d/.test(w)&&!unit.test(w)&&!/^\d+x\d+$/i.test(w)&&cxNorm(w)!==cxNorm(brand));
-  return t?t.replace(/[.,:]+$/,''):'';
-}
-function cxNotes(x,store){
-  const L=[];
-  if(x.color)L.push('Cor: '+x.color);
-  if(x.size)L.push('Tamanho: '+x.size);
-  if(x.rating&&x.rating.v>0)L.push(`Avaliação: ${String(Math.round(x.rating.v*10)/10).replace('.',',')} de ${x.rating.best||5}${x.rating.n?` (${x.rating.n.toLocaleString('pt-BR')} avaliações)`:''}`);
-  if(x.avail)L.push('Disponibilidade: '+x.avail);
-  if(x.seller&&cxNorm(x.seller)!==cxNorm(store))L.push('Vendido por: '+x.seller);
-  L.push(`Dados lidos ${store?'da loja '+store+' ':''}em ${new Date().toLocaleDateString('pt-BR')}.`);
-  return L.join('\n');
-}
-const cxList=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' e '+a[a.length-1];
-let cxAutoT=null,cxLast='';
-async function compExtract(){
-  const d=compReadForm(),u=safeUrl(d.link);
-  const keepId=()=>d.id&&(S.wishes||[]).some(x=>x.id===d.id)?d.id:'';
-  if(!u){d._msg='Cole um link que comece com https://';d._msgCls='warn';compForm(keepId(),d);return}
-  if(d._busy)return;
-  cxLast=u;d._busy=true;d._msg='';compForm(keepId(),d);
-  const store=compStoreName(u),slug=compSlugName(u);
-  let x=null;
-  if(compApiBase()){const r=await compApi('/extract',{url:u});if(r.ok&&r.data)x={...r.data}}
-  if(!x||!(x.name&&x.image&&x.price>0)){
-    const c=await cxReadLink(u);
-    if(c){const sv={};if(x)Object.entries(x).forEach(([k,v])=>{if(v!=null&&v!=='')sv[k]=v});x={...c,...sv}}
-  }
-  d._busy=false;
-  if(!document.getElementById('cf_link')||compDraft!==d)return; /* formulário fechado ou trocado */
-  compReadForm();
-  if(safeUrl(d.link)!==u){compForm(keepId(),d);return} /* o link mudou enquanto lia */
-  d._auto=d._auto||{};
-  const filled=[];
-  const set=(k,v,label)=>{if(v==null||v===''||(typeof v==='number'&&!(v>0)))return false;const c=d[k];
-    if(c==null||c===''||d._auto[k]===c){d[k]=v;d._auto[k]=v;if(label)filled.push(label);return true}return false};
-  const src=x||{};
-  const nm=cxCleanName(src.name||slug,store);
-  const ptn=/shein/i.test(store)?cxPtName(nm.full,!src.name):'';
-  set('name',ptn||nm.name,'nome');
-  const brand=(cxText(src.brand||'').slice(0,40))||cxGuessBrand(nm.full,store);
-  set('brand',brand,'marca');
-  let model=cxText(src.model||'').slice(0,40);if(model&&cxNorm(model)===cxNorm(brand))model='';
-  set('model',model||cxGuessModel(nm.full,brand),'modelo');
-  const descParts=[];if(nm.full&&nm.full!==nm.name)descParts.push(nm.full);
-  if(src.description&&!descParts.some(p=>cxNorm(p)===cxNorm(src.description)))descParts.push(src.description);
-  let desc=descParts.join('\n');if(desc.length>500)desc=desc.slice(0,497).replace(/\s+\S*$/,'')+'…';
-  set('desc',desc,'descrição');
-  if(src.price>0)set('price',round2(src.price),'valor atual');
-  const img=safeImg(src.image);
-  if(img&&(wf===undefined||!wf||d._auto.img===wf)){wf=img;d.img=img;d._auto.img=img;filled.push('foto')}
-  const cat=cxGuessCat([nm.full,nm.full,src.category,slug,src.description].filter(Boolean).join(' '));
-  if(cat&&!d._catTouched){d.ccat=cat;filled.push('categoria '+compCatOf(cat).name)}
-  if(x&&(filled.length>1||src.color||src.rating))set('notes',cxNotes(src,store),'observações');
-  d.store=src.store||store;
-  const miss=[];if(!d.name)miss.push('nome');if(!(wf||safeImg(d.img)))miss.push('foto');if(!(d.price>0))miss.push('valor atual');
-  if(!x){
-    d._msg=`${store||'A loja'} não deixou ler a página agora.${filled.length?' Pelo link, preenchi '+cxList(filled)+'.':''} Complete ${cxList(miss)||'o resto'} à mão ou toque em Buscar para tentar de novo.`;
-    d._msgCls='warn';
-  }else{
-    d._msg=(filled.length?'Preenchi '+cxList(filled)+'.':'Não achei dados novos nessa página.')+(miss.length?` Não encontrei ${cxList(miss)}: complete à mão.`:' Confira antes de salvar.');
-    d._msgCls=miss.length?'warn':'ok';
-  }
-  compForm(keepId(),d);
 }
 function compSave(id){
   const d=compReadForm();
@@ -3464,20 +2804,19 @@ function compSave(id){
   S.wishes=S.wishes||[];
   let w=id?S.wishes.find(x=>x.id===id):null;
   if(w){
-    const prevPrice=+w.price||null;
-    Object.assign(w,{name:d.name,link:d.link,brand:d.brand,model:d.model,ccat:d.ccat||'outros',desc:d.desc,want:d.want,prio:d.prio||'Média',notes:d.notes,store:d.store});
-    if(wf!==undefined)w.img=wf;
-    if(d.price&&d.price!==prevPrice){w.hist=[...(w.hist||[]),{t:Date.now(),p:d.price,src:'manual'}].slice(-400);compLocalAlert(w,prevPrice,d.price)}
-    w.price=d.price;w.target=d.price||w.target;w.name=d.name;
+    /* Só muda o que está no formulário; os outros campos antigos ficam como estão */
+    w.name=d.name;w.ccat=d.ccat||'outros';w.price=d.price;w.target=d.price||w.target;
+    if(d._noImg)w.img=null;
+    const diff=round2(d.saved-(+w.saved||0));
+    if(Math.abs(diff)>=.005){w.moves=[...(w.moves||[]),{id:uid(),t:Date.now(),v:Math.abs(diff),kind:diff>0?'in':'out',note:'Ajuste ao editar'}];w.saved=d.saved}
   }else{
-    w={id:uid(),v2:true,created:Date.now(),name:d.name,link:d.link,brand:d.brand,model:d.model,ccat:d.ccat||'outros',desc:d.desc,price:d.price,want:d.want,prio:d.prio||'Média',notes:d.notes,store:d.store,
-      img:wf!==undefined?wf:(safeImg(d.img)||null),saved:d.saved||0,moves:d.saved>0?[{id:uid(),t:Date.now(),v:d.saved,kind:'in',note:'Valor inicial'}]:[],
-      hist:d.price?[{t:Date.now(),p:d.price,src:'manual'}]:[],target:d.price||0,fav:false,cat:'Compras',size:'1x2'};
+    w={id:uid(),v2:true,created:Date.now(),name:d.name,ccat:d.ccat||'outros',price:d.price,prio:'Média',
+      saved:d.saved||0,moves:d.saved>0?[{id:uid(),t:Date.now(),v:d.saved,kind:'in',note:'Valor inicial'}]:[],
+      target:d.price||0,fav:false,cat:'Compras',size:'1x2'};
     S.wishes.push(w);
   }
-  compDraft=null;closeS();persist();compTrack([w]);
+  compDraft=null;closeS();persist();
   toast(id?'Produto atualizado':'Produto adicionado');
-  if(!id&&compOn())setTimeout(()=>compCompare(w),400);
 }
 
 /* ---------- Folhas auxiliares ---------- */
@@ -3485,7 +2824,7 @@ function compMoveSheet(id,kind){
   const w=(S.wishes||[]).find(x=>x.id===id);if(!w)return;const i=compInfo(w);
   document.getElementById('ov').innerHTML=`<div class="ov" data-a="close"><div class="sheet" data-a="stop" role="dialog" aria-modal="true">
     <h2>${kind==='in'?'Guardar para':'Retirar de'} ${esc(w.name)}</h2>
-    <p class="sheet-sub">Guardado ${brl(i.saved)}${i.val?` · faltam ${brl(i.left)}`:''}</p>
+    <p class="sheet-sub">Tenho ${brl(i.saved)}${i.val?` · faltam ${brl(i.left)}`:''}</p>
     <div class="f"><label for="cm_v">Valor (R$)</label><input class="inp" id="cm_v" inputmode="decimal" value="${kind==='in'&&i.left>0?String(Math.min(i.left,100)).replace('.',','):''}" placeholder="0,00"></div>
     <div class="f"><label for="cm_n">Observação (opcional)</label><input class="inp" id="cm_n" placeholder="${kind==='in'?'Ex.: sobra de dezembro':'Ex.: usei para outra despesa'}"></div>
     <button type="button" class="btn ${kind==='out'?'d':''}" data-a="cmoveok" data-id="${w.id}" data-k="${kind}">${kind==='in'?'Adicionar ao guardado':'Registrar retirada'}</button>
@@ -3495,7 +2834,7 @@ function compMovesSheet(id){
   const w=(S.wishes||[]).find(x=>x.id===id);if(!w)return;
   const l=[...(w.moves||[])].sort((a,b)=>b.t-a.t);
   document.getElementById('ov').innerHTML=`<div class="ov" data-a="close"><div class="sheet" data-a="stop" role="dialog" aria-modal="true">
-    <h2>Movimentações</h2><p class="sheet-sub">${esc(w.name)} · guardado ${brl(+w.saved||0)}</p>
+    <h2>Movimentações</h2><p class="sheet-sub">${esc(w.name)} · tenho ${brl(+w.saved||0)}</p>
     <div class="list-card">${l.map(m=>`<div class="item">${gi(m.kind==='in'?'plus':'minus',m.kind==='in'?'':'plain',34)}<div class="t"><div>${m.kind==='in'?'Guardado':'Retirada'}</div><span>${new Date(m.t).toLocaleDateString('pt-BR')}${m.note?' · '+esc(m.note):''}</span></div><span class="v ${m.kind==='in'?'pos':'neg'}">${m.kind==='in'?'+':'−'}${brl(m.v)}</span></div>`).join('')}</div>
   </div></div>`;
 }
@@ -3504,21 +2843,8 @@ function compBuySheet(id){
   document.getElementById('ov').innerHTML=`<div class="ov" data-a="close"><div class="sheet" data-a="stop" role="dialog" aria-modal="true">
     <h2>Marcar como comprado</h2><p class="sheet-sub">${esc(w.name)}</p>
     <div class="two"><div class="f"><label for="cb_paid">Preço pago (R$)</label><input class="inp" id="cb_paid" inputmode="decimal" value="${i.val?String(i.val).replace('.',','):''}"></div>
-    <div class="f"><label for="cb_store">Loja</label><input class="inp" id="cb_store" value="${esc((i.best&&i.best.store)||w.store||'')}"></div></div>
-    <div class="f"><label for="cb_date">Data</label><input class="inp" id="cb_date" type="date" value="${todayISO()}"></div>
-    <p class="cp-hint">A economia é calculada em relação à média histórica (quando houver) ou ao preço anterior registrado.</p>
+    <div class="f"><label for="cb_date">Data</label><input class="inp" id="cb_date" type="date" value="${todayISO()}"></div></div>
     <button type="button" class="btn" data-a="cbuyok" data-id="${w.id}">Confirmar compra</button>
-  </div></div>`;
-}
-function compFilterSheet(){
-  const seg=(k,opts,cur)=>`<div class="seg">${opts.map(([v,l])=>`<button type="button" class="${cur===v?'on':''}" data-a="cfset" data-f="${k}" data-k="${v}">${l}</button>`).join('')}</div>`;
-  document.getElementById('ov').innerHTML=`<div class="ov" data-a="close"><div class="sheet" data-a="stop" role="dialog" aria-modal="true" aria-label="Filtros">
-    <div class="sheet-h"><h2>Filtrar e ordenar</h2><button type="button" class="lnk" data-a="cfreset">Limpar</button></div>
-    <div class="f"><span class="f-lbl">Ordenar por</span><div class="cp-catpick">${Object.entries(compSortName).map(([k,l])=>`<button type="button" class="${compSort===k?'on':''}" data-a="cfset" data-f="sort" data-k="${k}"><span>${l}</span></button>`).join('')}</div></div>
-    <div class="f"><span class="f-lbl">Prioridade</span>${seg('prio',[['','Todas'],['Alta','Alta'],['Média','Média'],['Baixa','Baixa']],compF.prio)}</div>
-    <div class="f"><span class="f-lbl">Mostrar</span>${seg('show',[['','Todos'],['fav','Favoritos'],['opp','Oportunidades']],compF.show)}</div>
-    <div class="f"><span class="f-lbl">Faixa de preço (R$)</span><div class="two"><input class="inp" id="cfp_min" inputmode="decimal" placeholder="Mínimo" value="${compF.min!=null?String(compF.min).replace('.',','):''}"><input class="inp" id="cfp_max" inputmode="decimal" placeholder="Máximo" value="${compF.max!=null?String(compF.max).replace('.',','):''}"></div></div>
-    <button type="button" class="btn" data-a="cfapply">Ver resultados</button>
   </div></div>`;
 }
 function compCatsSheet(editId){
@@ -3534,73 +2860,6 @@ function compCatsSheet(editId){
     ${ed?`<button type="button" class="btn d" data-a="ccatdel" data-id="${ed.id}" style="margin-top:10px">Excluir categoria</button>`:''}
   </div></div>`;
 }
-function compAlertsSheet(){
-  const l=compAlerts(),A=compCfg().alerts;
-  document.getElementById('ov').innerHTML=`<div class="ov" data-a="close"><div class="sheet" data-a="stop" role="dialog" aria-modal="true" aria-label="Alertas">
-    <div class="sheet-h"><h2>Alertas</h2>${l.some(a=>!compCfg().read[a.id])?'<button type="button" class="lnk" data-a="creadall">Marcar como lidos</button>':''}</div>
-    ${l.length?`<div class="cp-alerts">${l.slice(0,40).map(compAlertRow).join('')}</div>`:`<div class="j-empty">Nenhum alerta ainda.<br>${compOn()?'Você será avisado aqui quando o preço mudar.':'Conecte o monitoramento para receber alertas automáticos.'}</div>`}
-    <div class="sec-title" style="margin-top:18px"><span>Quero ser avisado sobre</span></div>
-    <div class="list-card">${COMP_ALERT_TYPES.map(([k,l])=>`<div class="item"><div class="t"><div>${l}</div></div><button type="button" class="switch ${A[k]?'on':''}" role="switch" aria-checked="${!!A[k]}" data-a="calert" data-k="${k}" aria-label="${l}"><i></i></button></div>`).join('')}</div>
-    <div class="list-card"><button type="button" class="item" data-a="csettings">${gi('gear','plain',34)}<div class="t"><div>Notificações no aparelho e servidor</div><span>${compApiBase()?'Conectado':'Não conectado'}</span></div>${CHEV_R}</button></div>
-  </div></div>`;
-}
-async function compSettingsSheet(test){
-  const c=compCfg(),h=compHealth;
-  const row=(ok,l,d)=>`<div class="item">${gi(ok?'check':'alert',ok?'':'plain',30)}<div class="t"><div>${l}</div><span>${d}</span></div></div>`;
-  const pushOk=h&&h.providers&&h.providers.push,pushSup='serviceWorker' in navigator&&'PushManager' in window&&location.protocol==='https:';
-  document.getElementById('ov').innerHTML=`<div class="ov" data-a="close"><div class="sheet" data-a="stop" role="dialog" aria-modal="true" aria-label="Monitoramento de preços">
-    <h2>Monitoramento de preços</h2>
-    <p class="sheet-sub">O app compara o mesmo produto nas lojas do Google Shopping e atualiza cada produto até 2 vezes por dia, quando você abre a aba Compras.</p>
-    <div class="f"><label for="cs_key">Chave da Serper.dev</label><div class="pass-wrap"><input class="inp" id="cs_key" type="password" value="${esc(compKey())}" placeholder="Cole sua API key" autocomplete="off" spellcheck="false"><button type="button" class="pass-eye" data-a="ckeyeye" aria-label="Mostrar chave">${icon('eye',18)}</button></div>
-      <p class="cp-hint">Fica salva só neste aparelho (não vai para o código nem para a nuvem). Em outro aparelho, cole a chave de novo.</p></div>
-    <div class="btn-row"><button type="button" class="btn" data-a="ckeysave">Salvar e testar</button>${compKey()?'<button type="button" class="btn sec" data-a="ckeyrm">Remover</button>':''}</div>
-    ${test==='keyloading'?`<p class="cp-note"><span class="spin sm"></span> Testando a chave…</p>`:test==='keyok'?`<p class="cp-note ok">${icon('check',14)}Chave aceita. Os preços serão atualizados ao abrir a aba.</p>`:test&&test.startsWith&&test.startsWith('keyerr:')?`<p class="cp-note warn">${icon('alert',14)}${esc(test.slice(7))}</p>`:''}
-    <div class="sec-title" style="margin-top:22px"><span>Servidor (opcional)</span></div>
-    <p class="cp-hint" style="margin:-4px 2px 10px">Com um servidor próprio, as verificações acontecem mesmo com o app fechado e há notificações no celular. Deixe vazio para usar só a chave acima.</p>
-    <div class="f"><label for="cs_api">Endereço do servidor</label><input class="inp" id="cs_api" type="url" value="${esc(c.api)}" placeholder="https://compras-api.SEU-USUARIO.workers.dev" autocomplete="off"></div>
-    <div class="btn-row"><button type="button" class="btn sec" data-a="capisave">Salvar servidor</button>${c.api?'<button type="button" class="btn sec" data-a="ctrackall">Sincronizar produtos</button>':''}</div>
-    ${test==='loading'?`<p class="cp-note"><span class="spin sm"></span> Testando conexão…</p>`:h?`<div class="list-card" style="margin-top:14px">
-      ${row(h.ok,'Servidor','Versão '+esc(h.version||'?'))}
-      ${row(h.providers.auth,'Login seguro (Firebase)',h.providers.auth?'Validando sua sessão':'FIREBASE_PROJECT_ID ausente')}
-      ${row(h.providers.firestore,'Banco de histórico',h.providers.firestore?'Histórico e alertas salvos':'FIREBASE_SERVICE_ACCOUNT ausente')}
-      ${row(h.providers.googleShopping,'Comparador (Google Shopping)',h.providers.googleShopping?'Amazon, Mercado Livre, Magalu, Shopee, KaBuM!, Casas Bahia e outras':'SERPER_API_KEY ausente')}
-      ${row(h.providers.push,'Notificações push',h.providers.push?'Disponível':'Chaves VAPID não configuradas (opcional)')}
-      <div class="item"><div class="t"><div>Agenda</div><span>${esc(h.schedule||'')}</span></div></div>
-    </div>`:compHealth===false?`<p class="cp-note warn">${icon('alert',14)}Não foi possível falar com o servidor. Confira o endereço.</p>`:''}
-    ${c.api&&pushOk?`<div class="list-card"><div class="item"><div class="t"><div>Notificações neste aparelho</div><span>${pushSup?(c.push?'Ativadas':'Desativadas'):'Este navegador não permite (no iPhone: adicione o app à Tela de Início, iOS 16.4+)'}</span></div>${pushSup?`<button type="button" class="switch ${c.push?'on':''}" role="switch" aria-checked="${!!c.push}" data-a="cpush" aria-label="Notificações neste aparelho"><i></i></button>`:''}</div></div>`:''}
-    <p class="cp-hint">Sem chave e sem servidor, a aba funciona com os preços que você informa (histórico manual, valor guardado e alertas ao editar).</p>
-  </div></div>`;
-}
-async function compTestApi(){
-  compHealth=null;compSettingsSheet('loading');
-  const base=compApiBase();
-  try{const r=await fetch(base+'/health');compHealth=r.ok?await r.json():false}catch(e){compHealth=false}
-  if(document.getElementById('cs_api'))compSettingsSheet();
-  if(compHealth&&compHealth.ok){compTrack(compActive());compRefreshRemote(true)}
-}
-async function compTogglePush(){
-  const c=compCfg();
-  if(c.push){
-    try{const reg=await navigator.serviceWorker.getRegistration();const s=reg&&await reg.pushManager.getSubscription();if(s){await compApi('/push/unsubscribe',{endpoint:s.endpoint});await s.unsubscribe()}}catch(e){}
-    c.push=false;persist();compSettingsSheet();toast('Notificações desativadas');return;
-  }
-  try{
-    const perm=await Notification.requestPermission();
-    if(perm!=='granted'){toast('Permissão de notificação negada');return}
-    const reg=await navigator.serviceWorker.register('sw.js');await navigator.serviceWorker.ready;
-    const key=compHealth.vapidPublicKey,raw=Uint8Array.from(atob(key.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-key.length%4)%4)),ch=>ch.charCodeAt(0));
-    const sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:raw});
-    const r=await compApi('/push/subscribe',{subscription:sub.toJSON()});
-    if(!r.ok){toast(r.message||'Falha ao ativar');return}
-    c.push=true;persist();compSettingsSheet();compApi('/push/test',{});toast('Notificações ativadas');
-  }catch(e){toast('Não foi possível ativar: confirme que o arquivo sw.js está publicado junto do app')}
-}
-async function compShare(w){
-  const i=compInfo(w),link=(i.best&&i.best.link)||safeUrl(w.link);
-  const txt=`${w.name}${i.val?` — ${brl(i.val)}${i.best&&i.best.store?' na '+i.best.store:''}`:''}`;
-  try{if(navigator.share){await navigator.share({title:w.name,text:txt,url:link||undefined});return}}catch(e){if(e&&e.name==='AbortError')return}
-  copyText(txt+(link?'\n'+link:''));toast('Copiado para compartilhar');
-}
 
 /* ---------- Ações ---------- */
 function compHandle(a,el,id,k){
@@ -3610,22 +2869,14 @@ function compHandle(a,el,id,k){
     case 'wedit':case 'copen':{
       const w=W();if(!w)return true;closeS();
       if(compView&&compView.id===id)return true;
-      screenSwap(()=>{compView={id};compRemote.lastErr=null;renderApp();window.scrollTo(0,0)},'push');
-      if(w.bought||w.archived)return true;
-      const r=compR(w);if(compOn()&&(!r||!r.lastCheck))setTimeout(()=>compCompare(w),500);
+      screenSwap(()=>{compView={id};renderApp();window.scrollTo(0,0)},'push');
       return true;}
     case 'cback':screenSwap(()=>{compView=null;renderApp();window.scrollTo(0,0)},'pop');return true;
     case 'clist':screenSwap(()=>{compView={list:k};renderApp();window.scrollTo(0,0)},'push');return true;
     case 'cedit':compForm(id);return true;
-    case 'cfcat':compDraft=compReadForm();compDraft.ccat=k;compDraft._catTouched=true;document.querySelectorAll('#cf_cat button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));if(!safeImg(compDraft.img)&&wf===undefined){const pv=document.getElementById('cf_pv');if(pv)pv.innerHTML=`<span class="cp-ph">${icon(compCatOf(k).ic,26)}</span>`}return true;
-    case 'cfprio':compDraft=compReadForm();compDraft.prio=k;document.querySelectorAll('#cf_prio button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));return true;
-    case 'cfrmimg':wf=null;compDraft=compReadForm();compDraft.img=null;const pv=document.getElementById('cf_pv');if(pv)pv.innerHTML=`<span class="cp-ph">${icon(compCatOf(compDraft.ccat).ic,26)}</span>`;el.remove();return true;
-    case 'cextract':compExtract();return true;
+    case 'cfcat':compDraft=compReadForm();compDraft.ccat=k;document.querySelectorAll('#cf_cat button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));return true;
+    case 'cfrmimg':{compDraft=compReadForm();compDraft._noImg=true;const p=el.closest('p');if(p)p.textContent='A foto será removida ao salvar.';return true}
     case 'csave':compSave(id);return true;
-    case 'cfav':{const w=W();if(w){w.fav=!w.fav;persist();keepScroll(renderApp)}return true}
-    case 'ccompare':{const w=W();if(w)compCompare(w);return true}
-    case 'cexcl':{const w=W();if(!w)return true;w.excludes=[...new Set([...(w.excludes||[]),k])];const r=compR(w);if(r){r.offers=(r.offers||[]).filter(o=>(o.key||o.link)!==k);r.offers.forEach((o,ix)=>o.lowest=ix===0);if(r.offers[0])r.best={...r.best,value:r.offers[0].total!=null?r.offers[0].total:r.offers[0].price,price:r.offers[0].price,store:r.offers[0].store,link:r.offers[0].link};compSaveCache()}persist();compTrack([w]);keepScroll(renderApp);toast('Oferta removida da comparação');return true}
-    case 'cper':compPeriod=k;keepScroll(renderApp);return true;
     case 'cmove':compMoveSheet(id,k);return true;
     case 'cmoves':compMovesSheet(id);return true;
     case 'cmoveok':{
@@ -3639,23 +2890,16 @@ function compHandle(a,el,id,k){
     case 'cbuyok':{
       const w=W(),paid=round2(parseV(val('cb_paid')));if(!w)return true;
       if(!isFinite(paid)||paid<=0){toast('Informe o preço pago');return true}
-      const i=compInfo(w),h=compHistory(w);
-      let ref=null,refKind='';
-      if(i.cls.avg){ref=i.cls.avg;refKind='avg'}else if(h.length){const prev=[...h].reverse().find(p=>p.p!==paid);ref=prev?prev.p:h[h.length-1].p;refKind='prev'}
       const d=val('cb_date')||todayISO();
-      w.bought={t:new Date(d+'T12:00:00').getTime(),paid,store:val('cb_store').trim(),ref,refKind,saving:ref?Math.max(0,round2(ref-paid)):0};
-      closeS();persist();compApi('/untrack',{pid:w.id});
+      w.bought={t:new Date(d+'T12:00:00').getTime(),paid,store:'',saving:0};
+      closeS();persist();
       screenSwap(()=>{compView={list:'bought'};renderApp();window.scrollTo(0,0)},'push');
-      toast(w.bought.saving>0?`Compra registrada · economia de ${brl(w.bought.saving)}`:'Compra registrada');return true}
-    case 'cunbuy':{const w=W();if(w){delete w.bought;persist();compTrack([w]);keepScroll(renderApp);toast('Produto voltou para a lista')}return true}
+      toast('Compra registrada');return true}
+    case 'cunbuy':{const w=W();if(w){delete w.bought;persist();keepScroll(renderApp);toast('Produto voltou para a lista')}return true}
     case 'carch':{const w=W();if(!w)return true;w.archived=!w.archived;persist();
-      if(w.archived){compApi('/untrack',{pid:w.id});screenSwap(()=>{compView=null;renderApp();window.scrollTo(0,0)},'pop');toast('Produto arquivado','Desfazer',()=>{w.archived=false;persist();compTrack([w]);renderApp()})}
-      else{compTrack([w]);keepScroll(renderApp);toast('Produto restaurado')}
+      if(w.archived){screenSwap(()=>{compView=null;renderApp();window.scrollTo(0,0)},'pop');toast('Produto arquivado','Desfazer',()=>{w.archived=false;persist();renderApp()})}
+      else{keepScroll(renderApp);toast('Produto restaurado')}
       return true}
-    case 'cdup':{const w=W();if(!w)return true;
-      const c=JSON.parse(JSON.stringify(w));Object.assign(c,{id:uid(),name:w.name+' (cópia)',created:Date.now(),saved:0,moves:[],bought:undefined,archived:false,fav:false,hist:w.price?[{t:Date.now(),p:w.price,src:'manual'}]:[]});delete c.bought;
-      S.wishes.push(c);persist();compTrack([c]);toast('Cadastro duplicado');screenSwap(()=>{compView={id:c.id};renderApp();window.scrollTo(0,0)},'push');return true}
-    case 'cshare':{const w=W();if(w)compShare(w);return true}
     case 'ccat':screenSwap(()=>{compCat=k;keepScroll(renderApp)},'soft');return true;
     case 'ccats':compCatsSheet();return true;
     case 'ccatedit':compCatsSheet(id);return true;
@@ -3672,31 +2916,6 @@ function compHandle(a,el,id,k){
       if(!el.dataset.ok){confirmSheet('Excluir categoria?',`<b>${esc(x.name)}</b>${n?`<br>${n} ${n===1?'produto vai':'produtos vão'} para "Outros".`:''}`,'Sim, excluir',`data-a="ccatdel" data-id="${id}"`,'data-a="ccats"');return true}
       (S.wishes||[]).forEach(w=>{if(w.ccat===id)w.ccat='outros'});c.cats=c.cats.filter(y=>y.id!==id);if(compCat===id)compCat='all';
       persist();compCatsSheet();toast('Categoria excluída');return true}
-    case 'cfilter':compFilterSheet();return true;
-    case 'cfset':{if(el.dataset.f==='sort')compSort=k;else compF[el.dataset.f]=k;const box=el.parentNode;box.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===el));return true}
-    case 'cfreset':compSort='prio';compF={prio:'',show:'',min:null,max:null};compFilterSheet();return true;
-    case 'cfapply':{const mn=parseV(val('cfp_min')),mx=parseV(val('cfp_max'));compF.min=isFinite(mn)&&mn>0?mn:null;compF.max=isFinite(mx)&&mx>0?mx:null;closeS();screenSwap(()=>keepScroll(renderApp),'soft');return true}
-    case 'cfclear':{if(k==='sort')compSort='prio';else if(k==='price'){compF.min=null;compF.max=null}else compF[k]='';screenSwap(()=>keepScroll(renderApp),'soft');return true}
-    case 'cfopp':compF.show='opp';compCat='all';screenSwap(()=>{renderApp();const l=document.getElementById('compList');if(l)window.scrollTo(0,Math.max(0,l.getBoundingClientRect().top+window.scrollY-170))},'soft');return true;
-    case 'calerts':compAlertsSheet();return true;
-    case 'creadall':{const c=compCfg();compAlerts().forEach(a=>c.read[a.id]=1);persist();compAlertsSheet();keepScroll(renderApp);return true}
-    case 'calert':{const c=compCfg();c.alerts[k]=!c.alerts[k];el.classList.toggle('on',c.alerts[k]);el.setAttribute('aria-checked',c.alerts[k]);persist();compTrack(compActive());return true}
-    case 'csettings':compSettingsSheet();if(compApiBase()&&!compHealth)compTestApi();return true;
-    case 'ckeyeye':{const i=document.getElementById('cs_key');if(i){const sh=i.type==='password';i.type=sh?'text':'password';el.innerHTML=icon(sh?'eyeoff':'eye',18)}return true}
-    case 'ckeyrm':try{localStorage.removeItem(COMP_KEY_LS)}catch(e){}compSettingsSheet();keepScroll(renderApp);toast('Chave removida deste aparelho');return true;
-    case 'ckeysave':{
-      const v=val('cs_key').trim();
-      if(!/^[A-Za-z0-9_-]{20,80}$/.test(v)){compSettingsSheet('keyerr:Cole a API key da Serper (letras e números, sem espaços).');return true}
-      const old=compKey();try{localStorage.setItem(COMP_KEY_LS,v)}catch(e){toast('Não foi possível salvar neste navegador');return true}
-      compSettingsSheet('keyloading');
-      cpxSearch('teste').then(r=>{
-        if(!r.ok&&/recusada/.test(r.msg)){try{old?localStorage.setItem(COMP_KEY_LS,old):localStorage.removeItem(COMP_KEY_LS)}catch(e){}compSettingsSheet('keyerr:'+r.msg);return}
-        compSettingsSheet(r.ok?'keyok':'keyerr:'+r.msg);if(r.ok){compAuto.lastRun=0;keepScroll(renderApp)}
-      });
-      return true}
-    case 'capisave':{const u=val('cs_api').trim().replace(/\/+$/,'');if(u&&!/^https:\/\//i.test(u)){toast('Use um endereço que comece com https://');return true}compCfg().api=u;compHealth=null;persist();if(u)compTestApi();else{compRemote={items:{},at:0,loading:false,err:null};compSettingsSheet();toast('Servidor desconectado')}return true}
-    case 'ctrackall':compTrack(compActive());toast('Produtos enviados para monitoramento');setTimeout(()=>compRefreshRemote(true),1500);return true;
-    case 'cpush':compTogglePush();return true;
   }
   return false;
 }
@@ -5800,13 +5019,13 @@ document.addEventListener('click',e=>{
   if(a==='wdel'){
     if(!el.dataset.ok){
       const w=(S.wishes||[]).find(x=>x.id===id);
-      confirmSheet('Excluir produto?',(w?`<b>${esc(w.name)}</b>.<br>`:'')+'O histórico de preço e o valor guardado registrados neste produto serão apagados.','Sim, excluir',`data-a="wdel" data-id="${id}"`);
+      confirmSheet('Excluir produto?',(w?`<b>${esc(w.name)}</b>.<br>`:'')+'O valor guardado registrado neste produto será apagado.','Sim, excluir',`data-a="wdel" data-id="${id}"`);
       return;
     }
     const snapWishes=JSON.parse(JSON.stringify(S.wishes||[]));
-    S.wishes=(S.wishes||[]).filter(x=>x.id!==id);closeS();compApi('/untrack',{pid:id});
+    S.wishes=(S.wishes||[]).filter(x=>x.id!==id);closeS();
     const wasOpen=compView&&compView.id===id;if(wasOpen)compView=null;persist();if(wasOpen)screenSwap(()=>{renderApp();window.scrollTo(0,0)},'pop');
-    toast('Produto excluído','Desfazer',()=>{S.wishes=snapWishes;persist();const w=snapWishes.find(x=>x.id===id);if(w)compTrack([w]);toast('Produto restaurado')});
+    toast('Produto excluído','Desfazer',()=>{S.wishes=snapWishes;persist();renderApp();toast('Produto restaurado')});
     return;
   }
 
@@ -6155,14 +5374,12 @@ document.addEventListener('change',async e=>{
   if(e.target.id==='rec_ph'&&e.target.files[0]){recSyncDraft();rec.img=await readPhoto(e.target.files[0],480);recFormScr();return}
   if(e.target.id==='jr_folder'&&e.target.value==='__new'){recSyncDraft();rec._afterFolder='form';jRecFolderFormSheet();return}
   if(e.target.id==='jc_ph'&&e.target.files[0]){jCompImg=await readPhoto(e.target.files[0]);const pv=document.getElementById('jcpv');if(pv)pv.innerHTML=`<img src="${jCompImg}" alt="">`;return}
-  if(e.target.id==='cf_ph'&&e.target.files[0]){wf=await readPhoto(e.target.files[0],520);compDraft=compReadForm();const pv=document.getElementById('cf_pv');if(pv)pv.innerHTML=`<img src="${wf}" alt="">`;return}
   if(e.target.id==='nc_ph'&&e.target.files[0]){newCardImg=await readPhoto(e.target.files[0]);const pv=document.getElementById('nc_pv');if(pv){pv.innerHTML=`<img src="${newCardImg}" alt="">`;pv.style.background='#fff'}return}
 });
 
 document.addEventListener('focusin',e=>{if(e.target&&e.target.id==='est')renderEstDropdown();if(e.target&&e.target.id==='sp_new')renderSplitDropdown()});
 document.addEventListener('focusout',e=>{if(e.target&&e.target.id==='est')setTimeout(()=>{const dd=document.getElementById('est_dd');if(dd)dd.hidden=true},180);if(e.target&&e.target.id==='sp_new')setTimeout(()=>{const dd=document.getElementById('sp_dd');if(dd)dd.hidden=true},180)});
 document.addEventListener('input',e=>{
-  if(e.target.id==='cf_link'){clearTimeout(cxAutoT);const v=e.target.value.trim();if(/^https?:\/\/\S+\.\S+/i.test(v)&&v!==cxLast)cxAutoT=setTimeout(()=>{const el=document.getElementById('cf_link');if(el&&el.value.trim()===v&&!(compDraft&&compDraft._busy))compExtract()},800);return}
   if(e.target.id==='recq'){rec.q=e.target.value;const g=document.getElementById('recGrid');if(g)g.innerHTML=recGridHtml();const c=document.getElementById('recCount');if(c){const n=recFiltered().length;c.textContent=n+(n===1?' receita':' receitas')+(rec.cat==='all'?'':' em '+recCatName(rec.cat))}return}
   if(e.target.id==='nutq'){rec.nutQ=e.target.value;const box=document.getElementById('nutRes');if(box)box.innerHTML=recNutResHtml(tacoSearch(rec.nutQ),rec._pick);return}
   if(e.target.dataset&&e.target.dataset.jing){
