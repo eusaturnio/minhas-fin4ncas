@@ -1230,6 +1230,16 @@ html[data-vt=soft]::view-transition-new(root){animation-name:fade}
 
 @media (max-width:360px){.nav-title{font-size:26px}.hero-amt{font-size:32px}.ch-amt{font-size:28px}.wrap{padding-left:12px;padding-right:12px}.nav{margin:0 -12px;padding-left:12px;padding-right:12px}}
 @media (min-width:700px){body{background:var(--bg2)}.wrap{background:var(--bg);min-height:100vh;box-shadow:0 0 0 .5px rgba(0,0,0,.05),0 20px 60px rgba(0,0,0,.08)}.nav{background:var(--glass)}}
+/* Puxar e segurar para atualizar */
+html,body{overscroll-behavior-y:contain}
+.ptr{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 6px);z-index:60;display:flex;align-items:center;gap:8px;padding:6px 14px 6px 6px;border-radius:99px;background:var(--card);color:var(--ink);box-shadow:var(--shadow);font-size:13px;font-weight:600;pointer-events:none;opacity:0;transform:translate(-50%,-70px);transition:opacity .2s,transform .25s var(--ios)}
+.ptr.on{opacity:1}
+.ptr.back{transition:opacity .2s,transform .3s var(--ios)}
+.ptr svg{width:30px;height:30px;flex:none;transform:rotate(-90deg)}
+.ptr circle{fill:none;stroke-width:3}
+.ptr .ptr-bg{stroke:var(--fill)}
+.ptr .ptr-fg{stroke:var(--acc);stroke-linecap:round}
+.ptr.done .ptr-fg{stroke:var(--pos)}
 </style>
 </head>
 <body>
@@ -1976,6 +1986,71 @@ function getSharedGroup(x){
 
 const savePayload=()=>({months:S.months,fotos:S.fotos||{},limites:S.limites||{},cards:S.cards||null,profile:S.profile||{},prefs:S.prefs||{},widgets:getWidgets(),wishes:S.wishes||[],comprasCfg:S.comprasCfg||{},establishments:S.establishments||[],splitPeople:S.splitPeople||[],customCats:S.customCats||[],updatedAt:Date.now()});
 /* Envia na hora o que ainda estava aguardando para ir à nuvem (antes, trocar de perfil descartava a última alteração) */
+/* Puxar e segurar para atualizar: no topo da página, puxe a tela para baixo e segure por 3 segundos. */
+(function(){
+  const HOLD=3000,ARM=70,MAXPULL=110,C=2*Math.PI*12;
+  let el=null,y0=0,x0=0,pull=0,active=false,armedAt=0,raf=0,busy=false;
+  function ui(){
+    if(el)return el;
+    el=document.createElement('div');el.className='ptr';el.setAttribute('aria-hidden','true');
+    el.innerHTML=`<svg viewBox="0 0 30 30"><circle class="ptr-bg" cx="15" cy="15" r="12"/><circle class="ptr-fg" cx="15" cy="15" r="12" stroke-dasharray="${C}" stroke-dashoffset="${C}"/></svg><span>Puxe para atualizar</span>`;
+    document.body.appendChild(el);return el;
+  }
+  const overlayOpen=()=>{const o=document.getElementById('ov');return !!(o&&o.children.length)};
+  function inScroller(t){
+    for(let n=t;n&&n!==document.body&&n.nodeType===1;n=n.parentElement){
+      const st=getComputedStyle(n).overflowY;
+      if((st==='auto'||st==='scroll')&&n.scrollHeight>n.clientHeight&&n.scrollTop>0)return true;
+    }
+    return false;
+  }
+  function setProg(p){const f=ui().querySelector('.ptr-fg');f.setAttribute('stroke-dashoffset',String(C*(1-p)))}
+  function label(t){ui().querySelector('span').textContent=t}
+  function show(){
+    const u=ui();u.classList.remove('back');u.classList.add('on');
+    u.style.transform=`translate(-50%,${Math.min(pull,MAXPULL)*0.6-20}px)`;
+  }
+  function hide(){
+    cancelAnimationFrame(raf);raf=0;armedAt=0;
+    if(!el||busy)return;
+    el.classList.add('back');el.classList.remove('on','done');el.style.transform='';setProg(0);
+  }
+  function tick(){
+    if(!armedAt)return;
+    const p=Math.min(1,(performance.now()-armedAt)/HOLD);
+    setProg(p);label(p<1?'Segure para atualizar…':'Atualizando…');
+    if(p>=1){refresh();return}
+    raf=requestAnimationFrame(tick);
+  }
+  async function refresh(){
+    if(busy)return;busy=true;active=false;
+    ui().classList.add('done');label('Atualizando…');
+    try{if(navigator.vibrate)navigator.vibrate(15)}catch(e){}
+    try{
+      clearTimeout(saveT);
+      if(currentUser&&currentUser!=='juntos'){try{localStorage.setItem(storageKeyFor(currentUser),JSON.stringify(S))}catch(e){}}
+      if(dirty&&ref){await Promise.race([ref.set(savePayload()),new Promise(r=>setTimeout(r,2500))]).catch(()=>{})}
+    }catch(e){}
+    location.reload();
+  }
+  document.addEventListener('touchstart',e=>{
+    active=false;pull=0;
+    if(busy||e.touches.length!==1||window.scrollY>0||overlayOpen()||inScroller(e.target))return;
+    active=true;y0=e.touches[0].clientY;x0=e.touches[0].clientX;
+  },{passive:true});
+  document.addEventListener('touchmove',e=>{
+    if(!active)return;
+    const t=e.touches[0],dy=t.clientY-y0,dx=Math.abs(t.clientX-x0);
+    if(window.scrollY>0||(!armedAt&&dx>Math.max(dy,10))){active=false;pull=0;hide();return}
+    if(dy<=0){pull=0;hide();return}
+    pull=dy;show();
+    if(dy>=ARM){if(!armedAt){armedAt=performance.now();raf=requestAnimationFrame(tick)}}
+    else{if(armedAt){cancelAnimationFrame(raf);raf=0;armedAt=0;setProg(0)}label('Puxe para atualizar')}
+  },{passive:true});
+  const end=()=>{active=false;pull=0;hide()};
+  document.addEventListener('touchend',end,{passive:true});
+  document.addEventListener('touchcancel',end,{passive:true});
+})();
 function flushSave(){
   clearTimeout(saveT);
   if(currentUser&&currentUser!=='juntos'){try{localStorage.setItem(storageKeyFor(currentUser),JSON.stringify(S))}catch(e){}}
