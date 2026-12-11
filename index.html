@@ -3152,7 +3152,7 @@ function compListPage(kind){
 /* ---------- Formulário (cadastro inteligente) ---------- */
 function compSlugName(u){
   try{const p=new URL(u).pathname.split('/').filter(Boolean);const c=p.filter(s=>/[a-z]/i.test(s)&&s.includes('-')&&s.length>8).sort((a,b)=>b.length-a.length)[0]||'';
-    return decodeURIComponent(c).replace(/\.(html?|aspx)$/i,'').replace(/-p-\d+(-cat-\d+)?$/i,'').replace(/-?_JM$/i,'').replace(/^(MLB|MLA)-?\d+-?/i,'').replace(/[-_]+/g,' ').replace(/\s+/g,' ').trim().replace(/\b\w/g,x=>x.toUpperCase()).slice(0,160)}catch(e){return''}
+    return decodeURIComponent(c).replace(/\.(html?|aspx)$/i,'').replace(/-p-\d+(-cat-\d+)?$/i,'').replace(/-?_JM$/i,'').replace(/-s-/gi,"'s-").replace(/^(MLB|MLA)-?\d+-?/i,'').replace(/[-_]+/g,' ').replace(/\s+/g,' ').trim().replace(/\b\w/g,x=>x.toUpperCase()).replace(/'S\b/g,"'s").slice(0,160)}catch(e){return''}
 }
 function compStoreName(u){
   const M=[[/amazon\./,'Amazon'],[/mercadoli[vb]re|meli\./,'Mercado Livre'],[/magazineluiza|magalu/,'Magazine Luiza'],[/shopee/,'Shopee'],[/kabum/,'KaBuM!'],[/casasbahia/,'Casas Bahia'],[/americanas/,'Americanas'],[/aliexpress/,'AliExpress'],[/shein/,'Shein'],[/carrefour/,'Carrefour'],[/fastshop/,'Fast Shop'],[/pontofrio|ponto\.com/,'Ponto'],[/netshoes/,'Netshoes'],[/centauro/,'Centauro'],[/apple\.com/,'Apple'],[/samsung\.com/,'Samsung']];
@@ -3290,7 +3290,7 @@ function cxParseHtml(html,pageUrl){
   return r;
 }
 /* Páginas de bloqueio, login ou verificação não servem */
-const cxBlocked=(html,r)=>/captcha|access denied|are you a robot|verify you are human|unusual traffic|challenge-platform|robot check|acesso negado/i.test(String(html).slice(0,20000))&&!(r&&r.image&&r.price);
+const cxBlocked=(html,r)=>/captcha|access denied|are you a robot|verify you are human|unusual traffic|challenge-platform|risk\/challenge|robot check|acesso negado/i.test(String(html).slice(0,20000))&&!(r&&r.image&&r.price);
 async function cxFetch(reader,u,ms){
   const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),ms||18000);
   try{
@@ -3346,13 +3346,47 @@ function cxCleanName(raw,store){
   if(name.length>60||words.length>9){
     const cut=name.split(/\s*(?:,|\s[-–—|]\s|\s\/\s|\(|;)\s*/)[0].trim();
     if(cut.split(' ').length>=3&&cut.length>=12)name=cut;
-    if(name.length>60){const ws=name.split(' ');let s='';for(const w of ws){if((s+' '+w).trim().length>60)break;s=(s+' '+w).trim()}name=s||name.slice(0,60)}
+    else{
+      const nouns=Object.values(CX_CATS).flat().filter(w=>!w.includes(' ')),ws=name.split(' ');
+      for(let i=2;i<ws.length;i++){if(nouns.includes(cxNorm(ws[i]).replace(/[^a-z-]/g,''))){const c2=ws.slice(0,i+1).join(' ');if(c2.length<=80)name=c2;break}}
+    }
+    if(name.length>80){const ws=name.split(' ');let s='';for(const w of ws){if((s+' '+w).trim().length>80)break;s=(s+' '+w).trim()}name=s||name.slice(0,80)}
   }
   return{name,full};
 }
+/* Links da Shein vêm com o título em inglês: monta um nome curto em português (ex.: "Calça social masculina marrom") */
+const CX_SHEIN_BRANDS=['SHEIN','MOD','Manfinity','Romwe','Emery Rose','Dazy','Cuccoo','MOTF','Glowmode','Luvlette','Frenchy','EZwear','Belle','Coolane','Unity','Aloruh','Clasi','Privé','Prive','Mulvari','Essnce','Slayr','Qutie','Pinkfire','Nueve','Tween','Kids','DAZY','LUNE','BIZwear','Leisure','Teen','Basics','Petite','Curve','Plus','Hypemode','Homme','Mode','LEGND','Sport','Swim','Maternity','Teen'];
+const CX_EN_NOUN=[
+  ['suit pants','Calça social','f'],['dress pants','Calça social','f'],['cargo pants','Calça cargo','f'],['wide leg pants','Calça pantalona','f'],['flare pants','Calça flare','f'],['flared pants','Calça flare','f'],
+  ['jogger','Calça jogger','f'],['sweatpants','Calça de moletom','f'],['jeans','Calça jeans','f'],['pants','Calça','f'],['trousers','Calça','f'],['leggings','Legging','f'],
+  ['t-shirt','Camiseta','f'],['tee','Camiseta','f'],['polo shirt','Camisa polo','f'],['shirt','Camisa','f'],['blouse','Blusa','f'],['tank top','Regata','f'],['crop top','Cropped','m'],['top','Top','m'],
+  ['hoodie','Moletom','m'],['sweatshirt','Moletom','m'],['sweater','Suéter','m'],['cardigan','Cardigã','m'],['jacket','Jaqueta','f'],['coat','Casaco','m'],['blazer','Blazer','m'],['vest','Colete','m'],
+  ['jumpsuit','Macacão','m'],['romper','Macaquinho','m'],['dress','Vestido','m'],['skirt','Saia','f'],['shorts','Shorts','m'],['bikini','Biquíni','m'],['swimsuit','Maiô','m'],['pajama','Pijama','m'],['bra','Sutiã','m'],['socks','Meias','f'],
+  ['sneakers','Tênis','m'],['shoes','Sapato','m'],['sandals','Sandália','f'],['boots','Bota','f'],['slippers','Chinelo','m'],['loafers','Mocassim','m'],
+  ['backpack','Mochila','f'],['handbag','Bolsa','f'],['bag','Bolsa','f'],['wallet','Carteira','f'],['necklace','Colar','m'],['earrings','Brincos','m'],['bracelet','Pulseira','f'],['watch','Relógio','m'],
+  ['sunglasses','Óculos de sol','m'],['hat','Chapéu','m'],['cap','Boné','m'],['belt','Cinto','m'],['scarf','Cachecol','m'],['set','Conjunto','m']
+];
+const CX_EN_COLOR=[['navy blue','azul-marinho'],['navy','azul-marinho'],['black','pret*'],['white','branc*'],['brown','marrom'],['blue','azul'],['red','vermelh*'],['green','verde'],['grey','cinza'],['gray','cinza'],['pink','rosa'],['beige','bege'],['khaki','cáqui'],['yellow','amarel*'],['purple','rox*'],['orange','laranja'],['burgundy','vinho'],['coffee','café'],['apricot','damasco'],['camel','caramelo'],['silver','prata'],['gold','dourad*']];
+function cxPtName(full,force){
+  const t=' '+cxNorm(full).replace(/[^a-z0-9'\s-]/g,' ').replace(/\s+/g,' ')+' ';
+  const en=(t.match(/ (with|and|for|men'?s?|women'?s?|casual|solid|color|design|print|fashion|style|plus|size) /g)||[]).length;
+  if(en<2&&!force)return'';
+  let best=null;CX_EN_NOUN.forEach(n=>{const i=t.indexOf(' '+n[0]+' ');if(i>=0&&(!best||i<best.i||(i===best.i&&n[0].length>best.n[0].length)))best={i,n}});
+  if(!best)return'';
+  const [,pt,g]=best.n,plural=/s$/.test(pt)&&!/(Tênis|Óculos|Shorts)$/.test(pt);
+  const adj=s=>s.endsWith('*')?s.slice(0,-1)+(g==='f'?'a':'o')+(plural?'s':''):s;
+  const out=[pt];
+  if(/ (men'?s?|male|homme|masculin\w*) /.test(t)&&!/ women/.test(t))out.push(adj('masculin*'));
+  else if(/ (women'?s?|female|ladies|girls?) /.test(t))out.push(adj('feminin*'));
+  const c=CX_EN_COLOR.find(([e])=>t.includes(' '+e+' '));if(c)out.push(adj(c[1]));
+  return out.join(' ');
+}
 function cxGuessBrand(name,store){
   const n=' '+cxNorm(name)+' ';
-  if(/shein/i.test(store||'')){const m=String(name).match(/^(SHEIN(?:\s+[A-Z][A-Za-z0-9&]+)?)\b/);if(m)return m[1]}
+  if(/shein/i.test(store||'')){
+    const ws=String(name).trim().split(/\s+/),low=CX_SHEIN_BRANDS.map(cxNorm);
+    if(ws.length&&low.includes(cxNorm(ws[0]))){let k=1;while(k<3&&ws[k]&&low.includes(cxNorm(ws[k]))&&!/^(men|women|kids)$/i.test(ws[k]))k++;return ws.slice(0,k).join(' ')}
+  }
   const b=CX_BRANDS.find(x=>n.includes(' '+cxNorm(x)+' '));
   return b||'';
 }
@@ -3397,7 +3431,8 @@ async function compExtract(){
     if(c==null||c===''||d._auto[k]===c){d[k]=v;d._auto[k]=v;if(label)filled.push(label);return true}return false};
   const src=x||{};
   const nm=cxCleanName(src.name||slug,store);
-  set('name',nm.name,'nome');
+  const ptn=/shein/i.test(store)?cxPtName(nm.full,!src.name):'';
+  set('name',ptn||nm.name,'nome');
   const brand=(cxText(src.brand||'').slice(0,40))||cxGuessBrand(nm.full,store);
   set('brand',brand,'marca');
   let model=cxText(src.model||'').slice(0,40);if(model&&cxNorm(model)===cxNorm(brand))model='';
