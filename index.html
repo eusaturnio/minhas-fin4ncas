@@ -1301,30 +1301,13 @@ html,body{overscroll-behavior-y:contain}
 .cp-have .btn-row{gap:8px;margin-top:10px}
 .cp-have .btn{min-height:38px;padding:7px 10px;font-size:14px}
 .cp-have .cp-movlink{font-size:12.5px;margin-top:8px}
-.cp-chartcard{padding:12px 12px 10px}
-.cp-chartcard h3{font-size:15px;margin-bottom:6px}
-.cp-legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:11.5px;color:var(--mut);margin:0 2px 4px}
-.cp-legend span{display:inline-flex;align-items:center;gap:5px}
-.cp-legend i{display:inline-block;width:14px;height:3px;border-radius:2px}
-.cp-legend i.v{background:var(--mut)}.cp-legend i.t{background:var(--acc)}
-.cp-chart-wrap{overflow-x:auto;margin:0 -4px;scrollbar-width:none}
-.cp-chart-wrap::-webkit-scrollbar{display:none}
-.cp-lchart{display:block}
-.cp-lchart .gl{stroke:var(--line);stroke-width:1}
-.cp-lchart .lv{fill:none;stroke:var(--mut);stroke-width:1.8;stroke-dasharray:4 3;stroke-linejoin:round}
-.cp-lchart .lt{fill:none;stroke:var(--acc);stroke-width:2.6;stroke-linejoin:round;stroke-linecap:round}
-.cp-lchart .dv{fill:var(--card);stroke:var(--mut);stroke-width:1.6}
-.cp-lchart .dt{fill:var(--acc);stroke:var(--card);stroke-width:1.5}
-.cp-lchart text{font-size:9.5px;fill:var(--mut);font-family:var(--font-num)}
-.cp-lchart text.vl{fill:var(--ink);font-weight:600}
-.cp-lchart text.tl{fill:var(--acc-ink);font-weight:600}
-.cp-lchart text.nm{fill:var(--ink);font-family:var(--font)}
-.cp-lchart text.p-alta{fill:var(--neg-ink);font-weight:600}.cp-lchart text.p-media{fill:var(--gold-ink);font-weight:600}.cp-lchart text.p-baixa{fill:var(--pos);font-weight:600}
-.cp-chartnote{font-size:11.5px;color:var(--mut);margin:6px 2px 0}
 .cp-imgrow{display:flex;align-items:center;gap:12px;margin:2px 0 12px}
 .cp-imgrow .cp-thumb{width:64px;height:64px;border-radius:14px}
 .cp-imgbtns{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
 .cp-imgbtns .btn{min-height:36px;padding:6px 14px;font-size:14px;margin:0;width:auto}
+.cp-imgbtns .cp-imgline{display:flex;flex-wrap:wrap;gap:6px}
+.cp-pastebox{margin:-4px 0 12px;padding:12px;border:1.5px dashed var(--line);border-radius:14px;font-size:13px;color:var(--mut);text-align:center;min-height:44px;outline:none;-webkit-user-select:text;user-select:text}
+.cp-pastebox:focus{border-color:var(--acc);color:var(--ink)}
 </style>
 </head>
 <body>
@@ -2800,7 +2783,6 @@ function vDesejos(c){
     </div>
     ${ready?`<div class="cp-kpis"><span>${icon('check',14)}<b>${ready}</b> ${ready===1?'produto já pode ser comprado':'produtos já podem ser comprados'}</span></div>`:''}
   </section>
-  ${compLineChart(infos)}
   <div class="sec-title"><span>Seus produtos</span></div>
   ${compCats()}
   <div class="cp-tools">
@@ -2810,37 +2792,6 @@ function vDesejos(c){
   <div class="list-card cp-more">
     <button type="button" class="item" data-a="clist" data-k="bought">${gi('check','',34)}<div class="t"><div>Comprados</div><span>${bought.length?`${bought.length} ${bought.length===1?'produto':'produtos'}`:'Histórico das suas compras'}</span></div>${CHEV_R}</button>
     <button type="button" class="item" data-a="clist" data-k="archived">${gi('archive','plain',34)}<div class="t"><div>Arquivados</div><span>${arch.length} ${arch.length===1?'produto':'produtos'}</span></div>${CHEV_R}</button>
-  </div>`;
-}
-/* Gráfico de linha: um ponto por produto, na ordem de prioridade.
-   Linha tracejada = valor do item; linha verde = quanto você tem. */
-function compLineChart(infos){
-  const l=infos.filter(x=>x.i.val>0).sort((a,b)=>(COMP_PRIO.indexOf(compPrio(a.w))-COMP_PRIO.indexOf(compPrio(b.w)))||(b.i.val-a.i.val));
-  if(!l.length)return'';
-  const n=l.length,step=64,pl=10,pr=10,top=22,bot=40,H=190;
-  const W=Math.max(320,pl+pr+n*step),fit=W<=320;
-  const max=Math.max(...l.map(x=>Math.max(x.i.val,x.i.saved)))||1;
-  const X=ix=>pl+(ix+.5)*((W-pl-pr)/n),Y=v=>top+(1-v/max)*(H-top-bot);
-  const short=v=>'R$ '+(v>=10000?(Math.round(v/100)/10).toLocaleString('pt-BR')+' mil':Math.round(v).toLocaleString('pt-BR'));
-  const cut=t=>{t=String(t||'');return t.length>9?t.slice(0,8).trim()+'…':t};
-  const path=k=>l.map((x,ix)=>`${ix?'L':'M'}${X(ix).toFixed(1)},${Y(x.i[k]).toFixed(1)}`).join('');
-  const base=H-bot;
-  const svg=`<svg class="cp-lchart" ${fit?'width="100%"':`width="${W}" height="${H}"`} viewBox="0 0 ${W} ${H}" role="img" aria-label="Valor de cada produto e quanto você tem, por prioridade">
-    <line class="gl" x1="${pl}" x2="${W-pr}" y1="${base}" y2="${base}"/>
-    ${n>1?`<path class="lv" d="${path('val')}"/><path class="lt" d="${path('saved')}"/>`:''}
-    ${l.map((x,ix)=>{const cx=X(ix).toFixed(1),yv=Y(x.i.val),yt=Y(x.i.saved),p=compPrio(x.w);
-      return`<g><title>${esc(x.w.name)} · prioridade ${p.toLowerCase()} · valor ${brl(x.i.val)} · tenho ${brl(x.i.saved)}${x.i.left>0?' · faltam '+brl(x.i.left):''}</title>
-      <circle class="dv" cx="${cx}" cy="${yv.toFixed(1)}" r="3.6"/><circle class="dt" cx="${cx}" cy="${yt.toFixed(1)}" r="4"/>
-      <text class="vl" x="${cx}" y="${(yv-8).toFixed(1)}" text-anchor="middle">${short(x.i.val)}</text>
-      ${yt-yv>16&&x.i.saved>0?`<text class="tl" x="${cx}" y="${Math.min(base-4,yt+14).toFixed(1)}" text-anchor="middle">${short(x.i.saved)}</text>`:''}
-      <text class="nm" x="${cx}" y="${base+15}" text-anchor="middle">${esc(cut(x.w.name))}</text>
-      <text class="${compPrioCls(p)}" x="${cx}" y="${base+28}" text-anchor="middle">${p}</text></g>`}).join('')}
-  </svg>`;
-  const bought=(S.wishes||[]).filter(w=>w.bought).length;
-  return`<div class="card rise cp-chartcard"><h3>Valores por prioridade <span>${n} ${n===1?'produto':'produtos'}</span></h3>
-    <div class="cp-legend"><span><i class="v"></i>Valor do item</span><span><i class="t"></i>Quanto tenho</span></div>
-    <div class="cp-chart-wrap">${svg}</div>
-    <p class="cp-chartnote">${n>5?'Arraste para o lado para ver todos. ':''}Toque em um ponto para ver os valores.${bought?` ${bought} ${bought===1?'produto já comprado':'produtos já comprados'} ficam em Comprados.`:''}</p>
   </div>`;
 }
 function compEmpty(){
@@ -2901,8 +2852,9 @@ function compForm(id,prefill){
     <div class="sheet-h"><h2>${w?'Editar produto':'Novo produto'}</h2></div>
     <div class="cp-imgrow">
       <span id="cf_pv" class="cp-thumb">${img?`<img src="${esc(img)}" alt="" referrerpolicy="no-referrer" onerror="this.parentNode.classList.add('noimg');this.remove()">`:''}<span class="cp-ph">${icon(cat.ic,24)}</span></span>
-      <div class="cp-imgbtns"><label class="btn sec">${icon('plus',16)}${img?'Trocar foto':'Adicionar foto'}<input id="cf_ph" type="file" accept="image/*" hidden></label>${img?`<button type="button" class="lnk" data-a="cfrmimg">Remover foto</button>`:''}</div>
+      <div class="cp-imgbtns"><div class="cp-imgline"><label class="btn sec">${icon('plus',16)}${img?'Trocar foto':'Adicionar foto'}<input id="cf_ph" type="file" accept="image/*" hidden></label><button type="button" class="btn sec" data-a="cfpaste">${icon('copy',16)}Colar imagem</button></div>${img?`<button type="button" class="lnk" data-a="cfrmimg">Remover foto</button>`:''}</div>
     </div>
+    <div id="cf_pastebox" class="cp-pastebox" contenteditable="true" hidden aria-label="Área para colar a imagem">Toque e segure aqui e escolha Colar</div>
     <div class="f"><label for="cf_name">Nome do produto</label><input class="inp" id="cf_name" value="${esc(d.name||'')}" placeholder="Ex.: Fone de ouvido"></div>
     <div class="two">
       <div class="f"><label for="cf_price">Valor do item (R$)</label><input class="inp" id="cf_price" inputmode="decimal" value="${v(d.price)}" placeholder="0,00"></div>
@@ -2913,6 +2865,23 @@ function compForm(id,prefill){
     <div class="f"><span class="f-lbl">Categoria</span><div class="cp-catpick" id="cf_cat">${compAllCats().map(c=>`<button type="button" class="${d.ccat===c.id?'on':''}" data-a="cfcat" data-k="${c.id}">${icon(c.ic,16)}<span>${esc(c.name)}</span></button>`).join('')}</div></div>
     <button type="button" class="btn" data-a="csave" data-id="${id||''}">${w?'Salvar alterações':'Adicionar produto'}</button>
   </div></div>`;
+}
+/* Colar foto: usa a área de transferência (no iPhone o Safari mostra o botão Colar).
+   Se o navegador não deixar, abre uma área onde dá para tocar e segurar e escolher Colar. */
+async function compUsePhoto(blob){
+  try{wf=await readPhoto(blob,520)}catch(e){toast('Não consegui usar essa imagem');return}
+  const d=compReadForm();compForm(d.id&&(S.wishes||[]).some(x=>x.id===d.id)?d.id:'',d);toast('Foto colada');
+}
+async function compPastePhoto(){
+  try{
+    if(navigator.clipboard&&navigator.clipboard.read){
+      const items=await navigator.clipboard.read();
+      for(const it of items){const t=it.types.find(x=>/^image\//.test(x));if(t){await compUsePhoto(await it.getType(t));return}}
+      toast('Não há imagem copiada. Copie uma foto e tente de novo.');return;
+    }
+  }catch(e){}
+  const box=document.getElementById('cf_pastebox');
+  if(box){box.hidden=false;box.focus();toast('Toque e segure na área tracejada e escolha Colar')}
 }
 function compReadForm(){
   const d=compDraft||{};
@@ -3003,6 +2972,7 @@ function compHandle(a,el,id,k){
     case 'cedit':compForm(id);return true;
     case 'cfcat':compDraft=compReadForm();compDraft.ccat=k;document.querySelectorAll('#cf_cat button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));return true;
     case 'cfprio':compDraft=compReadForm();compDraft.prio=k;document.querySelectorAll('#cf_prio button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));return true;
+    case 'cfpaste':compPastePhoto();return true;
     case 'cfrmimg':{wf=null;const d=compReadForm();compForm(d.id&&(S.wishes||[]).some(x=>x.id===d.id)?d.id:'',d);return true}
     case 'csave':compSave(id);return true;
     case 'cmove':compMoveSheet(id,k);return true;
@@ -5487,6 +5457,14 @@ function updateAutoCategory(){
     hint.innerHTML=`<span>Sugestão automática: <b>${esc(sug)}</b>${isNew?' (nova categoria)':''}</span>`;
   }
 }
+document.addEventListener('paste',e=>{
+  if(!document.getElementById('cf_ph'))return;
+  const cd=e.clipboardData;if(!cd)return;
+  const f=[...(cd.items||[])].find(x=>x.kind==='file'&&/^image\//.test(x.type));
+  const file=f&&f.getAsFile();
+  if(file){e.preventDefault();compUsePhoto(file);return}
+  if(e.target&&e.target.id==='cf_pastebox'){e.preventDefault();toast('Não há imagem copiada. Copie uma foto e tente de novo.')}
+});
 document.addEventListener('change',async e=>{
   if(e.target.id==='cat'){kCatManual=true;const h=document.getElementById('cat_hint');if(h)h.style.display='none';return}
   if(e.target.dataset&&e.target.dataset.jing){
@@ -5555,6 +5533,7 @@ document.addEventListener('input',e=>{
     const q=e.target.value;
     jLocTimer=setTimeout(()=>searchJLocations(q),380);
   }
+  if(e.target.id==='cf_pastebox'){const im=e.target.querySelector('img');if(im&&im.src){fetch(im.src).then(r=>r.blob()).then(b=>compUsePhoto(b)).catch(()=>toast('Não consegui usar essa imagem'))}else if(e.target.textContent.trim()&&!/Toque e segure/.test(e.target.textContent)){e.target.textContent='';toast('Isso não é uma imagem. Copie uma foto e tente de novo.')}return}
   if(e.target.id==='csearch'){compQ=e.target.value;const g=document.getElementById('compList');if(g)g.innerHTML=compListHtml()}
 });
 
