@@ -440,8 +440,8 @@ nav.tabs button.on{color:var(--acc-ink);background:var(--fill)}
 .ch-card::after{content:"";position:absolute;right:-40px;top:-60px;width:200px;height:200px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.22),transparent 70%);pointer-events:none}
 .ch-top{display:flex;align-items:center;justify-content:space-between;gap:10px;position:relative;z-index:1}
 .ch-num{font-size:13px;letter-spacing:.12em;font-weight:600;color:rgba(255,255,255,.85)}
-/* Bandeira desenhada no cartão */
-.ch-brand{position:absolute;right:18px;bottom:16px;z-index:1;display:flex;align-items:center;pointer-events:none}
+/* Bandeira desenhada no cartão: canto de baixo à esquerda (à direita fica "Ver todos os gastos") */
+.ch-brand{position:absolute;left:18px;bottom:14px;z-index:1;display:flex;align-items:center;pointer-events:none}
 .ch-brand svg{display:block;height:28px;width:auto;filter:drop-shadow(0 1px 2px rgba(0,0,0,.18))}
 .ec-brands{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .ec-brand{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:10px 6px 8px;border-radius:var(--r-sm);border:1.5px solid var(--line2);background:var(--card);color:var(--ink);font-size:12.5px;font-weight:500;min-height:70px}
@@ -450,7 +450,7 @@ nav.tabs button.on{color:var(--acc-ink);background:var(--fill)}
 .ec-brand.on{border-color:var(--acc);background:var(--acc-soft);box-shadow:var(--ring)}
 .ec-prev{position:relative;overflow:hidden;border-radius:var(--r);aspect-ratio:1.586/1;max-width:260px;margin:0 auto 14px;padding:14px;color:#fff;background:linear-gradient(140deg,var(--cc2,var(--cc)) 0%,var(--cc) 100%);box-shadow:0 10px 22px rgba(0,0,0,.16)}
 .ec-prev .ch-top{display:flex;align-items:center;justify-content:space-between}
-.ec-prev .ch-brand{right:14px;bottom:12px}
+.ec-prev .ch-brand{left:14px;bottom:12px}
 .ec-color-in{width:32px;height:32px;padding:0;border:0;border-radius:50%;overflow:hidden;background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red);cursor:pointer}
 .ec-color-in::-webkit-color-swatch-wrapper{padding:0}.ec-color-in::-webkit-color-swatch{border:0;border-radius:50%;opacity:0}
 .card-days .ec-edit{flex:none;width:36px;height:36px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:var(--fill);color:var(--ink)}
