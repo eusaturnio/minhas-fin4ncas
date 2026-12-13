@@ -288,6 +288,37 @@ nav.tabs button.on{color:var(--acc-ink);background:var(--fill)}
 .card .duo .tile b.l,.duo.light .tile b.l{color:var(--pos)}
 
 /* Resumo unificado */
+.hello{display:flex;align-items:center;gap:10px;min-width:0;text-align:left;color:var(--ink);padding:0}
+.hello-av{width:44px;height:44px;border-radius:50%;overflow:hidden;flex:none;display:inline-flex;align-items:center;justify-content:center;background:var(--acc);color:var(--on-acc);font-size:15px;font-weight:600;box-shadow:0 0 0 2px var(--card),var(--shadow)}
+.hello-av img{width:100%;height:100%;object-fit:cover;display:block}
+.hello-t{display:flex;flex-direction:column;min-width:0;line-height:1.15}
+.hello-t small{font-size:13px;color:var(--mut);font-weight:500}
+.hello-t b{font-size:20px;font-weight:700;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hero-amt-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.hero-amt-row .hero-amt{margin:6px 0 12px}
+.mpick-btn{display:inline-flex;align-items:center;gap:6px;flex:none;padding:6px 11px;border-radius:99px;font-size:13px;font-weight:600;color:var(--ink);background:var(--glass-ctl,var(--card));box-shadow:var(--shadow-sm);transition:transform .15s}
+.mpick-btn:active{transform:scale(.95)}
+.mpick-btn svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.mpick-btn.on-hero{background:rgba(255,255,255,.55);color:var(--herot);box-shadow:none}
+[data-theme=dark] .mpick-btn.on-hero{background:rgba(255,255,255,.12)}
+.mpick-btn.on-card{background:rgba(255,255,255,.2);color:#fff;box-shadow:none}
+.ch-lbl{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.kall-top{display:flex;align-items:center;gap:8px;margin:2px 0 10px}
+.kall-top .kall-search{flex:1;margin:0}
+.sheet.mpick{width:min(380px,100%);padding-top:14px}
+.mpick-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.mpick-hd b{font-size:20px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.mpick-y{width:38px;height:38px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:var(--ink);background:var(--fill)}
+.mpick-y:disabled{opacity:.3}
+.mpick-y svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.mpick-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.mpick-m{position:relative;height:48px;border-radius:14px;font-size:15px;font-weight:600;color:var(--ink);background:var(--card);box-shadow:var(--shadow-sm);transition:transform .15s,background .2s}
+.mpick-m:active{transform:scale(.94)}
+.mpick-m:disabled{opacity:.3;box-shadow:none;background:var(--fill)}
+.mpick-m.now::after{content:"";position:absolute;left:50%;bottom:6px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--acc)}
+.mpick-m.on{background:var(--acc);color:var(--on-acc)}
+.mpick-m.on.now::after{background:var(--on-acc)}
+.mpick-today{display:block;width:100%;margin-top:12px;padding:10px;border-radius:12px;font-size:14px;font-weight:600;color:var(--acc-ink);background:var(--fill)}
 .hero-hi{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:12px;margin-bottom:12px;border-bottom:1px solid var(--hero-line)}
 .hero-hi b{display:block;font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hero-hi span{font-size:13px;color:var(--hero-sub)}
@@ -1824,6 +1855,35 @@ function setTheme(t){
   try{const fr=document.getElementById('mercado-frame');if(fr&&fr.contentDocument)fr.contentDocument.documentElement.classList.toggle('dark',t==='dark')}catch(e){}
   clearTimeout(setTheme._t);setTheme._t=setTimeout(()=>h.classList.remove('theme-anim'),320);
 }
+/* Topo do "Meu mês": foto pequena + saudação curta (substitui o título e a apresentação grande do card) */
+function helloHtml(name){
+  const u=USERS.find(x=>x.id===currentUser)||USERS[0],pic=avatars[u.id],h=new Date().getHours();
+  const hi=h<5?'Boa noite':h<12?'Bom dia':h<18?'Boa tarde':'Boa noite';
+  return`<button type="button" class="hello" data-a="logout" aria-label="Trocar de perfil (${esc(u.name)})" title="Trocar de perfil">
+    <span class="hello-av">${pic?`<img src="${esc(safeImg(pic))}" alt="">`:(u.id==='juntos'?icon('heart',18):esc(u.initials))}</span>
+    <span class="hello-t"><small>${hi} 👋</small><b>${esc(name||u.defaultName)}</b></span>
+  </button>`;
+}
+/* Botão de calendário que abre o seletor de meses */
+const MN3=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+function mpickBtn(cls=''){return`<button type="button" class="mpick-btn ${cls}" data-a="mpick" aria-label="Escolher mês (${mlabel(cur)})">${icon('cal',15)}<span>${MN3[+cur.slice(5)-1]} ${cur.slice(0,4)}</span></button>`}
+let mpYear=null;
+function mpickHtml(){
+  const y=mpYear,nk=nowKey(),years=[...new Set(KEYS.map(k=>+k.slice(0,4)))];
+  const minY=Math.min(...years),maxY=Math.max(...years);
+  return`<div class="mpick-hd">
+      <button type="button" class="mpick-y" data-a="mpy" data-k="-1" aria-label="Ano anterior" ${y<=minY?'disabled':''}>${CHEV_L}</button>
+      <b>${y}</b>
+      <button type="button" class="mpick-y" data-a="mpy" data-k="1" aria-label="Próximo ano" ${y>=maxY?'disabled':''}>${CHEV_R}</button>
+    </div>
+    <div class="mpick-grid">${MN3.map((n,i)=>{const k=y+'-'+String(i+1).padStart(2,'0'),ok=KEYS.includes(k);
+      return`<button type="button" class="mpick-m ${k===cur?'on':''} ${k===nk?'now':''}" data-a="mpm" data-k="${k}" ${ok?'':'disabled'} ${k===cur?'aria-current="true"':''} aria-label="${MN[i]} de ${y}">${n}</button>`}).join('')}</div>
+    ${cur!==nk&&KEYS.includes(nk)?`<button type="button" class="mpick-today" data-a="mpm" data-k="${nk}">Ir para o mês atual</button>`:''}`;
+}
+function openMonthPicker(){
+  mpYear=+cur.slice(0,4);
+  document.getElementById('ov').innerHTML=`<div class="ov" data-a="close"><div class="sheet mpick" data-a="stop" role="dialog" aria-modal="true" aria-label="Escolher mês"><div id="mpickBody">${mpickHtml()}</div></div></div>`;
+}
 function userBadgeHtml(){
   const u=USERS.find(x=>x.id===currentUser)||USERS[0];
   const pic=avatars[u.id];
@@ -2266,7 +2326,7 @@ function renderWesLucas(){
   if(!TAB_TITLE[tab])tab='mes';
   const m=M(cur),c=calc(m,cur),i=KEYS.indexOf(cur);
   const displayName=getProfile().name;
-  const showMonth=tab==='mes'||tab==='contas'||tab==='cartao';
+  const showMonth=tab==='contas'; /* Mês e Cartões usam o ícone de calendário dentro do card */
   /* Ação principal contextual (antes: FAB de "editar widgets" na tela Mês, que cobria conteúdo) */
   const plus={mes:['data-a="addk"','Novo gasto no cartão'],cartao:['data-a="addk"','Novo gasto no cartão'],contas:['data-a="add" data-t="c"','Nova conta fixa'],desejos:['data-a="addwish"','Novo produto']}[tab];
   if(compMigrate())setTimeout(persist,0);
@@ -2277,8 +2337,8 @@ function renderWesLucas(){
     <header class="nav">
       ${tab==='contas'?`<button type="button" class="back-link" data-a="tab" data-k="mes">${CHEV_L}Meu mês</button>`:''}${tab==='cartao'&&cardAll?`<button type="button" class="back-link" data-a="cardallback">${CHEV_L}Cartões</button>`:''}${cpSub?`<button type="button" class="back-link" data-a="cback">${CHEV_L}Compras</button>`:''}
       <div class="nav-row">
-        <h1 class="nav-title">${tab==='cartao'&&cardAll?'Todos os gastos':cpSub?(compView.list==='bought'?'Comprados':compView.list==='archived'?'Arquivados':'Produto'):TAB_TITLE[tab]}</h1>
-        <div class="nav-act ${tab==='mes'?'nf-on':''}"><span id="sync" role="img"></span>${themeBtnHtml()}${tab==='mes'?nfBtns():''}${userBadgeHtml()}</div>
+        ${tab==='mes'?helloHtml(displayName):`<h1 class="nav-title">${tab==='cartao'&&cardAll?'Todos os gastos':cpSub?(compView.list==='bought'?'Comprados':compView.list==='archived'?'Arquivados':'Produto'):TAB_TITLE[tab]}</h1>`}
+        <div class="nav-act ${tab==='mes'?'nf-on':''}"><span id="sync" role="img"></span>${themeBtnHtml()}${tab==='mes'?nfBtns():userBadgeHtml()}</div>
       </div>
       ${showMonth?`<div class="mnav" id="mnav">
         <button type="button" data-a="prev" aria-label="Mês anterior" ${i<1?'disabled':''}>${CHEV_L}</button>
@@ -2355,9 +2415,8 @@ function renderWidgetCard(w,idx,total,m,c,displayName){
     const cardsNet=round2(c.sai-c.contas);
     const daily=isNow?(avail>0?`Pode gastar <b>${brl(avail/dl)}</b> por dia · ${dl} ${dl===1?'dia restante':'dias restantes'}`:'Sem saldo livre até o fim do mês'):isPast?'Mês encerrado':'Previsão com base nos lançamentos recorrentes';
     inner=`<section class="hero">
-      ${lg?`<div class="hero-hi"><div style="min-width:0"><b>${greet}, ${esc(displayName)}</b><span>${DW[now.getDay()].replace('-feira','')}, ${now.getDate()} de ${MN[now.getMonth()].toLowerCase()}</span></div><span id="wxSlot">${wxInline()}</span></div>`:''}
-      <div class="hero-top"><span>${neg?'Faltam em':'Sobra de'} ${mName}</span>${pc?deltaChip(c.sai,pc.sai,'Saídas',pk):''}</div>
-      <div class="hero-amt">${neg?'−':''}${brl(Math.abs(c.sobra))}</div>
+      <div class="hero-top"><span>${neg?'Faltam em':'Sobra de'} ${mName}</span>${mpickBtn('on-hero')}</div>
+      <div class="hero-amt-row"><div class="hero-amt">${neg?'−':''}${brl(Math.abs(c.sobra))}</div>${pc?deltaChip(c.sai,pc.sai,'Saídas',pk):''}</div>
       <div class="hero-prog"><div class="bar"><i style="width:${clamp(rate)}%"></i></div><span>${c.ent>0?(neg?'Saídas acima da renda':`<b>${rate}%</b> da renda livre`):'Sem entradas'}</span></div>
       ${lg?`<div class="hero-daily">${icon('clock',15)}<span>${daily}</span></div>`:''}
       <div class="duo">
@@ -3426,7 +3485,7 @@ function vCartao(m,c){
       <div class="v">${brl(x.v)}</div>
     </button>`};
     const nTxt=n=>n+' '+(n===1?'lançamento':'lançamentos');
-    return`<div class="search kall-search">${icon('search',17)}<input class="inp" id="kallq" type="search" placeholder="Buscar gasto, nome, descrição ou data" autocomplete="off" aria-label="Buscar nos gastos do cartão"></div>
+    return`<div class="kall-top"><div class="search kall-search">${icon('search',17)}<input class="inp" id="kallq" type="search" placeholder="Buscar gasto, nome, descrição ou data" autocomplete="off" aria-label="Buscar nos gastos do cartão"></div>${mpickBtn()}</div>
     <div class="card rise" style="margin-top:4px">
       <div class="kgrp-hd">${logo(cc,40)}<div class="kgrp-hd-info"><b>Todos os gastos</b><small id="kallInfo" data-all="${esc(nTxt(items.length)+' · mais novos primeiro')}">${nTxt(items.length)} · mais novos primeiro</small></div><div class="kgrp-tot" id="kallTot" data-all="${esc(brl(totCard))}">${brl(totCard)}</div></div>
       <div id="kallList">${items.length?items.map(allRow).join(''):'<div class="empty">Nenhum gasto neste mês</div>'}</div>
@@ -3452,7 +3511,7 @@ function vCartao(m,c){
   </div>
   <section class="ch-card rise" style="--cc:${cc1};--cc2:${cc2}" data-a="cardall" data-k="__all" role="button" tabindex="0" aria-label="Ver todos os gastos do cartão ${esc(cards[cc].n)} em ${mlabel(cur)}">
     <div class="ch-top"><span class="ch-num">•••• ${esc(cards[cc].n)}</span><span class="ch-logo">${logo(cc,18)}</span></div>
-    <div class="ch-lbl">Fatura de ${MN[+cur.slice(5)-1].toLowerCase()}</div>
+    <div class="ch-lbl"><span>Fatura de ${MN[+cur.slice(5)-1].toLowerCase()}</span>${mpickBtn('on-card')}</div>
     <div class="ch-row"><div class="ch-amt">${brl(totCard)}</div>${deltaChip(totCard,prevTot,'',pk)}</div>
     <div class="ch-stats"><div><span>Minha parte</span><b>${brl(minhaCard)}</b></div><div><span>Terceiros</span><b>${brl(outrosCard)}</b></div></div>
     <div class="ch-more">Ver todos os gastos ${CHEV_R}</div>
@@ -5248,6 +5307,9 @@ document.addEventListener('click',e=>{
   /* Navegação Wes/Lucas */
   if(a==='prev'){const i=KEYS.indexOf(cur);if(i>0)screenSwap(()=>{cur=KEYS[i-1];renderApp()},'back');return}
   if(a==='next'){const i=KEYS.indexOf(cur);if(i<KEYS.length-1)screenSwap(()=>{cur=KEYS[i+1];renderApp()},'fwd');return}
+  if(a==='mpick'){openMonthPicker();return}
+  if(a==='mpy'){mpYear+=+k;const b=document.getElementById('mpickBody');if(b)b.innerHTML=mpickHtml();return}
+  if(a==='mpm'){const v=k;closeS();if(v!==cur){const dir=KEYS.indexOf(v)>KEYS.indexOf(cur)?'fwd':'back';screenSwap(()=>{cur=v;renderApp();window.scrollTo(0,0)},dir)}return}
   if(a==='cardall'){screenSwap(()=>{cardAll=k;renderApp();window.scrollTo(0,0)},'push');return}
   if(a==='cardallback'){screenSwap(()=>{cardAll=null;renderApp();window.scrollTo(0,0)},'pop');return}
   if(a==='tab'){const same=tab===k;if(same&&k==='desejos'&&compView){screenSwap(()=>{compView=null;renderApp();window.scrollTo(0,0)},'pop');return}
