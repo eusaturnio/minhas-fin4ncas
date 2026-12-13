@@ -358,6 +358,11 @@ nav.tabs button.on{color:var(--acc-ink);background:var(--fill)}
 .ch-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px;position:relative}
 .ch-stats div{background:rgba(255,255,255,.16);border-radius:12px;padding:8px 10px}
 .ch-stats span{display:block;font-size:12px;color:rgba(255,255,255,.78)}
+.ch-card[data-a]{cursor:pointer;transition:transform .15s}
+.ch-card[data-a]:active{transform:scale(.985)}
+.ch-card[data-a]:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+.ch-more{position:relative;display:flex;align-items:center;justify-content:flex-end;gap:2px;margin-top:12px;font-size:13px;font-weight:600;color:rgba(255,255,255,.9)}
+.ch-more svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .ch-stats b{font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
 .kgrp-hd{display:flex;align-items:center;gap:10px;padding:2px 0 8px}
 .kgrp-hd-info{flex:1;min-width:0}
@@ -3297,9 +3302,9 @@ function vCartao(m,c){
   const myItems=L.filter(x=>ME(x.w)),thirdItems=L.filter(x=>!ME(x.w));
   const totCard=sum(L,x=>+x.v),minhaCard=sum(myItems,x=>+x.v),outrosCard=sum(thirdItems,x=>+x.v);
   const fmtDt=x=>x.dt?fd(x.dt):(x._mk?x._mk.slice(5)+'/'+x._mk.slice(2,4):'');
-  const row=(x,isThird)=>`<button type="button" class="krow" data-a="edit" data-t="k" data-id="${x.id}">
+  const row=(x,isThird,who)=>`<button type="button" class="krow" data-a="edit" data-t="k" data-id="${x.id}">
       ${gi(catIc(catOf(x)),'lime',36)}
-      <div class="t"><div>${esc(x.d)}</div><span>${[x.est,fmtDt(x),x.n>1?'parcela '+x.pn+'/'+x.n:'',x.isShared?'dividida':''].filter(Boolean).map(esc).join(' · ')}</span></div>
+      <div class="t"><div>${esc(x.d)}</div><span>${[who,x.est,fmtDt(x),x.n>1?'parcela '+x.pn+'/'+x.n:'',x.isShared?'dividida':''].filter(Boolean).map(esc).join(' · ')}</span></div>
       <div class="v">${brl(x.v)}${isThird?`<span class="tag ${x.r?'g':'y'}" data-a="tgr" data-id="${x.id}" role="button" aria-label="${x.r?'Marcar como não reembolsado':'Marcar como reembolsado'}">${x.r?'Pago':'Cobrar'}</span>`:''}</div>
     </button>`;
   const thirdMap=new Map();
@@ -3314,6 +3319,15 @@ function vCartao(m,c){
       ${items.length?items.slice(0,KLIMIT).map(x=>row(x,isThird)).join(''):'<div class="empty">Nenhum gasto neste cartão</div>'}
       ${items.length>KLIMIT?`<button type="button" class="add" data-a="cardall" data-k="${esc(key)}">Ver todos os ${items.length} gastos</button>`:''}
     </div>`;
+  /* Página com TODOS os gastos do cartão no mês (minhas + terceiros), em ordem de compra (aberta ao tocar no cartão) */
+  if(cardAll==='__all'){
+    const items=sortByRecent(L).reverse();
+    return`<div class="card rise" style="margin-top:4px">
+      <div class="kgrp-hd">${logo(cc,40)}<div class="kgrp-hd-info"><b>Todos os gastos</b><small>${esc(cards[cc].n)} · ${mlabel(cur)} · ${items.length} ${items.length===1?'lançamento':'lançamentos'} · em ordem de compra</small></div><div class="kgrp-tot">${brl(totCard)}</div></div>
+      ${items.length?items.map(x=>{const mine=ME(x.w);return row(x,!mine,mine?'Eu':(cleanEst(x.w)||'Outro'))}).join(''):'<div class="empty">Nenhum gasto neste mês</div>'}
+    </div>
+    <button type="button" class="btn sec" data-a="cardallback">${CHEV_L.replace('<svg','<svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4"')}Voltar para Cartões</button>`;
+  }
   /* Página com todos os gastos de uma pessoa neste cartão (aberta pelo "Ver todos") */
   if(cardAll){
     const isMe=cardAll==='__me',g=isMe?null:thirdMap.get(norm(cardAll));
@@ -3330,11 +3344,12 @@ function vCartao(m,c){
     ${Object.keys(cards).map(k=>`<button type="button" class="ctile ${cc===k?'on':''}" style="--cc:${safeColor(cards[k].c)}" data-a="cc" data-k="${k}" ${cc===k?'aria-pressed="true"':''}>${logo(k,16)}<span>${esc(cards[k].n)}</span></button>`).join('')}
     <button type="button" class="ctile add-c" data-a="addcard">${icon('plus',16)}Novo cartão</button>
   </div>
-  <section class="ch-card rise" style="--cc:${cc1};--cc2:${cc2}">
+  <section class="ch-card rise" style="--cc:${cc1};--cc2:${cc2}" data-a="cardall" data-k="__all" role="button" tabindex="0" aria-label="Ver todos os gastos do cartão ${esc(cards[cc].n)} em ${mlabel(cur)}">
     <div class="ch-top"><span class="ch-num">•••• ${esc(cards[cc].n)}</span><span class="ch-logo">${logo(cc,18)}</span></div>
     <div class="ch-lbl">Fatura de ${MN[+cur.slice(5)-1].toLowerCase()}</div>
     <div class="ch-row"><div class="ch-amt">${brl(totCard)}</div>${deltaChip(totCard,prevTot,'',pk)}</div>
     <div class="ch-stats"><div><span>Minha parte</span><b>${brl(minhaCard)}</b></div><div><span>Terceiros</span><b>${brl(outrosCard)}</b></div></div>
+    <div class="ch-more">Ver todos os gastos ${CHEV_R}</div>
   </section>
   ${parts.length?`<div class="card rise"><h3>Categorias <span>${catAll.length} ${catAll.length===1?'categoria':'categorias'}</span></h3>
     <div class="donut-box">${ringsSvg(parts,catTotal)}
@@ -5614,6 +5629,7 @@ async function doLogin(){
 
 document.addEventListener('keydown',e=>{
   if(e.key==='Enter'&&e.target.id==='loginPass'){e.preventDefault();doLogin();return}
+  if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('section[role=button][data-a]')){e.preventDefault();e.target.click();return}
   if(e.key==='Escape'){
     const estDd=document.getElementById('est_dd');
     const spDd=document.getElementById('sp_dd');
