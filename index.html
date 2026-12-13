@@ -440,6 +440,20 @@ nav.tabs button.on{color:var(--acc-ink);background:var(--fill)}
 .ch-card::after{content:"";position:absolute;right:-40px;top:-60px;width:200px;height:200px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.22),transparent 70%);pointer-events:none}
 .ch-top{display:flex;align-items:center;justify-content:space-between;gap:10px;position:relative;z-index:1}
 .ch-num{font-size:13px;letter-spacing:.12em;font-weight:600;color:rgba(255,255,255,.85)}
+/* Bandeira desenhada no cartão */
+.ch-brand{position:absolute;right:18px;bottom:16px;z-index:1;display:flex;align-items:center;pointer-events:none}
+.ch-brand svg{display:block;height:28px;width:auto;filter:drop-shadow(0 1px 2px rgba(0,0,0,.18))}
+.ec-brands{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.ec-brand{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:10px 6px 8px;border-radius:var(--r-sm);border:1.5px solid var(--line2);background:var(--card);color:var(--ink);font-size:12.5px;font-weight:500;min-height:70px}
+.ec-brand .ec-chip{display:flex;align-items:center;justify-content:center;width:64px;height:34px;border-radius:8px;background:var(--ecc,#5E8A2C)}
+.ec-brand .ec-chip svg{height:20px;width:auto}
+.ec-brand.on{border-color:var(--acc);background:var(--acc-soft);box-shadow:var(--ring)}
+.ec-prev{position:relative;overflow:hidden;border-radius:var(--r);aspect-ratio:1.586/1;max-width:260px;margin:0 auto 14px;padding:14px;color:#fff;background:linear-gradient(140deg,var(--cc2,var(--cc)) 0%,var(--cc) 100%);box-shadow:0 10px 22px rgba(0,0,0,.16)}
+.ec-prev .ch-top{display:flex;align-items:center;justify-content:space-between}
+.ec-prev .ch-brand{right:14px;bottom:12px}
+.ec-color-in{width:32px;height:32px;padding:0;border:0;border-radius:50%;overflow:hidden;background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red);cursor:pointer}
+.ec-color-in::-webkit-color-swatch-wrapper{padding:0}.ec-color-in::-webkit-color-swatch{border:0;border-radius:50%;opacity:0}
+.card-days .ec-edit{flex:none;width:36px;height:36px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:var(--fill);color:var(--ink)}
 .ch-logo{display:flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:50%;background:var(--card);overflow:hidden}
 .ch-logo .lg{box-shadow:none;background:none;padding:2px}
 .ch-lbl{margin-top:22px;font-size:13px;color:rgba(255,255,255,.75);font-weight:500;position:relative}
@@ -3618,6 +3632,7 @@ function vCartao(m,c){
     <div class="ch-lbl"><span>Fatura de ${MN[+cur.slice(5)-1].toLowerCase()}</span>${mpickBtn('on-card')}</div>
     <div class="ch-row"><div class="ch-amt">${brl(totCard)}</div>${deltaChip(totCard,prevTot,'',pk)}</div>
     <div class="ch-more">Ver todos os gastos ${CHEV_R}</div>
+    ${cards[cc].brand&&brandSvg(cards[cc].brand)?`<span class="ch-brand">${brandSvg(cards[cc].brand)}</span>`:''}
   </section>
   ${L.length?`<button type="button" class="ksum-btn rise" data-a="ksum">${icon('chart',16)}<span>Categorias e resumo</span><small>${catAll.length?esc(catAll[0][0])+' '+Math.round(catAll[0][1]/catTotal*100)+'%':''}</small>${CHEV_R}</button>`:''}
   ${groupCard('__me',me,myItems,false,`<div class="kgrp-hd">${av(me,40)}<div class="kgrp-hd-info"><b>Meus gastos</b><small>${myItems.length} ${myItems.length===1?'lançamento':'lançamentos'}</small></div><div class="kgrp-tot">${brl(minhaCard)}</div></div>`)}
@@ -3677,6 +3692,81 @@ function catBreakdownSheet(k){
 }
 
 let newCardColor='#5E8A2C',newCardImg=null;
+/* ---------- Editar cartão: nome, cor, foto e bandeira ---------- */
+const BRANDS=[
+  ['','Nenhuma'],['visa','Visa'],['master','Mastercard'],['elo','Elo'],['amex','Amex'],['hiper','Hipercard']
+];
+function brandSvg(b){
+  switch(b){
+    case 'visa':return`<svg viewBox="0 0 64 22" aria-label="Visa"><text x="32" y="18" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="21" font-weight="900" font-style="italic" fill="#fff" letter-spacing="-.5">VISA</text></svg>`;
+    case 'master':return`<svg viewBox="0 0 40 26" aria-label="Mastercard"><circle cx="14" cy="13" r="12" fill="#EB001B"/><circle cx="26" cy="13" r="12" fill="#F79E1B"/><path d="M20 3.6a12 12 0 0 1 0 18.8 12 12 0 0 1 0-18.8z" fill="#FF5F00"/></svg>`;
+    case 'elo':return`<svg viewBox="0 0 52 26" aria-label="Elo"><rect width="52" height="26" rx="13" fill="#111"/><circle cx="11" cy="8" r="3.2" fill="#FFCB05"/><circle cx="8" cy="15" r="3.2" fill="#00A4E0"/><circle cx="12.5" cy="20.5" r="3.2" fill="#EF4123"/><text x="33" y="18.5" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="15" font-weight="800" fill="#fff">elo</text></svg>`;
+    case 'amex':return`<svg viewBox="0 0 54 26" aria-label="American Express"><rect width="54" height="26" rx="5" fill="#2E77BC"/><rect x="2" y="2" width="50" height="22" rx="4" fill="none" stroke="#fff" stroke-width="1.2"/><text x="27" y="17.5" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="12" font-weight="900" fill="#fff" letter-spacing=".5">AMEX</text></svg>`;
+    case 'hiper':return`<svg viewBox="0 0 78 26" aria-label="Hipercard"><rect width="78" height="26" rx="6" fill="#B3131B"/><text x="39" y="17.5" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="12.5" font-weight="800" font-style="italic" fill="#fff">Hipercard</text></svg>`;
+    default:return'';
+  }
+}
+/* Segundo tom do degradê: a mesma cor um pouco mais clara */
+function cardTone2(hex){
+  const h=safeColor(hex).replace('#',''),f=h.length===3?h.split('').map(x=>x+x).join(''):h.slice(0,6);
+  const n=[0,2,4].map(i=>parseInt(f.slice(i,i+2),16)),m=n.map(v=>Math.round(v+(255-v)*.28));
+  return'#'+m.map(v=>v.toString(16).padStart(2,'0')).join('');
+}
+let ecKey=null,ecColor=null,ecImg=undefined,ecBrand='';
+function editCardSheet(k){
+  const cards=getCards(),cd=cards[k];if(!cd)return;
+  ecKey=k;ecColor=safeColor(cd.c);ecImg=undefined;ecBrand=cd.brand||'';
+  const cols=['#5E8A2C','#820ad1','#009ee3','#ff7675','#2e8540','#e67e22','#e84393','#181817','#1f3a93','#c0392b'];
+  document.getElementById('ov').innerHTML=`<div class="ov" data-a="close"><div class="sheet" id="ecSheet" data-a="stop" role="dialog" aria-modal="true" aria-label="Editar cartão">
+    <h2>Editar cartão</h2>
+    <div id="ec_prev">${ecPrevHtml()}</div>
+    <div class="f"><label for="ec_name">Nome do cartão</label><input class="inp" id="ec_name" value="${esc(cd.n||'')}" placeholder="Ex.: Inter, Itaú, C6…"></div>
+    <div class="f"><label>Foto / logo que aparece na tela</label>
+      <div style="display:flex;align-items:center;gap:10px">
+        <span id="ec_pv">${ecLogoHtml(36)}</span>
+        <label class="add" style="margin:0;flex:1;width:auto;text-align:center;cursor:pointer">Trocar foto<input id="ec_ph" type="file" accept="image/*" hidden></label>
+        <button type="button" class="ext" data-a="ecrmph" style="width:auto;padding:0 10px;font-size:12px;font-weight:600">Remover</button>
+      </div>
+    </div>
+    <div class="f"><label>Cor do cartão</label>
+      <div class="j-color-row" id="ec_colors">
+        ${cols.map(c=>`<button type="button" class="j-color-dot ${ecColor.toLowerCase()===c?'on':''}" data-a="eccolor" data-col="${c}" style="background:${c}" aria-label="Cor ${c}"></button>`).join('')}
+        <input type="color" class="ec-color-in" id="ec_col" value="${esc(ecColor.length===7?ecColor:'#5E8A2C')}" aria-label="Outra cor">
+      </div>
+    </div>
+    <div class="f"><label>Bandeira</label>
+      <div class="ec-brands" id="ec_brands">${BRANDS.map(([b,n])=>`<button type="button" class="ec-brand ${ecBrand===b?'on':''}" data-a="ecbrand" data-b="${b}" aria-pressed="${ecBrand===b}"><span class="ec-chip">${b?brandSvg(b):`<span style="color:#fff;font-size:12px">—</span>`}</span>${esc(n)}</button>`).join('')}</div>
+    </div>
+    <button type="button" class="btn" data-a="saveeditcard">Salvar cartão</button>
+    <button type="button" class="btn sec" style="margin-top:8px" data-a="nfcfg">Voltar</button>
+  </div></div>`;
+  ecPaint();
+}
+function ecLogoHtml(s){
+  const cd=getCards()[ecKey]||{},img=ecImg===undefined?safeImg(cd.img):(ecImg||'');
+  const w=Math.round(s*1.3+10),h=s+10;
+  if(img)return`<span class="lg" style="width:${w}px;height:${h}px"><img src="${esc(img)}" alt=""></span>`;
+  if(LOGOS[ecKey])return`<span class="lg" style="width:${w}px;height:${h}px"><img src="${LOGOS[ecKey]}" alt=""></span>`;
+  const n=(document.getElementById('ec_name')||{}).value||cd.n||'C';
+  return`<span class="lg" style="width:${w}px;height:${h}px;background:${safeColor(ecColor)};color:#fff;font-weight:800;font-size:${Math.max(11,Math.round(s*.48))}px;box-shadow:none">${esc(n.slice(0,2).toUpperCase())}</span>`;
+}
+function ecPrevHtml(){
+  const cd=getCards()[ecKey]||{},n=(document.getElementById('ec_name')||{}).value||cd.n||'Cartão';
+  return`<div class="ec-prev" style="--cc:${safeColor(ecColor)};--cc2:${cardTone2(ecColor)}"><div class="ch-top"><span class="ch-num">•••• ${esc(n)}</span><span class="ch-logo">${ecLogoHtml(18)}</span></div>${ecBrand?`<span class="ch-brand">${brandSvg(ecBrand)}</span>`:''}</div>`;
+}
+function ecPaint(){
+  const pv=document.getElementById('ec_prev');if(pv)pv.innerHTML=ecPrevHtml();
+  const lg=document.getElementById('ec_pv');if(lg)lg.innerHTML=ecLogoHtml(36);
+  document.querySelectorAll('#ec_brands .ec-chip').forEach(c=>c.style.setProperty('--ecc',safeColor(ecColor)));
+}
+function saveEditCard(){
+  const cards=getCards(),cd=cards[ecKey];if(!cd)return;
+  const name=val('ec_name').trim();if(!name){toast('Digite o nome do cartão');return}
+  const nc=JSON.parse(JSON.stringify(cards)),c=safeColor(ecColor);
+  nc[ecKey]={...cd,n:name,c,c2:c.toLowerCase()===safeColor(cd.c).toLowerCase()&&cd.c2?cd.c2:cardTone2(c),brand:ecBrand||''};
+  if(ecImg!==undefined)nc[ecKey].img=ecImg||null;
+  S.cards=nc;closeS();persist();toast('Cartão atualizado');
+}
 function addCardSheet(){
   const cols=['#5E8A2C','#820ad1','#009ee3','#ff7675','#2e8540','#e67e22','#e84393','#181817'];
   newCardColor=cols[0];
@@ -5323,8 +5413,8 @@ function settingsSheet(){
     <h3 class="set-h">Avisos</h3><div class="list-card set-list">${types.map(([k,l,s,ic])=>swHtml(k,cfg[k]!==false,l,s,ic)).join('')}${swHtml('badge',cfg.badge!==false,'Número no ícone do app',nfBadgeNote(),'bell')}</div>
     <h3 class="set-h">Limites por categoria</h3><p class="set-sub">Deixe em branco para não ter limite. O aviso vem aos 80% e quando passar.</p>
     <div class="list-card set-list">${cats.map((c,i)=>`<label class="set-row lim-row">${gi(catIc(c),'lime',32)}<div class="t"><div>${esc(c)}</div></div><input class="inp lim-inp" id="lim_${i}" data-cat="${esc(c)}" inputmode="decimal" placeholder="Sem limite" value="${esc(limOf(c))}"></label>`).join('')}</div>
-    <h3 class="set-h">Cartões</h3><p class="set-sub">Dias de fechamento e vencimento da fatura, para os avisos.</p>
-    <div class="list-card set-list">${Object.entries(cards).map(([k,cd])=>`<div class="set-row card-days">${logo(k,14)}<div class="t"><div>${esc(cd.n||'Cartão')}</div></div><label>Fecha<input class="inp" data-card="${esc(k)}" data-f="fech" inputmode="numeric" maxlength="2" placeholder="dia" value="${esc(cd.fech||'')}"></label><label>Vence<input class="inp" data-card="${esc(k)}" data-f="venc" inputmode="numeric" maxlength="2" placeholder="dia" value="${esc(cd.venc||'')}"></label></div>`).join('')}</div>`;
+    <h3 class="set-h">Cartões</h3><p class="set-sub">Dias de fechamento e vencimento da fatura, para os avisos. No lápis você edita nome, cor, foto e bandeira.</p>
+    <div class="list-card set-list">${Object.entries(cards).map(([k,cd])=>`<div class="set-row card-days">${logo(k,14)}<div class="t"><div>${esc(cd.n||'Cartão')}</div></div><label>Fecha<input class="inp" data-card="${esc(k)}" data-f="fech" inputmode="numeric" maxlength="2" placeholder="dia" value="${esc(cd.fech||'')}"></label><label>Vence<input class="inp" data-card="${esc(k)}" data-f="venc" inputmode="numeric" maxlength="2" placeholder="dia" value="${esc(cd.venc||'')}"></label><button type="button" class="ec-edit" data-a="editcard" data-k="${esc(k)}" aria-label="Editar cartão ${esc(cd.n||'')}" title="Editar nome, cor, foto e bandeira">${icon('edit',16)}</button></div>`).join('')}</div>`;
   }else{
     body=`<h3 class="set-h">Avisos</h3><p class="set-sub">Ficam salvos só neste aparelho.</p><div class="list-card set-list">${types.map(([k,l,s,ic])=>swHtml(k,cfg[k]!==false,l,s,ic)).join('')}${swHtml('badge',cfg.badge!==false,'Número no ícone do app',nfBadgeNote(),'bell')}</div>`;
   }
@@ -5722,6 +5812,20 @@ document.addEventListener('click',e=>{
 
   /* Cartões personalizados */
     if(a==='addcard'){addCardSheet();return}
+  if(a==='editcard'){editCardSheet(k);return}
+  if(a==='eccolor'){
+    ecColor=el.dataset.col;
+    document.querySelectorAll('#ec_colors .j-color-dot').forEach(b=>b.classList.toggle('on',b.dataset.col===ecColor));
+    const ci=document.getElementById('ec_col');if(ci)ci.value=ecColor;
+    ecPaint();return;
+  }
+  if(a==='ecbrand'){
+    ecBrand=el.dataset.b||'';
+    document.querySelectorAll('#ec_brands .ec-brand').forEach(b=>{const on=b===el;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
+    ecPaint();return;
+  }
+  if(a==='ecrmph'){ecImg=null;ecPaint();return}
+  if(a==='saveeditcard'){saveEditCard();return}
   if(a==='nccolor'){
     newCardColor=el.dataset.col;
     document.querySelectorAll('#nc_colors .j-color-dot').forEach(b=>b.classList.toggle('on',b.dataset.col===newCardColor));
@@ -6153,6 +6257,8 @@ document.addEventListener('change',async e=>{
   if(e.target.id==='rec_ph'&&e.target.files[0]){recSyncDraft();rec.img=await readPhoto(e.target.files[0],480);recFormScr();return}
   if(e.target.id==='jr_folder'&&e.target.value==='__new'){recSyncDraft();rec._afterFolder='form';jRecFolderFormSheet();return}
   if(e.target.id==='jc_ph'&&e.target.files[0]){jCompImg=await readPhoto(e.target.files[0]);const pv=document.getElementById('jcpv');if(pv)pv.innerHTML=`<img src="${jCompImg}" alt="">`;return}
+  if(e.target.id==='ec_ph'&&e.target.files[0]){ecImg=await readPhoto(e.target.files[0]);ecPaint();return}
+  if(e.target.id==='ec_col'){ecColor=safeColor(e.target.value);document.querySelectorAll('#ec_colors .j-color-dot').forEach(b=>b.classList.remove('on'));ecPaint();return}
   if(e.target.id==='nc_ph'&&e.target.files[0]){newCardImg=await readPhoto(e.target.files[0]);const pv=document.getElementById('nc_pv');if(pv){pv.innerHTML=`<img src="${newCardImg}" alt="">`;pv.style.background='#fff'}return}
 });
 
