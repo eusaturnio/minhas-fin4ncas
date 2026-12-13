@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Minhas Finanças</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap">
 <meta name="theme-color" content="#F5F6F1">
 <meta name="color-scheme" content="light dark">
 <script>/* Tema aplicado antes do primeiro desenho (evita piscar claro→escuro) */
@@ -57,7 +60,7 @@
   --ring:0 0 0 3px rgba(141,182,84,.35);
   /* Gráficos */
   --c-in:#8DB654;--c-out:#FFBA18;--ch1:#8DB654;--ch2:#FFBA18;--ch3:#DB5B23;--ch4:#B6BBA9;--ch-ic:#FFFFFF;
-  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Inter","Segoe UI",Roboto,"Helvetica Neue",system-ui,sans-serif;
+  --font:"Space Grotesk",-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Inter","Segoe UI",Roboto,"Helvetica Neue",system-ui,sans-serif;
 }
 /* Modo escuro: grafite esverdeado, superfícies em camadas, paleta dessaturada */
 html[data-theme=dark]{
@@ -305,7 +308,13 @@ nav.tabs button.on{color:var(--acc-ink);background:var(--fill)}
 .ch-lbl{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .kall-top{display:flex;align-items:center;gap:8px;margin:2px 0 10px}
 .kall-top .kall-search{flex:1;margin:0}
-.sheet.mpick{width:min(380px,100%);padding-top:14px}
+.sheet.mpick{width:min(360px,calc(100% - 32px));padding:16px 16px 18px;border-radius:var(--r-xl);animation:mpIn .28s var(--ios,ease) both}
+.ov.ov-center{align-items:center;padding:16px}
+@keyframes mpIn{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:none}}
+/* Cartão com proporção de cartão de crédito real (85,6 × 54 mm) */
+.ch-card{aspect-ratio:1.586/1;display:flex;flex-direction:column;max-width:420px;margin-left:auto;margin-right:auto}
+.ch-card .ch-lbl{margin-top:auto}
+.ch-card .ch-more{margin-top:6px}
 .mpick-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
 .mpick-hd b{font-size:20px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 .mpick-y{width:38px;height:38px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:var(--ink);background:var(--fill)}
@@ -1064,7 +1073,7 @@ html[data-vt]:not([data-vt=soft]) .cp-line{stroke-dasharray:1400;animation:cpDra
    materiais Liquid Glass em barras/menus/controles flutuantes, estados de toque.
    ========================================================================== */
 :root{
-  --font-num:ui-rounded,"SF Pro Rounded","SF Pro Display",-apple-system,BlinkMacSystemFont,system-ui,sans-serif;
+  --font-num:"Space Grotesk",ui-rounded,"SF Pro Rounded","SF Pro Display",-apple-system,BlinkMacSystemFont,system-ui,sans-serif;
   /* Escala tipográfica (Dynamic Type – tamanho padrão) */
   --t-large:34px;--t-title1:28px;--t-title2:22px;--t-title3:20px;--t-headline:17px;--t-body:16px;--t-callout:15px;--t-sub:14px;--t-foot:13px;--t-cap:12px;--t-cap2:11px;
   /* Raios concêntricos */
@@ -1882,7 +1891,7 @@ function mpickHtml(){
 }
 function openMonthPicker(){
   mpYear=+cur.slice(0,4);
-  document.getElementById('ov').innerHTML=`<div class="ov" data-a="close"><div class="sheet mpick" data-a="stop" role="dialog" aria-modal="true" aria-label="Escolher mês"><div id="mpickBody">${mpickHtml()}</div></div></div>`;
+  document.getElementById('ov').innerHTML=`<div class="ov ov-center" data-a="close"><div class="sheet mpick" data-a="stop" role="dialog" aria-modal="true" aria-label="Escolher mês"><div id="mpickBody">${mpickHtml()}</div></div></div>`;
 }
 function userBadgeHtml(){
   const u=USERS.find(x=>x.id===currentUser)||USERS[0];
@@ -3513,7 +3522,6 @@ function vCartao(m,c){
     <div class="ch-top"><span class="ch-num">•••• ${esc(cards[cc].n)}</span><span class="ch-logo">${logo(cc,18)}</span></div>
     <div class="ch-lbl"><span>Fatura de ${MN[+cur.slice(5)-1].toLowerCase()}</span>${mpickBtn('on-card')}</div>
     <div class="ch-row"><div class="ch-amt">${brl(totCard)}</div>${deltaChip(totCard,prevTot,'',pk)}</div>
-    <div class="ch-stats"><div><span>Minha parte</span><b>${brl(minhaCard)}</b></div><div><span>Terceiros</span><b>${brl(outrosCard)}</b></div></div>
     <div class="ch-more">Ver todos os gastos ${CHEV_R}</div>
   </section>
   ${parts.length?`<div class="card rise"><h3>Categorias <span>${catAll.length} ${catAll.length===1?'categoria':'categorias'}</span></h3>
