@@ -432,6 +432,24 @@ nav.tabs button.on{color:var(--acc-ink);background:var(--fill)}
 .kview-row span,.j-ev-detail-row span{color:var(--mut);flex:none}
 .kview-row b,.j-ev-detail-row b{font-weight:500;text-align:right;min-width:0;word-break:break-word}
 .kview-actions{display:flex;flex-direction:column;gap:2px}
+/* Detalhe do gasto: todas as telas com a mesma altura e fonte menor, para caber sem rolar */
+#kallList .krow[hidden],#kallNone[hidden]{display:none!important}
+.kall-search{margin:2px 0 10px}
+.sheet.kview{height:min(632px,92dvh);display:flex;flex-direction:column}
+.sheet.kview .kview-hd{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.sheet.kview h2{font-size:18px}
+.sheet.kview .sheet-sub{font-size:13px}
+.sheet.kview .shared-banner{padding:9px 10px;margin-bottom:10px}
+.sheet.kview .shared-head{margin-bottom:7px}
+.sheet.kview .shared-head small{font-size:12px}
+.sheet.kview .shared-p{padding:6px 8px}
+.sheet.kview .shared-p .av{width:28px!important;height:28px!important;font-size:12px!important}
+.sheet.kview .shared-p-info b{font-size:13px}
+.sheet.kview .shared-p-info small{font-size:12px}
+.sheet.kview .kview-grid{margin-bottom:10px;padding:0 12px}
+.sheet.kview .kview-row{padding:8px 0;font-size:13.5px}
+.sheet.kview .kview-actions{margin-top:auto}
+.sheet.kview .kview-actions .btn{min-height:44px;font-size:15px}
 .shared-banner{background:var(--card);border-radius:var(--r);padding:12px;margin-bottom:14px}
 .shared-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
 .shared-head small{font-size:13px;color:var(--mut)}
@@ -3231,7 +3249,7 @@ function sheet(t,id,opts){
       :`<b style="display:inline-flex;align-items:center;gap:8px">${av(x.w,24)}<span>${esc(x.w)}</span></b>`;
     const reembTarget=isShared&&selPart?selPart:x;
     const reembRow=!ME(reembTarget.w)?`<div class="kview-row"><span>Reembolso (${esc(reembTarget.w)})</span><b>${reembTarget.r?'Reembolsado':'Pendente'}</b></div>`:'';
-    document.getElementById('ov').innerHTML=`<div class="ov" data-a="close"><div class="sheet" data-a="stop" role="dialog" aria-modal="true"><div style="display:flex;align-items:center;gap:12px;margin-bottom:14px">${gi(catIc(catOf(x)),'lime',44)}<div style="min-width:0"><h2 style="margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.d)}</h2><div class="sheet-sub" style="margin:0">${brl(totVal)} · ${esc(cardName)}</div></div></div>${sharedBanner}
+    document.getElementById('ov').innerHTML=`<div class="ov" data-a="close"><div class="sheet kview" data-a="stop" role="dialog" aria-modal="true"><div class="kview-hd">${gi(catIc(catOf(x)),'lime',38)}<div style="min-width:0"><h2 style="margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.d)}</h2><div class="sheet-sub" style="margin:0">${brl(totVal)} · ${esc(cardName)}</div></div></div>${sharedBanner}
       <div class="kview-grid">
         <div class="kview-row"><span>Estabelecimento</span><b>${x.est?esc(x.est):'Não informado'}</b></div>
         <div class="kview-row"><span>Valor total da compra</span><b>${brl(totVal)}</b></div>
@@ -3341,6 +3359,16 @@ function donutSvg(parts,total){
   return`<svg viewBox="0 0 140 140" class="donut" role="img" aria-label="Gastos por categoria"><g transform="rotate(-90 70 70)"><circle cx="70" cy="70" r="${r}" fill="none" stroke="var(--fill)" stroke-width="18"/>${segs}</g>
     <text x="70" y="66" text-anchor="middle" font-size="11" fill="var(--mut)">Fatura</text><text x="70" y="84" text-anchor="middle" font-size="15" font-weight="700" fill="var(--ink)">${kfmt(total)}</text></svg>`;
 }
+/* Busca da tela "Todos os gastos": filtra as linhas já desenhadas (sem redesenhar, para não perder o foco) */
+function kallFilter(q){
+  const terms=norm(q||'').split(/\s+/).filter(Boolean),rows=[...document.querySelectorAll('#kallList .krow')];
+  let n=0,t=0;
+  rows.forEach(r=>{const ok=terms.every(w=>r.dataset.q.includes(w));r.hidden=!ok;if(ok){n++;t+=+r.dataset.v||0}});
+  const info=document.getElementById('kallInfo'),tot=document.getElementById('kallTot'),none=document.getElementById('kallNone');
+  if(info)info.textContent=terms.length?n+' de '+rows.length+' lançamentos':info.dataset.all;
+  if(tot)tot.textContent=terms.length?brl(round2(t)):tot.dataset.all;
+  if(none)none.hidden=!(terms.length&&!n&&rows.length);
+}
 /* Cartões: lista legível (antes: tabela de 5 colunas com fonte de 9–11px).
    Filtro por pessoa e "Extratos de terceiros" foram unificados nos grupos por pessoa. */
 function vCartao(m,c){
@@ -3369,10 +3397,23 @@ function vCartao(m,c){
     </div>`;
   /* Página com TODOS os gastos do cartão no mês (minhas + terceiros), em ordem de compra (aberta ao tocar no cartão) */
   if(cardAll==='__all'){
-    const items=sortByRecent(L).reverse();
-    return`<div class="card rise" style="margin-top:4px">
-      <div class="kgrp-hd">${logo(cc,40)}<div class="kgrp-hd-info"><b>Todos os gastos</b><small>${esc(cards[cc].n)} · ${mlabel(cur)} · ${items.length} ${items.length===1?'lançamento':'lançamentos'} · em ordem de compra</small></div><div class="kgrp-tot">${brl(totCard)}</div></div>
-      ${items.length?items.map(x=>{const mine=ME(x.w);return row(x,!mine,mine?'Eu':(cleanEst(x.w)||'Outro'))}).join(''):'<div class="empty">Nenhum gasto neste mês</div>'}
+    /* Compras divididas viram uma linha só, com o valor integral (a divisão fica no detalhe do gasto) */
+    const grp=new Map();
+    sortByRecent(L).reverse().forEach(x=>{const key=x.isShared&&x.sharedId?'s:'+x.sharedId+':'+x._mk:'i:'+x.id;
+      if(!grp.has(key))grp.set(key,{...x,v:0,_who:[]});const g=grp.get(key);g.v=round2(g.v+(+x.v||0));g._who.push(x.w)});
+    const items=[...grp.values()];
+    const allRow=x=>{const q=norm([x.d,x.est,catOf(x),x._who.join(' '),fmtDt(x),x.dt?fd(x.dt)+'/'+x.dt.slice(0,4):'',brl(x.v),String(x.v).replace('.',',')].join(' '));
+      return`<button type="button" class="krow" data-a="edit" data-t="k" data-id="${x.id}" data-q="${esc(q)}" data-v="${x.v}">
+      ${gi(catIc(catOf(x)),'lime',36)}
+      <div class="t"><div>${esc(x.d)}</div><span>${[x.est,fmtDt(x),x.n>1?'parcela '+x.pn+'/'+x.n:''].filter(Boolean).map(esc).join(' · ')}</span></div>
+      <div class="v">${brl(x.v)}</div>
+    </button>`};
+    const nTxt=n=>n+' '+(n===1?'lançamento':'lançamentos');
+    return`<div class="search kall-search">${icon('search',17)}<input class="inp" id="kallq" type="search" placeholder="Buscar gasto, nome, descrição ou data" autocomplete="off" aria-label="Buscar nos gastos do cartão"></div>
+    <div class="card rise" style="margin-top:4px">
+      <div class="kgrp-hd">${logo(cc,40)}<div class="kgrp-hd-info"><b>Todos os gastos</b><small id="kallInfo" data-all="${esc(nTxt(items.length)+' · em ordem de compra')}">${nTxt(items.length)} · em ordem de compra</small></div><div class="kgrp-tot" id="kallTot" data-all="${esc(brl(totCard))}">${brl(totCard)}</div></div>
+      <div id="kallList">${items.length?items.map(allRow).join(''):'<div class="empty">Nenhum gasto neste mês</div>'}</div>
+      <div class="empty" id="kallNone" hidden>Nenhum gasto encontrado</div>
     </div>
     <button type="button" class="btn sec" data-a="cardallback">${CHEV_L.replace('<svg','<svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4"')}Voltar para Cartões</button>`;
   }
@@ -5890,6 +5931,7 @@ document.addEventListener('change',async e=>{
 document.addEventListener('focusin',e=>{if(e.target&&e.target.id==='est')renderEstDropdown();if(e.target&&e.target.id==='sp_new')renderSplitDropdown()});
 document.addEventListener('focusout',e=>{if(e.target&&e.target.id==='est')setTimeout(()=>{const dd=document.getElementById('est_dd');if(dd)dd.hidden=true},180);if(e.target&&e.target.id==='sp_new')setTimeout(()=>{const dd=document.getElementById('sp_dd');if(dd)dd.hidden=true},180)});
 document.addEventListener('input',e=>{
+  if(e.target.id==='kallq'){kallFilter(e.target.value);return}
   if(e.target.id==='recq'){rec.q=e.target.value;const g=document.getElementById('recGrid');if(g)g.innerHTML=recGridHtml();const c=document.getElementById('recCount');if(c){const n=recFiltered().length;c.textContent=n+(n===1?' receita':' receitas')+(rec.cat==='all'?'':' em '+recCatName(rec.cat))}return}
   if(e.target.id==='nutq'){rec.nutQ=e.target.value;const box=document.getElementById('nutRes');if(box)box.innerHTML=recNutResHtml(tacoSearch(rec.nutQ),rec._pick);return}
   if(e.target.dataset&&e.target.dataset.jing){
