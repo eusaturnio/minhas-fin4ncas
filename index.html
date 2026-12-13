@@ -1478,6 +1478,13 @@ html,body{overscroll-behavior-y:contain}
 /* Configurações */
 .set-h{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);margin:18px 4px 6px}
 .set-sub{font-size:13px;color:var(--mut);margin:-2px 4px 8px}
+/* Fonte do perfil */
+.font-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:8px}
+.font-opt{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 12px;border-radius:var(--r-sm);background:var(--card);border:1.5px solid var(--line2);color:var(--ink);text-align:left;min-height:64px}
+.font-opt b{font-size:24px;font-weight:600;line-height:1.1;letter-spacing:-.01em}
+.font-opt span{font-size:12.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.font-opt.on{border-color:var(--acc);background:var(--acc-soft);box-shadow:var(--ring)}
+.font-opt.on span{color:var(--acc-ink)}
 .set-list{padding-top:0;padding-bottom:0}
 .set-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:.5px solid var(--line);min-height:52px}
 .set-list .set-row:first-child{border-top:0}
@@ -5042,6 +5049,7 @@ window.addEventListener('scroll',navTopSync,{passive:true});
 new MutationObserver(navTopSync).observe(document.getElementById('app'),{childList:true});
 function tabPop(){requestAnimationFrame(()=>{const b=document.querySelector('nav.tabs button.on');if(b&&!reducedMotion()){b.classList.add('pop');setTimeout(()=>b.classList.remove('pop'),500)}})}
 function renderApp(){
+  try{applyUserFont()}catch(e){}
   if(!currentUser){renderLogin();return}
   if(currentUser==='juntos'){renderJuntos();return}
   renderWesLucas();
@@ -5260,6 +5268,45 @@ function nfBadgeNote(){
   if(typeof Notification!=='undefined'&&Notification.permission==='denied')return'Bloqueado nos ajustes do aparelho para este app. Libere as notificações dele para ver o número.';
   return'Mostra quantos avisos novos você tem no ícone do app.';
 }
+/* ---------- Fonte do app: escolha de cada perfil (Wes e Lucas guardam em S.prefs.font) ---------- */
+const FONTS=[
+  ['space','Space Grotesk','Space+Grotesk'],
+  ['manrope','Manrope','Manrope'],
+  ['jakarta','Plus Jakarta Sans','Plus+Jakarta+Sans'],
+  ['outfit','Outfit','Outfit'],
+  ['sora','Sora','Sora']
+];
+const FONT_TAIL=',-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Inter","Segoe UI",Roboto,"Helvetica Neue",system-ui,sans-serif';
+function fontLoad(ids){
+  ids.forEach(id=>{
+    const f=FONTS.find(x=>x[0]===id);if(!f||id==='space')return;
+    if(document.getElementById('font-'+id))return;
+    const l=document.createElement('link');l.id='font-'+id;l.rel='stylesheet';
+    l.href='https://fonts.googleapis.com/css2?family='+f[2]+':wght@400;500;600;700&display=swap';
+    document.head.appendChild(l);
+  });
+}
+function userFontId(){
+  if(!currentUser||currentUser==='juntos')return'space';
+  const id=S&&S.prefs&&S.prefs.font;
+  return FONTS.some(f=>f[0]===id)?id:'space';
+}
+function applyUserFont(){
+  const id=userFontId(),root=document.documentElement;
+  if(applyUserFont._cur===id)return;
+  applyUserFont._cur=id;
+  if(id==='space'){root.style.removeProperty('--font');root.style.removeProperty('--font-num');return}
+  fontLoad([id]);
+  const name='"'+FONTS.find(f=>f[0]===id)[1]+'"';
+  root.style.setProperty('--font',name+FONT_TAIL);
+  root.style.setProperty('--font-num',name+FONT_TAIL);
+}
+function fontPickerHtml(){
+  const curId=userFontId();
+  fontLoad(FONTS.map(f=>f[0]));
+  return`<h3 class="set-h">Fonte</h3><p class="set-sub">Muda as letras do app só no seu perfil.</p>
+    <div class="font-grid" role="radiogroup" aria-label="Fonte do app">${FONTS.map(([id,n])=>`<button type="button" class="font-opt ${id===curId?'on':''}" data-a="fontpick" data-id="${id}" role="radio" aria-checked="${id===curId}" style="font-family:'${n}',sans-serif"><b>Aa 12</b><span>${esc(n)}${id==='space'?' · atual':''}</span></button>`).join('')}</div>`;
+}
 function settingsSheet(){
   const u=getUserObj(currentUser),pic=avatars[u.id],isJ=u.id==='juntos',cfg=nfCfg();
   const st=synced?'Sincronizado na nuvem':(syncKey&&fbDb?'Conectando à nuvem…':'Modo local · dados salvos neste aparelho');
@@ -5272,6 +5319,7 @@ function settingsSheet(){
     body=`<h3 class="set-h">Perfil</h3>
     <div class="f"><label for="pr_name">Nome de exibição</label><input class="inp" id="pr_name" value="${esc(p.name)}" placeholder="Seu nome"></div>
     <div class="f"><label for="pr_city">Cidade (para o clima)</label><input class="inp" id="pr_city" value="${esc(p.city)}" placeholder="Ex.: Fortaleza"></div>
+    ${fontPickerHtml()}
     <h3 class="set-h">Avisos</h3><div class="list-card set-list">${types.map(([k,l,s,ic])=>swHtml(k,cfg[k]!==false,l,s,ic)).join('')}${swHtml('badge',cfg.badge!==false,'Número no ícone do app',nfBadgeNote(),'bell')}</div>
     <h3 class="set-h">Limites por categoria</h3><p class="set-sub">Deixe em branco para não ter limite. O aviso vem aos 80% e quando passar.</p>
     <div class="list-card set-list">${cats.map((c,i)=>`<label class="set-row lim-row">${gi(catIc(c),'lime',32)}<div class="t"><div>${esc(c)}</div></div><input class="inp lim-inp" id="lim_${i}" data-cat="${esc(c)}" inputmode="decimal" placeholder="Sem limite" value="${esc(limOf(c))}"></label>`).join('')}</div>
@@ -5324,7 +5372,9 @@ function saveSettings(){
     Object.keys(days).forEach(k=>{if(!nc[k])return;['fech','venc'].forEach(f=>{if(days[k][f])nc[k][f]=days[k][f];else delete nc[k][f]})});
     S.cards=nc;
   }
-  S.profile={name,city};S.limites=lim;S.prefs={...(S.prefs||{}),notif:cfg};wxCache=null;
+  const fontOn=document.querySelector('#setSheet .font-opt.on'),font=fontOn?fontOn.dataset.id:userFontId();
+  S.profile={name,city};S.limites=lim;S.prefs={...(S.prefs||{}),notif:cfg,font};wxCache=null;
+  applyUserFont();
   closeS();persist();toast('Configurações salvas');
 }
 
@@ -5334,6 +5384,10 @@ function nfHandle(a,el,id,k,e){
     case 'nfopen':nfSheet(true);return true;
     case 'nfcfg':settingsSheet();return true;
     case 'savesettings':saveSettings();return true;
+    case 'fontpick':{
+      const g=el.closest('.font-grid');
+      if(g)g.querySelectorAll('.font-opt').forEach(b=>{const on=b===el;b.classList.toggle('on',on);b.setAttribute('aria-checked',on)});
+      return true;}
     case 'nfsw':{
       const on=!el.classList.contains('on');
       el.classList.toggle('on',on);el.setAttribute('aria-checked',on);
