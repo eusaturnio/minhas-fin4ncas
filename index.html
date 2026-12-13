@@ -1458,8 +1458,6 @@ html,body{overscroll-behavior-y:contain}
 .cp-pencil-d{top:14px;right:14px;width:36px;height:36px;background:var(--card);box-shadow:var(--shadow)}
 .cp-pastebox{margin:-4px 0 12px;padding:12px;border:1.5px dashed var(--line);border-radius:14px;font-size:13px;color:var(--mut);text-align:center;min-height:44px;outline:none;-webkit-user-select:text;user-select:text}
 .cp-pastebox:focus{border-color:var(--acc);color:var(--ink)}
-.cp-pastebox:empty::before{content:attr(data-ph);color:var(--mut);pointer-events:none}
-.cp-pastebox img{max-width:100%;max-height:120px}
 /* Compras: foto preenche o espaço (imagem salva continua inteira) */
 .cp-thumb img{object-fit:cover;padding:0}
 .cp-thumb.lg:has(img){height:auto;max-height:340px}
@@ -3101,7 +3099,7 @@ function compForm(id,prefill){
       <span id="cf_pv" class="cp-thumb">${img?`<img src="${esc(img)}" alt="" referrerpolicy="no-referrer" onerror="this.parentNode.classList.add('noimg');this.remove()">`:''}<span class="cp-ph">${icon(cat.ic,24)}</span></span>
       <div class="cp-imgbtns"><div class="cp-imgline"><label class="btn sec">${icon('plus',16)}${img?'Trocar foto':'Adicionar foto'}<input id="cf_ph" type="file" accept="image/*" hidden></label><button type="button" class="btn sec" data-a="cfpaste">${icon('copy',16)}Colar imagem</button></div>${img?`<button type="button" class="lnk" data-a="cfrmimg">Remover foto</button>`:''}</div>
     </div>
-    <div id="cf_pastebox" class="cp-pastebox" contenteditable="true" hidden aria-label="Área para colar a imagem" data-ph="Toque e segure aqui e escolha Colar"></div>
+    <div id="cf_pastebox" class="cp-pastebox" contenteditable="true" hidden aria-label="Área para colar a imagem">Toque e segure aqui e escolha Colar</div>
     <div class="f"><label for="cf_name">Nome do produto</label><input class="inp" id="cf_name" value="${esc(d.name||'')}" placeholder="Ex.: Fone de ouvido"></div>
     <div class="two">
       <div class="f"><label for="cf_price">Valor do item (R$)</label><input class="inp" id="cf_price" inputmode="decimal" value="${v(d.price)}" placeholder="0,00"></div>
@@ -3124,34 +3122,17 @@ async function compUsePhoto(blob,pasted){
   try{wf=await compReadPhoto(blob)}catch(e){toast('Não consegui usar essa imagem');return}
   const d=compReadForm();compForm(d.id&&(S.wishes||[]).some(x=>x.id===d.id)?d.id:'',d);if(pasted)toast('Foto colada');
 }
-/* Colar foto (Compras e Receitas).
-   1) Tenta ler a área de transferência direto (imagem, ou <img> dentro de HTML).
-   2) Se não achar (o iPhone costuma não entregar fotos do app Fotos por aqui), abre a área
-      tracejada: tocar e segurar nela e escolher Colar usa o colar do próprio sistema, que entrega a foto. */
-async function imgSrcToBlob(src){
-  try{if(!/^(data:image\/|blob:|https:)/i.test(src||''))return null;const r=await fetch(src);const b=await r.blob();return b&&/^image\//.test(b.type)?b:null}catch(e){return null}
-}
-function htmlImgSrc(h){const m=String(h||'').match(/<img[^>]+src=["']([^"']+)["']/i);return m?m[1].replace(/&amp;/g,'&'):''}
-async function pastePhotoInto(use,boxId){
+async function compPastePhoto(){
   try{
     if(navigator.clipboard&&navigator.clipboard.read){
       const items=await navigator.clipboard.read();
-      for(const it of items){const t=(it.types||[]).find(x=>/^image\//.test(x));if(t){await use(await it.getType(t),true);return}}
-      for(const it of items){if((it.types||[]).includes('text/html')){const b=await imgSrcToBlob(htmlImgSrc(await (await it.getType('text/html')).text()));if(b){await use(b,true);return}}}
+      for(const it of items){const t=it.types.find(x=>/^image\//.test(x));if(t){await compUsePhoto(await it.getType(t),true);return}}
+      toast('Não há imagem copiada. Copie uma foto e tente de novo.');return;
     }
   }catch(e){}
-  const box=document.getElementById(boxId);
-  if(box){box.hidden=false;box.innerHTML='';box.focus();box.scrollIntoView&&box.scrollIntoView({block:'center',behavior:'smooth'});toast('Toque e segure na área tracejada e escolha Colar')}
-  else toast('Não consegui ler a foto copiada');
+  const box=document.getElementById('cf_pastebox');
+  if(box){box.hidden=false;box.focus();toast('Toque e segure na área tracejada e escolha Colar')}
 }
-/* Conteúdo que o sistema colou dentro da área tracejada */
-function pasteBoxInput(box,use){
-  const im=box.querySelector('img');
-  if(im&&im.src){imgSrcToBlob(im.src).then(b=>{if(b)use(b,true);else{box.innerHTML='';toast('Não consegui usar essa imagem. Tente salvar e escolher a foto.')}});return}
-  const t=box.textContent.trim();
-  if(t){box.innerHTML='';toast('Isso não é uma imagem. Copie uma foto e tente de novo.')}
-}
-async function compPastePhoto(){return pastePhotoInto(compUsePhoto,'cf_pastebox')}
 function compReadForm(){
   const d=compDraft||{};
   d.name=val('cf_name').trim();
@@ -4646,7 +4627,17 @@ async function recUsePhoto(blob,pasted){
   else return;
   toast(pasted?'Foto colada':'Foto adicionada');
 }
-async function recPastePhoto(){return pastePhotoInto(recUsePhoto,'rec_pastebox')}
+async function recPastePhoto(){
+  try{
+    if(navigator.clipboard&&navigator.clipboard.read){
+      const items=await navigator.clipboard.read();
+      for(const it of items){const t=it.types.find(x=>/^image\//.test(x));if(t){await recUsePhoto(await it.getType(t),true);return}}
+      toast('Não há foto copiada. Copie uma foto e tente de novo.');return;
+    }
+  }catch(e){}
+  const box=document.getElementById('rec_pastebox');
+  if(box){box.hidden=false;box.focus();toast('Toque e segure na área tracejada e escolha Colar')}
+}
 
 function recOpen(opts){
   rec={...rec,scr:'home',id:null,mult:1,chk:new Set(),panel:null,...(opts||{})};
@@ -4828,7 +4819,7 @@ function recViewScr(){
       <div class="rv-photo-acts"><label class="rv-photo-btn" for="rec_vph">${icon('plus',14)}${safeImg(r.img)?'Trocar foto':'Adicionar foto'}</label><button type="button" class="rv-photo-btn" data-a="recphpaste">${icon('copy',14)}Colar foto</button></div>
     </div>
     <div class="rv-main">
-      <div id="rec_pastebox" class="cp-pastebox" contenteditable="true" hidden aria-label="Área para colar a foto" data-ph="Toque e segure aqui e escolha Colar"></div>
+      <div id="rec_pastebox" class="cp-pastebox" contenteditable="true" hidden aria-label="Área para colar a foto">Toque e segure aqui e escolha Colar</div>
       <span class="rec-kicker">${esc(recCatName(cat))}${r.tipo?' · '+esc(r.tipo):''} · ${esc(f.name)}</span>
       <h1 class="rv-title">${esc(r.title)}${nut.counted&&kcal>0?`<span>, ${fmtNut(kcal,0)} kcal</span>`:''}</h1>
       ${r.desc?`<p class="rv-desc">${esc(r.desc)}</p>`:''}
@@ -4918,7 +4909,7 @@ function recFormScr(){
     ${rec.imported?`<div class="rec-import-ok">${icon('check',18)}<div><b>Receita organizada</b><span>${jRecIngDraft.filter(x=>x.name).length} ingredientes · ${String(V.steps||'').split('\\n').filter(x=>x.trim()).length} etapas${V.notes?' · dica':''}. Confira cada campo, ajuste se precisar e toque em Salvar.</span></div></div>`:(r?'':`<button type="button" class="rec-import-btn" data-a="recpaste">${gi('sparkle','lime',36)}<span><b>Tem a receita em texto?</b><small>Cole e preencha tudo de uma vez</small></span>${icon('chev',16)}</button>`)}
     <label class="rec-photo${img?' has-img':''}">${img?`<img src="${esc(img)}" alt="">`:`<span class="rc-art" style="--sz:22%">${recIcon(catNow,48)}</span><span>${icon('plus',16)} Adicionar foto do prato</span>`}<input id="rec_ph" type="file" accept="image/*" hidden></label>
     <div class="rec-photo-acts"><label class="btn sec" for="rec_ph">${icon('plus',16)}${img?'Trocar foto':'Escolher foto'}</label><button type="button" class="btn sec" data-a="recphpaste">${icon('copy',16)}Colar foto</button></div>
-    <div id="rec_pastebox" class="cp-pastebox" contenteditable="true" hidden aria-label="Área para colar a foto" data-ph="Toque e segure aqui e escolha Colar"></div>
+    <div id="rec_pastebox" class="cp-pastebox" contenteditable="true" hidden aria-label="Área para colar a foto">Toque e segure aqui e escolha Colar</div>
     ${img?`<button type="button" class="lnk" style="display:block;margin:-4px auto 12px;font-size:14px" data-a="recphrm">Remover foto</button>`:''}
     <div class="f"><label for="jr_title">Nome da receita</label><input class="inp" id="jr_title" value="${esc(V.title)}" placeholder="Ex.: Bolo de cenoura"></div>
     <div class="f"><span class="f-lbl">Categoria</span><div class="rec-catpick" id="jr_cat">${REC_CATS.filter(c=>c.id!=='all').map(c=>`<button type="button" class="${catNow===c.id?'on':''}" data-a="recfcat" data-k="${c.id}">${recIcon(c.id,18)}<span>${esc(c.name)}</span></button>`).join('')}</div></div>
@@ -6285,18 +6276,10 @@ document.addEventListener('paste',e=>{
   const isComp=!!document.getElementById('cf_ph'),isRec=!isComp&&!!(document.getElementById('rec_ph')||document.getElementById('rec_vph'));
   if(!isComp&&!isRec)return;
   const cd=e.clipboardData;if(!cd)return;
-  const use=isComp?compUsePhoto:recUsePhoto;
   const f=[...(cd.items||[])].find(x=>x.kind==='file'&&/^image\//.test(x.type));
-  const file=(f&&f.getAsFile())||[...(cd.files||[])].find(x=>/^image\//.test(x.type));
-  if(file){e.preventDefault();use(file,true);return}
-  const inBox=e.target&&e.target.closest&&e.target.closest('#cf_pastebox,#rec_pastebox');
-  if(inBox){
-    /* Foto vinda como HTML (<img>): usa direto. Sem isso, deixa o sistema colar na área
-       e o evento 'input' pega a imagem (é assim que o iPhone entrega fotos às vezes). */
-    let h='';try{h=cd.getData('text/html')}catch(err){}
-    const src=htmlImgSrc(h);
-    if(src&&/^data:image\//i.test(src)){e.preventDefault();imgSrcToBlob(src).then(b=>{if(b)use(b,true)});return}
-  }
+  const file=f&&f.getAsFile();
+  if(file){e.preventDefault();if(isComp)compUsePhoto(file,true);else recUsePhoto(file,true);return}
+  if(e.target&&(e.target.id==='cf_pastebox'||e.target.id==='rec_pastebox')){e.preventDefault();toast('Não há imagem copiada. Copie uma foto e tente de novo.')}
 });
 document.addEventListener('change',async e=>{
   if(e.target.id==='cat'){kCatManual=true;const h=document.getElementById('cat_hint');if(h)h.style.display='none';return}
@@ -6368,8 +6351,8 @@ document.addEventListener('input',e=>{
     const q=e.target.value;
     jLocTimer=setTimeout(()=>searchJLocations(q),380);
   }
-  if(e.target.id==='rec_pastebox'){pasteBoxInput(e.target,recUsePhoto);return}
-  if(e.target.id==='cf_pastebox'){pasteBoxInput(e.target,compUsePhoto);return}
+  if(e.target.id==='rec_pastebox'){const im=e.target.querySelector('img');if(im&&im.src){fetch(im.src).then(r=>r.blob()).then(b=>recUsePhoto(b,true)).catch(()=>toast('Não consegui usar essa imagem'))}else if(e.target.textContent.trim()&&!/Toque e segure/.test(e.target.textContent)){e.target.textContent='';toast('Isso não é uma imagem. Copie uma foto e tente de novo.')}return}
+  if(e.target.id==='cf_pastebox'){const im=e.target.querySelector('img');if(im&&im.src){fetch(im.src).then(r=>r.blob()).then(b=>compUsePhoto(b,true)).catch(()=>toast('Não consegui usar essa imagem'))}else if(e.target.textContent.trim()&&!/Toque e segure/.test(e.target.textContent)){e.target.textContent='';toast('Isso não é uma imagem. Copie uma foto e tente de novo.')}return}
   if(e.target.id==='csearch'){compQ=e.target.value;const g=document.getElementById('compList');if(g)g.innerHTML=compListHtml()}
 });
 
