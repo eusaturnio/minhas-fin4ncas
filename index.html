@@ -435,7 +435,24 @@ nav.tabs button.on{color:var(--acc-ink);background:var(--fill)}
 /* Detalhe do gasto: todas as telas com a mesma altura e fonte menor, para caber sem rolar */
 #kallList .krow[hidden],#kallNone[hidden]{display:none!important}
 .kall-search{margin:2px 0 10px}
-.sheet.kview{height:min(632px,92dvh);display:flex;flex-direction:column}
+.sheet.kview,.sheet.kform{height:min(632px,92dvh)}
+.sheet.kview{display:flex;flex-direction:column}
+/* Formulário de gasto (novo/editar): mais compacto. Campos ficam em 16px para o iPhone não dar zoom ao tocar. */
+.sheet.kform h2{font-size:19px;margin-bottom:10px}
+.sheet.kform .f{margin-bottom:9px}
+.sheet.kform .f>label,.sheet.kform .f-lbl{font-size:12px;margin-bottom:4px}
+.sheet.kform .inp{min-height:40px;padding:8px 12px;font-size:16px}
+.sheet.kform .two{gap:8px}
+.sheet.kform .pmode-seg{margin-bottom:8px}
+.sheet.kform .pmode-btn{padding:6px 10px;font-size:13.5px}
+.sheet.kform .shared-banner,.sheet.kform .split-box{padding:9px 10px;margin-bottom:10px}
+.sheet.kform .shared-head{margin-bottom:7px}
+.sheet.kform .shared-head small{font-size:12px}
+.sheet.kform .shared-p{padding:6px 8px}
+.sheet.kform .shared-p .av{width:28px!important;height:28px!important;font-size:12px!important}
+.sheet.kform .shared-p-info b,.sheet.kform .split-row b{font-size:13.5px}
+.sheet.kform .split-row{padding:6px 0}
+.sheet.kform .btn{min-height:44px;font-size:15px}
 .sheet.kview .kview-hd{display:flex;align-items:center;gap:10px;margin-bottom:10px}
 .sheet.kview h2{font-size:18px}
 .sheet.kview .sheet-sub{font-size:13px}
@@ -3307,7 +3324,7 @@ function sheet(t,id,opts){
   <div class="two"><div class="f"><label>Cartão</label><select class="inp" id="cd">${Object.entries(getCards()).map(([k,v])=>`<option value="${k}" ${dcd===k?'selected':''}>${esc(v.n)}</option>`).join('')}</select></div><div class="f"><label>Data da compra</label><input class="inp" id="dt" type="date" value="${x&&x.dt?x.dt:dd}"></div></div>
   <div class="f"><label>Pagamento</label><select class="inp" id="n">${Array.from({length:12},(_,i)=>i+1).map(n=>`<option value="${n}" ${xn===n?'selected':''}>${n===1?'À vista (compra única)':n+'x (parcelado)'}</option>`).join('')}</select></div>`;
   const repBlock=t==='e'||t==='c'?recurBlock(t,x):'';
-  document.getElementById('ov').innerHTML=`<div class="ov" data-a="close"><div class="sheet" data-a="stop" role="dialog" aria-modal="true"><h2>${title}</h2>${sharedBanner}${descBlock}
+  document.getElementById('ov').innerHTML=`<div class="ov" data-a="close"><div class="sheet kform" data-a="stop" role="dialog" aria-modal="true"><h2>${title}</h2>${sharedBanner}${descBlock}
   <div class="f"><label>${t==='k'?(x&&+x.n>1?`Valor total (R$) · ${x.n}x de ${brl((isShared?(x.sharedTotal||x.v):x.v)/x.n)}`:'Valor total (R$)'):'Valor (R$)'}</label><input class="inp" id="v" inputmode="decimal" value="${valInit}" placeholder="0,00"></div>${extra}${repBlock}
   <button type="button" class="btn" data-a="save" data-t="${t}" data-id="${id||''}">${t==='k'&&x?'Salvar alterações':'Salvar'}</button>${t==='k'&&x?`<button type="button" class="btn sec" style="margin-top:8px" data-a="kcancel" data-id="${id}">Cancelar</button>`:''}${x?`<button type="button" class="btn d" data-a="del" data-t="${t}" data-id="${id}">Excluir</button>`:''}</div></div>`;
   if(t==='k'&&splitMode==='dividir')renderSplitUI();
@@ -3399,7 +3416,7 @@ function vCartao(m,c){
   if(cardAll==='__all'){
     /* Compras divididas viram uma linha só, com o valor integral (a divisão fica no detalhe do gasto) */
     const grp=new Map();
-    sortByRecent(L).reverse().forEach(x=>{const key=x.isShared&&x.sharedId?'s:'+x.sharedId+':'+x._mk:'i:'+x.id;
+    sortByRecent(L).forEach(x=>{const key=x.isShared&&x.sharedId?'s:'+x.sharedId+':'+x._mk:'i:'+x.id;
       if(!grp.has(key))grp.set(key,{...x,v:0,_who:[]});const g=grp.get(key);g.v=round2(g.v+(+x.v||0));g._who.push(x.w)});
     const items=[...grp.values()];
     const allRow=x=>{const q=norm([x.d,x.est,catOf(x),x._who.join(' '),fmtDt(x),x.dt?fd(x.dt)+'/'+x.dt.slice(0,4):'',brl(x.v),String(x.v).replace('.',',')].join(' '));
@@ -3411,7 +3428,7 @@ function vCartao(m,c){
     const nTxt=n=>n+' '+(n===1?'lançamento':'lançamentos');
     return`<div class="search kall-search">${icon('search',17)}<input class="inp" id="kallq" type="search" placeholder="Buscar gasto, nome, descrição ou data" autocomplete="off" aria-label="Buscar nos gastos do cartão"></div>
     <div class="card rise" style="margin-top:4px">
-      <div class="kgrp-hd">${logo(cc,40)}<div class="kgrp-hd-info"><b>Todos os gastos</b><small id="kallInfo" data-all="${esc(nTxt(items.length)+' · em ordem de compra')}">${nTxt(items.length)} · em ordem de compra</small></div><div class="kgrp-tot" id="kallTot" data-all="${esc(brl(totCard))}">${brl(totCard)}</div></div>
+      <div class="kgrp-hd">${logo(cc,40)}<div class="kgrp-hd-info"><b>Todos os gastos</b><small id="kallInfo" data-all="${esc(nTxt(items.length)+' · mais novos primeiro')}">${nTxt(items.length)} · mais novos primeiro</small></div><div class="kgrp-tot" id="kallTot" data-all="${esc(brl(totCard))}">${brl(totCard)}</div></div>
       <div id="kallList">${items.length?items.map(allRow).join(''):'<div class="empty">Nenhum gasto neste mês</div>'}</div>
       <div class="empty" id="kallNone" hidden>Nenhum gasto encontrado</div>
     </div>
