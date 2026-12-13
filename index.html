@@ -1462,6 +1462,21 @@ html,body{overscroll-behavior-y:contain}
 .cp-thumb img{object-fit:cover;padding:0}
 .cp-thumb.lg:has(img){height:auto;max-height:340px}
 .cp-thumb.lg img{height:auto;max-height:340px;object-fit:cover}
+/* ===== Receitas: foto ocupando todo o espaço (sem círculo) e botões Escolher/Colar ===== */
+.rv-top{padding:0;display:block}
+.rv-dish{width:100%;aspect-ratio:auto;height:calc(300px + env(safe-area-inset-top,0px));border-radius:0;box-shadow:none;background:var(--acc-soft);padding-top:env(safe-area-inset-top,0px)}
+.rv-top.has-img .rv-dish{height:auto;padding-top:0;background:var(--card)}
+.rv-top.has-img .rv-dish img{width:100%;height:auto;min-height:calc(240px + env(safe-area-inset-top,0px));max-height:72vh;object-fit:cover}
+.rv-art{width:96px;height:96px}
+.rv-photo-acts{position:absolute;left:0;right:0;bottom:44px;display:flex;justify-content:center;gap:8px;pointer-events:none;z-index:1}
+.rv-photo-acts .rv-photo-btn{position:static;transform:none;pointer-events:auto;cursor:pointer;opacity:1;font-size:13px;padding:8px 14px;border:0;font-family:inherit}
+.rv-photo-acts .rv-photo-btn svg{width:14px;height:14px}
+.rv-main>.cp-pastebox{margin:0 0 14px}
+.rec-photo.has-img{aspect-ratio:auto;background:var(--card)}
+.rec-photo.has-img img{height:auto;max-height:72vh;object-fit:cover}
+.rec-photo-acts{display:flex;gap:8px;margin:-4px 0 12px}
+.rec-photo-acts .btn{flex:1;width:auto;min-height:44px;padding:8px 12px;font-size:15px;display:inline-flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;margin:0}
+.rec-photo-acts~.cp-pastebox{margin:-2px 0 12px}
 </style>
 <style id="avisos-config">
 /* Sino e engrenagem ao lado do perfil */
@@ -4604,6 +4619,26 @@ function recPhoto(r,size){
   return img?`<img class="rc-photo" src="${esc(img)}" alt="">`:`<span class="rc-art" style="--sz:${size||'40%'}">${recIcon(recCatOf(r),48)}</span>`;
 }
 
+/* Foto da receita: guarda a imagem inteira (sem cortar em quadrado) */
+async function recUsePhoto(blob,pasted){
+  let img;try{img=await compReadPhoto(blob)}catch(e){toast('Não consegui usar essa imagem');return}
+  if(rec.scr==='form'&&document.getElementById('rec_ph')){recSyncDraft();rec.img=img;recFormScr()}
+  else if(rec.scr==='view'){const h=recFind(rec.id);if(!h)return;h.r.img=img;persistJuntos();rec._keepY=true;recRender()}
+  else return;
+  toast(pasted?'Foto colada':'Foto adicionada');
+}
+async function recPastePhoto(){
+  try{
+    if(navigator.clipboard&&navigator.clipboard.read){
+      const items=await navigator.clipboard.read();
+      for(const it of items){const t=it.types.find(x=>/^image\//.test(x));if(t){await recUsePhoto(await it.getType(t),true);return}}
+      toast('Não há foto copiada. Copie uma foto e tente de novo.');return;
+    }
+  }catch(e){}
+  const box=document.getElementById('rec_pastebox');
+  if(box){box.hidden=false;box.focus();toast('Toque e segure na área tracejada e escolha Colar')}
+}
+
 function recOpen(opts){
   rec={...rec,scr:'home',id:null,mult:1,chk:new Set(),panel:null,...(opts||{})};
   recRender();
@@ -4779,11 +4814,12 @@ function recViewScr(){
   const nut=recNutrition(r),per=rec.nutPer==='porcao'&&base?base:1,kcal=nut.tot.kcal/per,rt=+r.rating||0;
   const cell=k=>`<div class="nt-c"><span>${k[2]}</span><b>${nut.counted?fmtNut(nut.tot[k[0]]/per,k[4]):'—'}<small>${k[3]}</small></b></div>`;
   recShell(`
-    <div class="rv-top">
-      <label class="rv-dish" title="${safeImg(r.img)?'Trocar foto':'Adicionar foto'}">${safeImg(r.img)?`<img src="${esc(safeImg(r.img))}" alt="">`:`<span class="rv-art">${recIcon(cat,96)}</span>`}
-        <span class="rv-photo-btn">${icon('plus',14)}${safeImg(r.img)?'Trocar foto':'Adicionar foto'}</span><input id="rec_vph" type="file" accept="image/*" hidden></label>
+    <div class="rv-top${safeImg(r.img)?' has-img':''}">
+      <label class="rv-dish" title="${safeImg(r.img)?'Trocar foto':'Adicionar foto'}">${safeImg(r.img)?`<img src="${esc(safeImg(r.img))}" alt="">`:`<span class="rv-art">${recIcon(cat,96)}</span>`}<input id="rec_vph" type="file" accept="image/*" hidden></label>
+      <div class="rv-photo-acts"><label class="rv-photo-btn" for="rec_vph">${icon('plus',14)}${safeImg(r.img)?'Trocar foto':'Adicionar foto'}</label><button type="button" class="rv-photo-btn" data-a="recphpaste">${icon('copy',14)}Colar foto</button></div>
     </div>
     <div class="rv-main">
+      <div id="rec_pastebox" class="cp-pastebox" contenteditable="true" hidden aria-label="Área para colar a foto">Toque e segure aqui e escolha Colar</div>
       <span class="rec-kicker">${esc(recCatName(cat))}${r.tipo?' · '+esc(r.tipo):''} · ${esc(f.name)}</span>
       <h1 class="rv-title">${esc(r.title)}${nut.counted&&kcal>0?`<span>, ${fmtNut(kcal,0)} kcal</span>`:''}</h1>
       ${r.desc?`<p class="rv-desc">${esc(r.desc)}</p>`:''}
@@ -4871,7 +4907,9 @@ function recFormScr(){
   recShell(`
     <header class="rec-head" style="padding-top:4px"><h1 style="font-size:28px">${r?'Editar receita':rec.imported?'Confira a receita':'Nova receita'}</h1></header>
     ${rec.imported?`<div class="rec-import-ok">${icon('check',18)}<div><b>Receita organizada</b><span>${jRecIngDraft.filter(x=>x.name).length} ingredientes · ${String(V.steps||'').split('\\n').filter(x=>x.trim()).length} etapas${V.notes?' · dica':''}. Confira cada campo, ajuste se precisar e toque em Salvar.</span></div></div>`:(r?'':`<button type="button" class="rec-import-btn" data-a="recpaste">${gi('sparkle','lime',36)}<span><b>Tem a receita em texto?</b><small>Cole e preencha tudo de uma vez</small></span>${icon('chev',16)}</button>`)}
-    <label class="rec-photo">${img?`<img src="${esc(img)}" alt="">`:`<span class="rc-art" style="--sz:22%">${recIcon(catNow,48)}</span><span>${icon('plus',16)} Adicionar foto do prato</span>`}<input id="rec_ph" type="file" accept="image/*" hidden></label>
+    <label class="rec-photo${img?' has-img':''}">${img?`<img src="${esc(img)}" alt="">`:`<span class="rc-art" style="--sz:22%">${recIcon(catNow,48)}</span><span>${icon('plus',16)} Adicionar foto do prato</span>`}<input id="rec_ph" type="file" accept="image/*" hidden></label>
+    <div class="rec-photo-acts"><label class="btn sec" for="rec_ph">${icon('plus',16)}${img?'Trocar foto':'Escolher foto'}</label><button type="button" class="btn sec" data-a="recphpaste">${icon('copy',16)}Colar foto</button></div>
+    <div id="rec_pastebox" class="cp-pastebox" contenteditable="true" hidden aria-label="Área para colar a foto">Toque e segure aqui e escolha Colar</div>
     ${img?`<button type="button" class="lnk" style="display:block;margin:-4px auto 12px;font-size:14px" data-a="recphrm">Remover foto</button>`:''}
     <div class="f"><label for="jr_title">Nome da receita</label><input class="inp" id="jr_title" value="${esc(V.title)}" placeholder="Ex.: Bolo de cenoura"></div>
     <div class="f"><span class="f-lbl">Categoria</span><div class="rec-catpick" id="jr_cat">${REC_CATS.filter(c=>c.id!=='all').map(c=>`<button type="button" class="${catNow===c.id?'on':''}" data-a="recfcat" data-k="${c.id}">${recIcon(c.id,18)}<span>${esc(c.name)}</span></button>`).join('')}</div></div>
@@ -6095,6 +6133,7 @@ document.addEventListener('click',e=>{
   if(a==='recfcat'){rec._fcat=k;document.querySelectorAll('#jr_cat button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));const ph=document.querySelector('.rec-photo .rc-art');if(ph)ph.innerHTML=recIcon(k,48);return}
   if(a==='recfdiff'){rec._fdiff=rec._fdiff===k?'':k;document.querySelectorAll('#jr_diff button').forEach(b=>b.classList.toggle('on',b.dataset.k===rec._fdiff));return}
   if(a==='recphrm'){recSyncDraft();rec.img='';recFormScr();return}
+  if(a==='recphpaste'){recPastePhoto();return}
   if(a==='recpaste'){if(!(J.receitas||[]).length){J.receitas=[{id:uid(),name:'Minhas receitas',recipes:[]}]}rec.panel=null;if(rec.scr==='form')recSyncDraft();rec.pasteFrom=rec.scr;rec.scr='paste';recRender();return}
   if(a==='recparse'){
     const txt=val('rec_paste');rec.pasteTxt=txt;
@@ -6234,12 +6273,13 @@ function updateAutoCategory(){
   }
 }
 document.addEventListener('paste',e=>{
-  if(!document.getElementById('cf_ph'))return;
+  const isComp=!!document.getElementById('cf_ph'),isRec=!isComp&&!!(document.getElementById('rec_ph')||document.getElementById('rec_vph'));
+  if(!isComp&&!isRec)return;
   const cd=e.clipboardData;if(!cd)return;
   const f=[...(cd.items||[])].find(x=>x.kind==='file'&&/^image\//.test(x.type));
   const file=f&&f.getAsFile();
-  if(file){e.preventDefault();compUsePhoto(file,true);return}
-  if(e.target&&e.target.id==='cf_pastebox'){e.preventDefault();toast('Não há imagem copiada. Copie uma foto e tente de novo.')}
+  if(file){e.preventDefault();if(isComp)compUsePhoto(file,true);else recUsePhoto(file,true);return}
+  if(e.target&&(e.target.id==='cf_pastebox'||e.target.id==='rec_pastebox')){e.preventDefault();toast('Não há imagem copiada. Copie uma foto e tente de novo.')}
 });
 document.addEventListener('change',async e=>{
   if(e.target.id==='cat'){kCatManual=true;const h=document.getElementById('cat_hint');if(h)h.style.display='none';return}
@@ -6253,8 +6293,7 @@ document.addEventListener('change',async e=>{
   if(e.target.id==='jcal_sel'){jCalMonth=e.target.value;jCalSheet();return}
   if(e.target.id==='ph'&&e.target.files[0]){pf=await readPhoto(e.target.files[0]);pvRender();return}
   if(e.target.id==='cf_ph'&&e.target.files[0]){await compUsePhoto(e.target.files[0]);return}
-  if(e.target.id==='rec_vph'&&e.target.files[0]){const h=recFind(rec.id);if(h){h.r.img=await readPhoto(e.target.files[0],480);persistJuntos();rec._keepY=true;recRender();toast('Foto adicionada')}return}
-  if(e.target.id==='rec_ph'&&e.target.files[0]){recSyncDraft();rec.img=await readPhoto(e.target.files[0],480);recFormScr();return}
+  if((e.target.id==='rec_vph'||e.target.id==='rec_ph')&&e.target.files[0]){await recUsePhoto(e.target.files[0]);return}
   if(e.target.id==='jr_folder'&&e.target.value==='__new'){recSyncDraft();rec._afterFolder='form';jRecFolderFormSheet();return}
   if(e.target.id==='jc_ph'&&e.target.files[0]){jCompImg=await readPhoto(e.target.files[0]);const pv=document.getElementById('jcpv');if(pv)pv.innerHTML=`<img src="${jCompImg}" alt="">`;return}
   if(e.target.id==='ec_ph'&&e.target.files[0]){ecImg=await readPhoto(e.target.files[0]);ecPaint();return}
@@ -6312,6 +6351,7 @@ document.addEventListener('input',e=>{
     const q=e.target.value;
     jLocTimer=setTimeout(()=>searchJLocations(q),380);
   }
+  if(e.target.id==='rec_pastebox'){const im=e.target.querySelector('img');if(im&&im.src){fetch(im.src).then(r=>r.blob()).then(b=>recUsePhoto(b,true)).catch(()=>toast('Não consegui usar essa imagem'))}else if(e.target.textContent.trim()&&!/Toque e segure/.test(e.target.textContent)){e.target.textContent='';toast('Isso não é uma imagem. Copie uma foto e tente de novo.')}return}
   if(e.target.id==='cf_pastebox'){const im=e.target.querySelector('img');if(im&&im.src){fetch(im.src).then(r=>r.blob()).then(b=>compUsePhoto(b,true)).catch(()=>toast('Não consegui usar essa imagem'))}else if(e.target.textContent.trim()&&!/Toque e segure/.test(e.target.textContent)){e.target.textContent='';toast('Isso não é uma imagem. Copie uma foto e tente de novo.')}return}
   if(e.target.id==='csearch'){compQ=e.target.value;const g=document.getElementById('compList');if(g)g.innerHTML=compListHtml()}
 });
