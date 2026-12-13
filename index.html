@@ -308,6 +308,47 @@ nav.tabs button.on{color:var(--acc-ink);background:var(--fill)}
 .ch-lbl{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .kall-top{display:flex;align-items:center;gap:8px;margin:2px 0 10px}
 .kall-top .kall-search{flex:1;margin:0}
+/* Linhas de gasto compactas */
+#main .krow{gap:8px;padding:4px 0}
+#main .krow .t div{font-size:13.5px;line-height:1.25}
+#main .krow .t span{font-size:11px;line-height:1.25}
+#main .krow .v{font-size:13.5px;gap:2px}
+#main .krow .tag{font-size:10px;padding:1px 6px}
+#main .kgrp-hd{padding:0 0 4px}
+#main .kgrp-hd .av{width:30px!important;height:30px!important;font-size:12px!important}
+#main .kgrp-hd-info b,#main .kgrp-tot{font-size:14.5px}
+#main .kgrp-hd-info small{font-size:11.5px}
+/* Botão "Categorias e resumo" e a folha do resumo */
+.ksum-btn{display:flex;align-items:center;gap:8px;width:100%;padding:10px 14px;margin-bottom:12px;border-radius:14px;background:var(--card);box-shadow:var(--shadow-sm);color:var(--ink);font-size:14px;font-weight:600;text-align:left}
+.ksum-btn span{flex:1}
+.ksum-btn small{font-size:12px;color:var(--mut);font-weight:500}
+.ksum-btn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.ksum-btn>svg:first-child{color:var(--acc-ink)}
+.ks-hd{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.ks-hd h2{margin:0;font-size:18px}
+.ks-hd .sheet-sub{margin:0;font-size:12.5px}
+.ks-hd>div{flex:1}
+.ks-tot{font-size:20px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.ks-box{background:var(--fill);border-radius:16px;padding:12px;margin-bottom:10px}
+.ks-box h4{margin:0 0 6px;font-size:13px;color:var(--mut);font-weight:600}
+.ks-box .donut{width:120px;height:120px}
+.ks-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.ks-tile{background:var(--fill);border-radius:14px;padding:9px 11px;min-width:0}
+.ks-tile span{display:block;font-size:11.5px;color:var(--mut)}
+.ks-tile b{display:block;font-size:16px;font-weight:700;margin-top:2px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ks-tile small{display:block;font-size:11px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ks-est{display:flex;justify-content:space-between;gap:8px;padding:5px 0;font-size:13.5px;border-top:.5px solid var(--line)}
+.ks-est:first-of-type{border-top:0}
+.ks-est b{font-weight:600;font-variant-numeric:tabular-nums}
+/* Detalhe e edição do gasto: sem blocos brancos, tudo em vidro/tons do app */
+.sheet.kview .kview-grid{background:none;padding:0!important;display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.sheet.kview .kview-row{flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:1px;background:var(--fill);border:0;border-radius:12px;padding:7px 10px;font-size:13px;min-width:0}
+.sheet.kview .kview-row span{font-size:11px}
+.sheet.kview .kview-row b{text-align:left;font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sheet.kview .kview-row b .av{width:18px!important;height:18px!important;font-size:9px!important}
+.sheet.kview .shared-banner,.sheet.kform .shared-banner,.sheet.kform .split-box{background:var(--fill);box-shadow:none}
+.sheet.kview .shared-p,.sheet.kform .shared-p{background:var(--fill2)}
+.sheet.kview .shared-p.me,.sheet.kform .shared-p.me{background:var(--acc-soft)}
 .sheet.mpick{width:min(360px,calc(100% - 32px));padding:16px 16px 18px;border-radius:var(--r-xl);animation:mpIn .28s var(--ios,ease) both}
 .ov.ov-center{align-items:center;padding:16px}
 @keyframes mpIn{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:none}}
@@ -475,7 +516,7 @@ nav.tabs button.on{color:var(--acc-ink);background:var(--fill)}
 /* Detalhe do gasto: todas as telas com a mesma altura e fonte menor, para caber sem rolar */
 #kallList .krow[hidden],#kallNone[hidden]{display:none!important}
 .kall-search{margin:2px 0 10px}
-.sheet.kview,.sheet.kform{height:min(632px,92dvh)}
+.sheet.kview,.sheet.kform{height:min(560px,92dvh)}
 .sheet.kview{display:flex;flex-direction:column}
 /* Formulário de gasto (novo/editar): mais compacto. Campos ficam em 16px para o iPhone não dar zoom ao tocar. */
 .sheet.kform h2{font-size:19px;margin-bottom:10px}
@@ -3444,6 +3485,40 @@ function donutSvg(parts,total){
   return`<svg viewBox="0 0 140 140" class="donut" role="img" aria-label="Gastos por categoria"><g transform="rotate(-90 70 70)"><circle cx="70" cy="70" r="${r}" fill="none" stroke="var(--fill)" stroke-width="18"/>${segs}</g>
     <text x="70" y="66" text-anchor="middle" font-size="11" fill="var(--mut)">Fatura</text><text x="70" y="84" text-anchor="middle" font-size="15" font-weight="700" fill="var(--ink)">${kfmt(total)}</text></svg>`;
 }
+/* Resumo do cartão no mês: categorias + números úteis (abre pelo botão "Categorias e resumo") */
+function cardSummarySheet(){
+  const cards=getCards(),card=cards[cc]||{n:'Cartão'},L=E(cur).filter(x=>x.cd===cc);
+  const tot=round2(sum(L,x=>+x.v)),mine=round2(sum(L.filter(x=>ME(x.w)),x=>+x.v)),third=round2(tot-mine);
+  const pend=round2(sum(L.filter(x=>!ME(x.w)&&!x.r),x=>+x.v));
+  const ci=KEYS.indexOf(cur),pk=ci>0?KEYS[ci-1]:null,prev=pk?sum(E(pk).filter(x=>x.cd===cc),x=>+x.v):0;
+  /* compras (divididas contam uma vez) */
+  const buys=new Map();L.forEach(x=>{const k=x.isShared&&x.sharedId?'s'+x.sharedId:'i'+x.id;if(!buys.has(k))buys.set(k,{d:x.d,est:x.est,v:0,cat:catOf(x)});buys.get(k).v+=+x.v||0});
+  const B=[...buys.values()],nB=B.length,avg=nB?tot/nB:0,big=B.slice().sort((a,b)=>b.v-a.v)[0];
+  const catMap={};L.forEach(x=>{const v=+x.v||0;if(v>0){const k=catOf(x);catMap[k]=(catMap[k]||0)+v}});
+  const catAll=Object.entries(catMap).sort((a,b)=>b[1]-a[1]),catTotal=sum(catAll,e=>e[1]);
+  const parts=catAll.slice(0,catAll.length>4?3:4).map(([cat,v],i)=>({cat,v,col:RING_COLORS[i]}));
+  if(catAll.length>4)parts.push({cat:'Outras',v:sum(catAll.slice(3),e=>e[1]),col:RING_COLORS[3]});
+  const estMap={};B.forEach(b=>{const k=b.est||'Outros';estMap[k]=(estMap[k]||0)+b.v});
+  const topEst=Object.entries(estMap).sort((a,b)=>b[1]-a[1]).slice(0,3);
+  /* parcelas que ainda vão cair nos próximos meses */
+  const fut=round2(sum(L.filter(x=>x.n>1&&x.pn<x.n),x=>(+x.v)*(x.n-x.pn)));
+  const tile=(l,v,sub)=>`<div class="ks-tile"><span>${l}</span><b>${v}</b>${sub?`<small>${sub}</small>`:''}</div>`;
+  document.getElementById('ov').innerHTML=`<div class="ov" data-a="close"><div class="sheet ksum" data-a="stop" role="dialog" aria-modal="true" aria-label="Resumo do cartão">
+    <div class="ks-hd">${logo(cc,34)}<div style="min-width:0"><h2>${esc(card.n)}</h2><div class="sheet-sub">Fatura de ${mlabel(cur).toLowerCase()}</div></div><b class="ks-tot">${brl(tot)}</b></div>
+    ${parts.length?`<div class="ks-box"><div class="donut-box">${ringsSvg(parts,catTotal)}
+      <div class="donut-leg">${parts.map(p=>`<div class="dl-row"><i style="background:${p.col}"></i><span>${esc(p.cat)}</span><b>${Math.round(p.v/catTotal*100)}%</b><small>${brl(p.v)}</small></div>`).join('')}</div></div></div>`:''}
+    <div class="ks-grid">
+      ${tile('Compras no mês',String(nB),`média de ${brl(avg)}`)}
+      ${tile('Comparado ao mês anterior',pk&&prev?(tot>=prev?'+':'−')+brl(Math.abs(tot-prev)):'—',pk&&prev?`${mlabel(pk)}: ${brl(prev)}`:'sem mês anterior')}
+      ${tile('Minha parte',brl(mine),tot?Math.round(mine/tot*100)+'% da fatura':'')}
+      ${tile('Terceiros',brl(third),pend>0?'falta receber '+brl(pend):third>0?'tudo reembolsado':'')}
+      ${tile('Maior compra',big?brl(big.v):'—',big?esc(big.d+(big.est?' · '+big.est:'')):'')}
+      ${tile('Parcelas futuras',brl(fut),fut>0?'já comprometido nos próximos meses':'nenhuma parcela pendente')}
+    </div>
+    ${topEst.length?`<div class="ks-box"><h4>Onde mais gastou</h4>${topEst.map(([n,v])=>`<div class="ks-est"><span>${esc(n)}</span><b>${brl(v)}</b></div>`).join('')}</div>`:''}
+    <button type="button" class="btn sec" data-a="close">Fechar</button>
+  </div></div>`;
+}
 /* Busca da tela "Todos os gastos": filtra as linhas já desenhadas (sem redesenhar, para não perder o foco) */
 function kallFilter(q){
   const terms=norm(q||'').split(/\s+/).filter(Boolean),rows=[...document.querySelectorAll('#kallList .krow')];
@@ -3464,7 +3539,7 @@ function vCartao(m,c){
   const totCard=sum(L,x=>+x.v),minhaCard=sum(myItems,x=>+x.v),outrosCard=sum(thirdItems,x=>+x.v);
   const fmtDt=x=>x.dt?fd(x.dt):(x._mk?x._mk.slice(5)+'/'+x._mk.slice(2,4):'');
   const row=(x,isThird,who)=>`<button type="button" class="krow" data-a="edit" data-t="k" data-id="${x.id}">
-      ${gi(catIc(catOf(x)),'lime',36)}
+      ${gi(catIc(catOf(x)),'lime',24)}
       <div class="t"><div>${esc(x.d)}</div><span>${[who,x.est,fmtDt(x),x.n>1?'parcela '+x.pn+'/'+x.n:'',x.isShared?'dividida':''].filter(Boolean).map(esc).join(' · ')}</span></div>
       <div class="v">${brl(x.v)}${isThird?`<span class="tag ${x.r?'g':'y'}" data-a="tgr" data-id="${x.id}" role="button" aria-label="${x.r?'Marcar como não reembolsado':'Marcar como reembolsado'}">${x.r?'Pago':'Cobrar'}</span>`:''}</div>
     </button>`;
@@ -3489,7 +3564,7 @@ function vCartao(m,c){
     const items=[...grp.values()];
     const allRow=x=>{const q=norm([x.d,x.est,catOf(x),x._who.join(' '),fmtDt(x),x.dt?fd(x.dt)+'/'+x.dt.slice(0,4):'',brl(x.v),String(x.v).replace('.',',')].join(' '));
       return`<button type="button" class="krow" data-a="edit" data-t="k" data-id="${x.id}" data-q="${esc(q)}" data-v="${x.v}">
-      ${gi(catIc(catOf(x)),'lime',36)}
+      ${gi(catIc(catOf(x)),'lime',24)}
       <div class="t"><div>${esc(x.d)}</div><span>${[x.est,fmtDt(x),x.n>1?'parcela '+x.pn+'/'+x.n:''].filter(Boolean).map(esc).join(' · ')}</span></div>
       <div class="v">${brl(x.v)}</div>
     </button>`};
@@ -3524,10 +3599,7 @@ function vCartao(m,c){
     <div class="ch-row"><div class="ch-amt">${brl(totCard)}</div>${deltaChip(totCard,prevTot,'',pk)}</div>
     <div class="ch-more">Ver todos os gastos ${CHEV_R}</div>
   </section>
-  ${parts.length?`<div class="card rise"><h3>Categorias <span>${catAll.length} ${catAll.length===1?'categoria':'categorias'}</span></h3>
-    <div class="donut-box">${ringsSvg(parts,catTotal)}
-      <div class="donut-leg">${parts.map(p=>`<div class="dl-row"><i style="background:${p.col}"></i><span>${esc(p.cat)}</span><b>${Math.round(p.v/catTotal*100)}%</b><small>${brl(p.v)}</small></div>`).join('')}</div>
-    </div></div>`:''}
+  ${L.length?`<button type="button" class="ksum-btn rise" data-a="ksum">${icon('chart',16)}<span>Categorias e resumo</span><small>${catAll.length?esc(catAll[0][0])+' '+Math.round(catAll[0][1]/catTotal*100)+'%':''}</small>${CHEV_R}</button>`:''}
   ${groupCard('__me',me,myItems,false,`<div class="kgrp-hd">${av(me,40)}<div class="kgrp-hd-info"><b>Meus gastos</b><small>${myItems.length} ${myItems.length===1?'lançamento':'lançamentos'}</small></div><div class="kgrp-tot">${brl(minhaCard)}</div></div>`)}
   ${[...thirdMap.values()].map(g=>{const tot=sum(g.items,x=>+x.v),open=sum(g.items.filter(x=>!x.r),x=>+x.v);
     return groupCard(g.name,g.name,g.items,true,`<div class="kgrp-hd">${av(g.name,40)}<div class="kgrp-hd-info"><b>${esc(g.name)}</b><small>${brl(tot)} · ${open>0?'falta receber '+brl(open):'tudo reembolsado'}</small></div><button type="button" class="tag v" data-a="ext" data-p="${esc(g.name)}">Extrato</button></div>`)}).join('')}
@@ -5315,6 +5387,7 @@ document.addEventListener('click',e=>{
   /* Navegação Wes/Lucas */
   if(a==='prev'){const i=KEYS.indexOf(cur);if(i>0)screenSwap(()=>{cur=KEYS[i-1];renderApp()},'back');return}
   if(a==='next'){const i=KEYS.indexOf(cur);if(i<KEYS.length-1)screenSwap(()=>{cur=KEYS[i+1];renderApp()},'fwd');return}
+  if(a==='ksum'){cardSummarySheet();return}
   if(a==='mpick'){openMonthPicker();return}
   if(a==='mpy'){mpYear+=+k;const b=document.getElementById('mpickBody');if(b)b.innerHTML=mpickHtml();return}
   if(a==='mpm'){const v=k;closeS();if(v!==cur){const dir=KEYS.indexOf(v)>KEYS.indexOf(cur)?'fwd':'back';screenSwap(()=>{cur=v;renderApp();window.scrollTo(0,0)},dir)}return}
