@@ -1733,6 +1733,33 @@ html,body{overscroll-behavior-y:contain}
 .fm-chip{flex:none;height:34px;padding:0 14px;border-radius:99px;border:0;background:var(--card);color:var(--ink);font:inherit;font-size:13.5px;font-weight:600;white-space:nowrap;box-shadow:inset 0 0 0 1px var(--line);scroll-snap-align:start;transition:background .2s,color .2s,transform .2s}
 .fm-chip:active{transform:scale(.96)}
 .fm-chip.on{background:var(--acc);color:var(--on-acc);box-shadow:none}
+/* Comparações do casal */
+.fm-kgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+@media (min-width:760px){.fm-kgrid{grid-template-columns:repeat(4,1fr)}}
+.fm-kt{position:relative;display:flex;flex-direction:column;gap:2px;min-width:0;padding:12px 12px 13px;border-radius:var(--r-lg);background:var(--card);box-shadow:var(--shadow)}
+.fm-kt small{font-size:12px;color:var(--mut);font-weight:600}
+.fm-kt b{font-size:22px;font-weight:700;letter-spacing:-.02em;line-height:1.15;overflow-wrap:anywhere}
+.fm-kt span:not(.fm-kt-ic){font-size:12px;color:var(--mut);line-height:1.3}
+.fm-kt-ic{position:absolute;top:10px;right:10px;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--neg-soft);color:var(--neg-ink)}
+.fm-kt-ic svg{display:block}
+.fm-qcmp{display:flex;flex-direction:column;gap:2px;padding:6px 12px;border-radius:var(--r-lg);background:var(--card);box-shadow:var(--shadow)}
+.fm-qrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;font-size:14.5px}
+.fm-qrow+.fm-qrow{border-top:1px solid var(--line)}
+.fm-rb small{font-size:11.5px;color:var(--mut);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.fm-mbars{display:flex;align-items:flex-end;gap:6px;height:150px;padding:10px 12px 8px;border-radius:var(--r-lg);background:var(--card);box-shadow:var(--shadow);overflow-x:auto;scrollbar-width:none}
+.fm-mbar{flex:1 0 24px;max-width:46px;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px}
+.fm-mbar i{display:block;width:100%;max-width:26px;border-radius:7px 7px 3px 3px;background:var(--acc-soft)}
+.fm-mbar.rec i{background:var(--acc)}
+.fm-mbar b{font-size:12px;font-variant-numeric:tabular-nums}
+.fm-mbar small{font-size:10.5px;color:var(--mut);white-space:nowrap}
+.fm-tytab{padding:4px 12px;border-radius:var(--r-lg);background:var(--card);box-shadow:var(--shadow)}
+.fm-tyh,.fm-tyr{display:grid;grid-template-columns:1.1fr 1fr 1fr;gap:8px;align-items:center;padding:9px 0}
+.fm-tyh{font-size:13px;font-weight:600}
+.fm-tyh span[style]{box-shadow:inset 0 -2px 0 var(--pc);padding-bottom:3px;justify-self:start}
+.fm-tyr{border-top:1px solid var(--line);font-size:14.5px}
+.fm-tyr span:not(:first-child){display:flex;align-items:baseline;gap:6px}
+.fm-tyr b{font-size:17px;font-variant-numeric:tabular-nums}
+.fm-tyr small{font-size:12px;color:var(--mut)}
 </style>
 </head>
 <body>
@@ -6811,7 +6838,7 @@ function fmFromApi(x,type){
 function fmCompact(t){
   const o={k:t.k,type:t.type,title:t.title,year:t.year||'',poster:t.poster||'',genres:(t.genres||[]).slice(0,6)};
   if(t.id)o.id=t.id;if(t.orig&&t.orig!==t.title)o.orig=t.orig;if(t.backdrop)o.backdrop=t.backdrop;
-  if(t.overview)o.overview=t.overview.slice(0,900);if(t.runtime)o.runtime=t.runtime;if(t.seasons)o.seasons=t.seasons;
+  if(t.overview)o.overview=t.overview.slice(0,900);if(t.runtime)o.runtime=t.runtime;if(t.seasons)o.seasons=t.seasons;if(t.eps)o.eps=t.eps;
   if(t.director&&t.director.length)o.director=t.director;if(t.manual)o.manual=true;
   return o;
 }
@@ -7140,6 +7167,55 @@ function fmStatsData(){
   const both=Object.keys(F.titles).map(k=>({k,a:fmAvg(F.wes.rate[k]),b:fmAvg(F.lucas.rate[k])})).filter(x=>x.a&&x.b).map(x=>({...x,d:Math.abs(x.a-x.b)}));
   return{per,both,together:fmTogether()};
 }
+/* Comparações do casal (aba Nós dois) */
+const fmHM=m=>{m=Math.round(m);const h=Math.floor(m/60),r=m%60;return h?`${h}h${r?' '+r+'min':''}`:`${r}min`};
+const fmMonthL=k=>{const[y,m]=k.split('-').map(Number);return`${FM_MN[m-1]}${y!==new Date().getFullYear()?' '+y:''}`};
+function fmCompareHtml2(S2){
+  const{both,together}=S2,W='wes',L='lucas';
+  const tile=(lab,big,sub,ic)=>`<div class="fm-kt">${ic?`<span class="fm-kt-ic">${icon(ic,16)}</span>`:''}<small>${lab}</small><b>${big}</b>${sub?`<span>${sub}</span>`:''}</div>`;
+  const pair=(a,b)=>`<span class="fm-pair"><span style="--pc:${fmCol(W)}">${a?fmN(a):'—'}</span><span style="--pc:${fmCol(L)}">${b?fmN(b):'—'}</span></span>`;
+  const need='Aparece quando os dois avaliarem o mesmo título.';
+  /* 1. Sintonia */
+  const md=both.length?both.reduce((a,x)=>a+x.d,0)/both.length:0;
+  const sint=both.length?tile('Sintonia',`${Math.round(100-md/4*100)}%`,`em ${both.length} ${both.length===1?'título avaliado':'títulos avaliados'} pelos dois`,'heart'):tile('Sintonia','—',need,'heart');
+  /* 3. Mais exigente */
+  let exig;
+  if(both.length){
+    const aw=both.reduce((a,x)=>a+x.a,0)/both.length,al=both.reduce((a,x)=>a+x.b,0)/both.length,df=Math.abs(aw-al);
+    exig=df<0.05?tile('Mais exigente','Empate','vocês dão notas parecidas nos mesmos títulos','star')
+      :tile('Mais exigente',esc(fmName(aw<al?W:L)),`dá em média ${fmN(df)} a menos nos mesmos títulos`,'star');
+  }else exig=tile('Mais exigente','—',need,'star');
+  /* 5. Horas juntos */
+  const tg=together.map(k=>F.titles[k]).filter(Boolean),tm=tg.filter(t=>t.type!=='tv'),ts=tg.filter(t=>t.type==='tv');
+  const mins=tm.reduce((a,t)=>a+(+t.runtime||0),0),noRun=tm.filter(t=>!(+t.runtime)).length;
+  const hrs=tile('Tempo juntos',tm.length?fmHM(mins):'—',[tm.length?`${tm.length} ${tm.length===1?'filme':'filmes'}`:'',ts.length?`${ts.length} ${ts.length===1?'série':'séries'}`:'',noRun?`${noRun} sem duração conhecida`:''].filter(Boolean).join(' · ')||'Marquem um filme como visto juntos.','film');
+  /* 8. Gênero do casal */
+  const gc={};tg.forEach(t=>(t.genres||[]).forEach(g=>{gc[g]=(gc[g]||0)+1}));
+  const gl=Object.entries(gc).sort((a,b)=>b[1]-a[1]);
+  const gen=gl.length?tile('Gênero do casal',esc(gl[0][0]),gl.slice(1,3).length?'depois: '+gl.slice(1,3).map(g=>esc(g[0])).join(', '):`${gl[0][1]} ${gl[0][1]===1?'título':'títulos'} juntos`,'users'):tile('Gênero do casal','—','Aparece quando vocês virem algo juntos.','users');
+  /* 2. Pergunta por pergunta */
+  const qAvg=(u,i)=>{const l=fmRated(u).map(x=>+x.r.q[i]);return l.length?l.reduce((a,b)=>a+b,0)/l.length:0};
+  const anyR=FM_PEOPLE.some(u=>fmRated(u).length);
+  const qs=anyR?`<div class="fm-qcmp">${FM_Q.map((q,i)=>{const a=qAvg(W,i),b=qAvg(L,i);return`<div class="fm-qrow"><span>${q.l}</span>${pair(a,b)}</div>`}).join('')}</div>`:'<p class="fm-note">Aparece quando vocês avaliarem algum título.</p>';
+  /* 4. Melhor e pior vistos juntos */
+  const tset=new Set(together),bj=both.filter(x=>tset.has(x.k)).map(x=>({...x,m:(x.a+x.b)/2})).sort((a,b)=>b.m-a.m);
+  const mini=(k,lab,x)=>{const t=F.titles[k];return`<button type="button" class="fm-mrow" data-a="fmview" data-id="${esc(k)}"><span class="fm-rp sm">${fmPoster(t,'w92')}</span><span class="fm-rb"><small>${lab}</small><b>${esc(t.title)}</b></span>${pair(x.a,x.b)}</button>`};
+  const bw=bj.length?`<div class="fm-list">${mini(bj[0].k,'Melhor',bj[0])}${bj.length>1?mini(bj[bj.length-1].k,'Pior',bj[bj.length-1]):''}</div>`:'<p class="fm-note">Aparece quando vocês virem um título juntos e os dois avaliarem.</p>';
+  /* 6. Por mês */
+  const mc={};together.forEach(k=>{const d=(fmDateOf(W,k)||fmDateOf(L,k)).slice(0,7);if(d)mc[d]=(mc[d]||0)+1});
+  const mk=Object.keys(mc).sort().slice(-12),mmax=Math.max(1,...mk.map(k=>mc[k]));
+  const rec=Object.entries(mc).sort((a,b)=>b[1]-a[1]||b[0].localeCompare(a[0]))[0];
+  const months=mk.length?`<div class="fm-mbars" role="img" aria-label="Títulos vistos juntos por mês">${mk.map(k=>`<div class="fm-mbar${rec&&k===rec[0]?' rec':''}"><b>${mc[k]}</b><i style="height:${Math.max(6,Math.round(mc[k]/mmax*100))}%"></i><small>${fmMonthL(k)}</small></div>`).join('')}</div>${rec?`<p class="fm-note">Mês recorde: <b>${fmMonthL(rec[0])}</b>, com ${rec[1]} ${rec[1]===1?'título':'títulos'}.</p>`:''}`:'<p class="fm-note">Aparece quando vocês marcarem algo como visto juntos.</p>';
+  /* 7. Filmes e séries */
+  const ty=(u,tv)=>{const ks=fmSeenKeys(u).filter(k=>(F.titles[k].type==='tv')===tv),r=ks.map(k=>fmAvg(F[u].rate[k])).filter(Boolean);return{n:ks.length,a:r.length?r.reduce((a,b)=>a+b,0)/r.length:0}};
+  const cell=x=>`<span><b>${x.n}</b><small>${x.a?fmN(x.a)+'★':'sem nota'}</small></span>`;
+  const types=`<div class="fm-tytab"><div class="fm-tyh"><span></span>${FM_PEOPLE.map(u=>`<span style="--pc:${fmCol(u)}">${esc(fmName(u))}</span>`).join('')}</div>${[['Filmes',false],['Séries',true]].map(([l,tv])=>`<div class="fm-tyr"><span>${l}</span>${FM_PEOPLE.map(u=>cell(ty(u,tv))).join('')}</div>`).join('')}</div>`;
+  return`<div class="fm-kgrid">${sint}${exig}${hrs}${gen}</div>
+    ${fmSec('Pergunta por pergunta',null,`${qs}${anyR?`<p class="fm-note">Média de cada um em todas as avaliações.</p>`:''}`)}
+    ${fmSec('Melhor e pior vistos juntos',null,bw)}
+    ${fmSec('Vistos juntos por mês',null,months)}
+    ${fmSec('Filmes e séries',null,types)}`;
+}
 function fmChart(){
   const months={};
   FM_PEOPLE.forEach(u=>fmRated(u).forEach(x=>{const d=fmDateOf(u,x.k).slice(0,7);if(!d)return;months[d]=months[d]||{};const m=months[d][u]=months[d][u]||{s:0,n:0};m.s+=x.v;m.n++}));
@@ -7173,6 +7249,7 @@ function fmStatsHtml(){
   const hist=FM_PEOPLE.flatMap(u=>fmRated(u).map(x=>({...x,u}))).sort((a,b)=>(b.r.at||0)-(a.r.at||0)).slice(0,12);
   const chart=fmChart();
   return`${head}
+    ${fmCompareHtml2(S2)}
     ${fmSec('Mais bem avaliados',null,`<div class="fm-cols">${top}</div>`)}
     ${fmSec('Opiniões mais parecidas',null,similar.length?`<div class="fm-list">${similar.map(x=>mini(x.k,pair(x))).join('')}</div>`:'<p class="fm-note">Quando os dois avaliarem o mesmo título, ele aparece aqui.</p>')}
     ${fmSec('Maiores divergências',null,diverge.length?`<div class="fm-list">${diverge.map(x=>mini(x.k,`${pair(x)}<span class="fm-diff">${fmN(x.d)}</span>`)).join('')}</div>`:`<p class="fm-note">${both.length?'Até agora vocês deram notas iguais em tudo.':'Quando os dois avaliarem o mesmo título, ele aparece aqui.'}</p>`)}
