@@ -1923,8 +1923,8 @@ html.pc .fm-grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
 
 /* Calendário do casal em tela cheia: mês grande à esquerda, eventos à direita */
 html.pc .ov:has(>.jcal-sheet){padding:0}
-html.pc .sheet.jcal-sheet{width:100%;max-width:none;height:100dvh;max-height:none;margin:0;border-radius:0;padding:28px var(--pc-pad);
-  display:grid;grid-template-columns:minmax(0,1.7fr) minmax(300px,1fr);grid-template-rows:minmax(0,1fr);gap:32px;align-items:stretch;overflow:hidden}
+html.pc .sheet.jcal-sheet{width:100%;max-width:none;height:100dvh;max-height:none;margin:0;border-radius:0;padding:28px var(--pc-pad);background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none;
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,360px);grid-template-rows:minmax(0,1fr);gap:32px;align-items:stretch;overflow:hidden}
 html.pc .sheet.jcal-sheet::before{display:none}
 html.pc .jcal-main{display:flex;flex-direction:column;min-height:0}
 html.pc .jcal-side{display:flex;flex-direction:column;min-height:0;max-height:100%;overflow-y:auto;padding-top:2px}
