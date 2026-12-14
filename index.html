@@ -1841,8 +1841,8 @@ html,body{overscroll-behavior-y:contain}
    VERSÃO PC — só vale quando <html> tem a classe "pc" (mouse + tela >= 900px).
    No celular estas regras não se aplicam e as colunas .pc-col somem (display:contents).
    ========================================================================== */
-.pc-split,.pc-col{display:contents}
-.pc-arrow{display:none}
+.pc-split,.pc-col,.jcal-main,.jcal-side{display:contents}
+.pc-arrow,.cal-day-evs{display:none}
 
 html.pc{--pc-side:120px}
 html.pc body{background:var(--bg2)}
@@ -1863,9 +1863,12 @@ html.pc .tab-plus:hover{filter:brightness(1.06)}
 html.pc .item:hover,html.pc .krow:hover,html.pc .yr-row:hover,html.pc .ksum-btn:hover{background:var(--fill2)}
 html.pc .ctile:hover,html.pc .cp-card:hover,html.pc .j-info-card:hover,html.pc .fc:hover,html.pc .fm-chip:hover{filter:brightness(.98);transform:translateY(-1px)}
 
-/* Tela Mês: os widgets se espalham em 4 colunas (grande = 2, pequeno = 1) */
-html.pc .wgrid{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;align-items:start;grid-auto-flow:row dense}
+/* Tela Mês: os widgets se espalham em 4 colunas (grande = 2, pequeno = 1).
+   Cada card ocupa só a altura que precisa e o próximo encaixa logo abaixo (estilo mural),
+   sem buracos entre cards de alturas diferentes. A altura de cada um é medida no script do fim. */
+html.pc .wgrid{grid-template-columns:repeat(4,minmax(0,1fr));column-gap:16px;row-gap:0;grid-auto-rows:4px;align-items:start;grid-auto-flow:row dense}
 html.pc .wslot.w-lg{grid-column:span 2}
+html.pc .wgrid>.wslot>.card,html.pc .wgrid>.wslot>section,html.pc .wgrid>.wslot>div:not(.w-ctrl),html.pc .wgrid>.wslot>button:not(.w-ctrl){height:auto}
 html.pc .w-edit-btn{max-width:320px;margin-left:auto;margin-right:auto}
 
 /* Cartões e Anual: duas colunas (resumo fixo à esquerda, lista à direita) */
@@ -1887,8 +1890,56 @@ html.pc .j-info-cards{grid-template-columns:repeat(4,minmax(0,1fr))}
 
 /* Janelas (folhas) um pouco maiores no PC */
 html.pc .sheet{width:min(600px,100%)}
-/* Mercado e Receitas abrem numa janela mais larga */
-html.pc .mkt-shell{width:min(920px,100%)}
+
+/* Receitas, Filmes e Mercado abrem em tela cheia no PC, com o conteúdo centralizado */
+html.pc{--pc-max:1180px;--pc-pad:max(32px,calc((100% - var(--pc-max)) / 2))}
+html.pc .ov.mkt-ov{padding:0}
+html.pc .mkt-shell{width:100%;max-width:none;height:100dvh;margin:0;border-radius:0}
+html.pc .mkt-bar,html.pc .rec-bar{padding-left:var(--pc-pad);padding-right:var(--pc-pad)}
+html.pc .rec-body{padding-left:var(--pc-pad);padding-right:var(--pc-pad)}
+html.pc .rec-shell.view .rec-body,html.pc .fm-shell.view .rec-body{padding-left:0;padding-right:0}
+/* Formulários e telas de ajuste ficam numa coluna mais estreita */
+html.pc .rec-shell:is(.form,.paste,.nut,.nutedit,.rate){--pc-pad:max(32px,calc((100% - 760px) / 2))}
+html.pc .rec-panel{max-width:560px;margin:0 auto}
+/* Receitas */
+html.pc .rec-brand{margin:18px 0 14px;border-radius:22px;padding:16px 18px}
+html.pc .rec-cats{margin-left:0;margin-right:0;padding-left:2px;padding-right:2px}
+html.pc .rc-grid.wide{grid-template-columns:repeat(auto-fill,minmax(340px,1fr))}
+html.pc .rc-grid.sq{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
+html.pc .rec-shell.view:not(.fm-shell) .rec-body{display:grid;grid-template-columns:minmax(320px,440px) minmax(0,1fr);gap:36px;align-items:start;padding:76px var(--pc-pad) 40px}
+html.pc .rec-shell.view:not(.fm-shell) .rv-top{position:sticky;top:0;margin:0;border-radius:28px;overflow:hidden}
+html.pc .rec-shell.view:not(.fm-shell) .rv-dish{height:auto;aspect-ratio:1}
+html.pc .rec-shell.view:not(.fm-shell) .rv-top.has-img .rv-dish img{min-height:0;max-height:none;height:100%;object-fit:cover}
+html.pc .rec-shell.view:not(.fm-shell) .rv-photo-acts{bottom:20px}
+html.pc .rec-shell.view:not(.fm-shell) .rv-main{margin-top:0;border-radius:28px;background:var(--card);padding:28px 30px 30px}
+html.pc .rec-shell.view:not(.fm-shell) .rec-bar{padding-left:var(--pc-pad);padding-right:var(--pc-pad)}
+/* Filmes */
+html.pc .fm-hero,html.pc .fm-main{padding-left:var(--pc-pad);padding-right:var(--pc-pad)}
+html.pc .fm-shell .rec-panel{max-width:560px}
+html.pc .fm-rail{grid-auto-columns:150px}
+html.pc .fm-grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+
+/* Calendário do casal em tela cheia: mês grande à esquerda, eventos à direita */
+html.pc .ov:has(>.jcal-sheet){padding:0}
+html.pc .sheet.jcal-sheet{width:100%;max-width:none;height:100dvh;max-height:none;margin:0;border-radius:0;padding:28px var(--pc-pad);background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none;
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,360px);grid-template-rows:minmax(0,1fr);gap:32px;align-items:stretch;overflow:hidden}
+html.pc .sheet.jcal-sheet::before{display:none}
+html.pc .jcal-main{display:flex;flex-direction:column;min-height:0}
+html.pc .jcal-side{display:flex;flex-direction:column;min-height:0;max-height:100%;overflow-y:auto;padding-top:2px}
+html.pc .jcal-side>.btn{flex:none}
+html.pc .jcal-sheet .cal-min-head .msel{max-width:280px}
+html.pc .jcal-sheet .cal-month-grid{flex:1;min-height:0;grid-auto-rows:minmax(0,1fr);grid-template-rows:auto;gap:6px;padding:14px;margin:0}
+html.pc .jcal-sheet .cal-wday{padding:4px 0 8px;font-size:13px}
+html.pc .jcal-sheet .cal-day-btn{width:100%;height:100%;min-height:72px;aspect-ratio:auto;border-radius:14px;margin:0;padding:8px 9px;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:4px;text-align:left;font-size:15px;overflow:hidden}
+html.pc .jcal-sheet .cal-day-btn:hover{background:var(--fill2)}
+html.pc .jcal-sheet .cal-day-btn.sel{background:var(--acc-soft);color:var(--ink);box-shadow:inset 0 0 0 2px var(--acc)}
+html.pc .jcal-sheet .cal-day-btn.today{color:var(--acc-ink)}
+html.pc .jcal-sheet .cal-day-btn .dot{display:none}
+html.pc .jcal-sheet .cal-day-btn .cnt{top:8px;right:8px}
+html.pc .jcal-sheet .cal-day-evs{display:flex;flex-direction:column;gap:3px;width:100%;min-width:0}
+html.pc .jcal-sheet .cal-day-evs i{font-style:normal;font-size:11.5px;font-weight:600;line-height:1.25;padding:2px 6px;border-radius:6px;color:var(--ink);
+  background:color-mix(in srgb,var(--ec,var(--acc)) 22%,transparent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.pc .jcal-sheet .cal-day-evs i.more{background:none;color:var(--mut);padding-left:2px}
 /* Telas vazias não esticam o botão por toda a largura */
 html.pc .cp-empty,html.pc .j-empty{max-width:560px;margin-left:auto;margin-right:auto}
 
@@ -4736,7 +4787,8 @@ function jCalSheet(){
     });
   }
 
-  document.getElementById('ov').innerHTML=`<div class="ov" data-a="close"><div class="sheet" data-a="stop">
+  document.getElementById('ov').innerHTML=`<div class="ov" data-a="close"><div class="sheet jcal-sheet" data-a="stop">
+    <div class="jcal-main">
     <div class="cal-min-head">
       <button type="button" class="cal-min-nav" data-a="jcalnav" data-dir="-1" aria-label="Mês anterior"><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button>
       <label class="msel" style="background:var(--soft);color:var(--ink);border:1px solid var(--line)"><select id="jcal_sel">${monthOpts}</select>${MN[m-1]} ${y}<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></label>
@@ -4750,9 +4802,10 @@ function jCalSheet(){
         const day=i+1,iso=ymd(y,m,day),evs=getEventsForDate(iso),sel=iso===jSelectedDate;
         const dotCol=evs.length?getJEventColor(evs[0],0,evs.length).hex:'';
         const isT=iso===todayISO();
-        return`<button type="button" class="cal-day-btn ${sel?'sel':''} ${evs.length?'has':''} ${isT?'today':''}" ${dotCol?`style="--dc:${dotCol}"`:''} data-a="jday" data-date="${iso}" aria-label="${day}${evs.length?', '+evs.length+(evs.length===1?' evento':' eventos'):''}">${day}${evs.length?`<span class="dot"></span>`:''}${evs.length>1?`<span class="cnt">${evs.length}</span>`:''}</button>`;
+        return`<button type="button" class="cal-day-btn ${sel?'sel':''} ${evs.length?'has':''} ${isT?'today':''}" ${dotCol?`style="--dc:${dotCol}"`:''} data-a="jday" data-date="${iso}" aria-label="${day}${evs.length?', '+evs.length+(evs.length===1?' evento':' eventos'):''}">${day}${evs.length?`<span class="dot"></span>`:''}${evs.length>1?`<span class="cnt">${evs.length}</span>`:''}${evs.length?`<span class="cal-day-evs" aria-hidden="true">${evs.slice(0,3).map((ev,j)=>`<i style="--ec:${getJEventColor(ev,j,evs.length).hex}">${esc(ev.title||'Evento')}</i>`).join('')}${evs.length>3?`<i class="more">+${evs.length-3}</i>`:''}</span>`:''}</button>`;
       }).join('')}
     </div>
+    </div><div class="jcal-side">
 
     ${monthEvents.length?`
       <div class="chips">${['Todos',...getJAllCats()].map(c=>`<button type="button" class="fc ${jCalCatFilter===c?'on':''}" data-a="jcalcat" data-cat="${esc(c)}">${esc(c)}</button>`).join('')}</div>
@@ -4760,7 +4813,7 @@ function jCalSheet(){
     `:''}
     <button type="button" class="btn" style="margin-top:8px" data-a="jnewday" data-date="${jSelectedDate}">+ Novo evento</button>
     <button type="button" class="btn sec" style="margin-top:8px" data-a="close">Fechar</button>
-  </div></div>`;
+  </div></div></div>`;
 }
 
 
@@ -8151,7 +8204,12 @@ fmCardPaint();
     const win=doc.defaultView;
     const css=doc.createElement('style');
     css.textContent='.pc-arrow{position:fixed;z-index:9999;display:flex;align-items:center;justify-content:center;width:34px;height:34px;margin:0;padding:0;border:0;border-radius:50%;background:#fff;color:#1c1c1e;box-shadow:0 4px 14px rgba(0,0,0,.18),0 0 0 .5px rgba(0,0,0,.08);opacity:0;pointer-events:none;transition:opacity .15s,transform .15s;cursor:pointer}.dark .pc-arrow{background:#2c2c2e;color:#f2f2f7}.pc-arrow svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}.pc-arrow.show{opacity:1;pointer-events:auto}.pc-arrow:hover{transform:scale(1.08)}.pc-dragging,.pc-dragging *{cursor:grabbing!important;user-select:none}';
-    if(frame)(doc.head||doc.documentElement).appendChild(css);
+    if(frame){
+      css.textContent+='html.pc-host #app-container,html.pc-host .max-w-\\[480px\\]{max-width:880px!important}';
+      (doc.head||doc.documentElement).appendChild(css);
+      const sync=()=>doc.documentElement.classList.toggle('pc-host',isPC());
+      sync();window.addEventListener('pcmodechange',sync);
+    }
     const mk=(dir,svg)=>{const b=doc.createElement('button');b.type='button';b.className='pc-arrow';b.dataset.dir=dir;b.setAttribute('aria-label',dir<0?'Ver anteriores':'Ver próximos');b.innerHTML=svg;doc.body.appendChild(b);return b};
     let L=null,R=null,cur=null,hideT=0;
     const ensure=()=>{if(!L||!L.isConnected)L=mk(-1,CL);if(!R||!R.isConnected)R=mk(1,CR)};
@@ -8221,6 +8279,105 @@ fmCardPaint();
   });
   new MutationObserver(hookFrames).observe(document.body,{childList:true,subtree:true});
   hookFrames();
+})();
+</script>
+<script>/* ===== Versão PC: tela Mês sem buracos entre os cards =====
+   No PC os widgets ficam numa grade de 4 colunas com linhas de 4px. Cada card recebe a quantidade de
+   linhas exata da sua altura, então o card seguinte encaixa logo abaixo do anterior (estilo mural). */
+(function(){
+  const GAP=16,ROW=4;
+  const isPC=()=>document.documentElement.classList.contains('pc');
+  let raf=0;
+  function lay(){
+    raf=0;
+    document.querySelectorAll('.wgrid').forEach(g=>{
+      g.querySelectorAll(':scope>.wslot').forEach(sl=>{
+        if(!isPC()){if(sl.style.gridRowEnd)sl.style.gridRowEnd='';return}
+        const h=sl.getBoundingClientRect().height;
+        const n='span '+Math.max(1,Math.ceil((h+GAP)/ROW));
+        if(sl.style.gridRowEnd!==n)sl.style.gridRowEnd=n;
+      });
+    });
+  }
+  const queue=()=>{if(!raf)raf=requestAnimationFrame(lay)};
+  const ro=typeof ResizeObserver==='function'?new ResizeObserver(queue):null;
+  const watch=()=>{document.querySelectorAll('.wgrid>.wslot').forEach(sl=>{if(!sl.__pcRo&&ro){sl.__pcRo=true;ro.observe(sl)}});queue()};
+  new MutationObserver(watch).observe(document.getElementById('app'),{childList:true,subtree:true});
+  window.addEventListener('pcmodechange',queue);window.addEventListener('resize',queue);
+  watch();
+})();
+</script>
+<script>/* ===== Botão "voltar" do navegador e do celular =====
+   Antes o app não guardava nenhum passo no histórico do navegador, então o "voltar" (botão do navegador,
+   botão do mouse ou gesto do Android) saía do app na hora. Agora o "voltar" faz o mesmo que a seta "<"
+   da tela aberta: fecha Filmes, Receitas, Mercado, Calendário e janelas, um passo por vez.
+   Só quando não há mais nada aberto o app pergunta se você quer mesmo sair. Vale no PC e no celular. */
+(function(){
+  if(!window.history||!history.pushState)return;
+  const ME='finBack';
+  const st=()=>history.state&&history.state[ME];
+  let leaving=false;
+  const logged=()=>{try{return !!currentUser}catch(e){return false}};
+  try{if(!st())history.replaceState({[ME]:'root'},'')}catch(e){}
+  /* Um passo "guarda" acima do app: o "voltar" para nele e o app decide o que fazer */
+  function arm(){if(leaving||!logged())return;if(st()!=='guard'){try{history.pushState({[ME]:'guard'},'')}catch(e){}}}
+  ['pointerdown','keydown','touchstart'].forEach(t=>document.addEventListener(t,arm,{capture:true,passive:true}));
+  const vis=el=>!!el&&!el.classList.contains('hidden')&&el.getClientRects().length>0;
+  const tap=el=>{if(!el)return false;el.click();return true};
+  /* Mercado roda num quadro à parte, com telas e janelas próprias */
+  function mercadoBack(fr){
+    let d;try{d=fr.contentDocument}catch(e){return false}if(!d)return false;
+    const g=id=>d.getElementById(id);
+    if(vis(g('confirm-modal'))){const b=g('confirm-modal').querySelector('button');const all=g('confirm-modal').querySelectorAll('button');return tap(all.length>1?all[0]:b)}
+    for(const[m,b]of[['quick-edit-modal','close-quick-edit-btn'],['manager-modal','close-manager-btn'],['receipt-modal','close-receipt-btn'],['new-list-modal','close-new-list-btn']])
+      if(vis(g(m)))return tap(g(b));
+    if(vis(g('bag-view')))return tap(g('bag-back-catalog-btn'))||tap(g('close-bag-btn'));
+    if(vis(g('catalog-view')))return tap(g('back-to-home-btn'));
+    return false;
+  }
+  function inAppBack(){
+    const tk=document.getElementById('fmTkOv');
+    if(tk){document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));return true}
+    const ov=document.getElementById('ov');
+    const top=ov&&[...ov.children].filter(n=>n.classList&&n.classList.contains('ov')&&!n.classList.contains('closing')).pop();
+    if(top){
+      if(top.querySelector('[data-a="appexit"]')){leave();return true}
+      const fr=top.querySelector('iframe');
+      if(fr&&mercadoBack(fr))return true;
+      const sh=top.querySelector('.mkt-shell:not(.ghost)');
+      if(sh){
+        const scrim=sh.querySelector('.rec-panel-host .rec-scrim');if(scrim)return tap(scrim);
+        const b=sh.querySelector('.rec-bar .mkt-back,.rec-bar .rec-round[data-a$="back"],.mkt-bar .mkt-back');
+        if(b)return tap(b);
+      }
+      const sub=top.querySelector('[data-a="jbackcal"],[data-a="extback"]');if(sub)return tap(sub);
+      closeS();return true;
+    }
+    const bl=document.querySelector('#app .back-link');if(bl)return tap(bl);
+    return false;
+  }
+  function askExit(){
+    confirmSheet('Sair do Minhas Finanças?','Você vai sair do app. Para continuar aqui, toque em Cancelar.','Sair','data-a="appexit"');
+  }
+  function leave(){
+    leaving=true;
+    try{history.back()}catch(e){}
+    /* Se não houver página anterior (app aberto direto), o navegador fica onde está */
+    setTimeout(()=>{
+      if(document.hidden)return;
+      leaving=false;closeS();
+      toast(window.isPC&&window.isPC()?'Para sair, é só fechar a aba':'Toque em voltar de novo para sair');
+    },900);
+  }
+  document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-a="appexit"]');if(b){e.preventDefault();e.stopPropagation();leave()}},true);
+  window.addEventListener('popstate',e=>{
+    if(leaving){if(e.state&&e.state[ME]==='root'){try{history.back()}catch(err){}}return}
+    if(e.state&&e.state[ME]==='guard')return;
+    if(!logged())return;
+    if(!inAppBack())askExit();
+    /* Recoloca a guarda para o próximo "voltar" */
+    const ua=navigator.userActivation;if(!ua||ua.hasBeenActive)arm();
+  });
 })();
 </script>
 </body>
