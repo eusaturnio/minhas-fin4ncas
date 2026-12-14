@@ -4850,7 +4850,7 @@ function jComprasSheet(mode){
       <div class="list-card">${pend.length?pend.map(g=>row(g,false)).join(''):'<div class="empty">Nenhuma meta em andamento</div>'}</div>
       ${done.length?`<div class="j-sec-lbl"><span>Concluídas</span><span>${done.length}</span></div><div class="list-card">${done.map(g=>row(g,true)).join('')}</div>`:''}`;
   }
-  document.getElementById('ov').innerHTML=`<div class="ov" data-a="close"><div class="sheet" data-a="stop" role="dialog" aria-modal="true">
+  document.getElementById('ov').innerHTML=`<div class="ov" data-a="close"><div class="sheet jcomp-sheet" data-a="stop" data-label="${isM?'Metas':'Compras'}" role="dialog" aria-modal="true">
     <div class="sheet-h"><h2>${isM?'Metas do casal':'Compras'}</h2><button type="button" class="tag v" data-a="${isM?'jmetanew':'jcompnew'}">${icon('plus',14)}${isM?'Meta':'Produto'}</button></div>
     <div class="seg"><button type="button" class="${!isM?'on':''}" data-a="jcompmode" data-k="compras">Compras</button><button type="button" class="${isM?'on':''}" data-a="jcompmode" data-k="metas">Metas</button></div>
     ${body}
@@ -8378,6 +8378,59 @@ fmCardPaint();
     /* Recoloca a guarda para o próximo "voltar" */
     const ua=navigator.userActivation;if(!ua||ua.hasBeenActive)arm();
   });
+})();
+</script>
+<script>/* ===== Confirmação ao sair de Receitas, Filmes e Compras =====
+   Ao tocar em "< Juntos", em "Fechar", fora da janela, no Esc ou no "voltar" do celular/navegador
+   dentro dessas telas, o app pergunta antes se você quer mesmo sair. "Continuar aqui" mantém a tela aberta. */
+(function(){
+  let bypass=false,pop=null;
+  function topOv(){const ov=document.getElementById('ov');return ov&&[...ov.children].filter(n=>n.classList&&n.classList.contains('ov')&&!n.classList.contains('closing')).pop()}
+  function guardLabel(el){
+    const top=topOv();if(!top||(el&&!top.contains(el)))return null;
+    const sh=top.querySelector('.mkt-shell:not(.ghost)');
+    if(sh){if(sh.classList.contains('fm-shell'))return'Filmes e séries';if(sh.getAttribute('aria-label')==='Receitas')return'Receitas';return null}
+    const cs=top.querySelector('.jcomp-sheet');if(cs)return cs.dataset.label||'Compras';
+    return null;
+  }
+  function closePop(){if(!pop)return;const p=pop;pop=null;p.remove()}
+  function ask(label,go){
+    closePop();
+    const d=document.createElement('div');
+    d.className='ov exit-guard';d.style.zIndex='9999';
+    d.innerHTML=`<div class="sheet confirm" role="alertdialog" aria-modal="true" aria-labelledby="egT">
+      <div class="cf-ic" aria-hidden="true" style="background:var(--acc-soft);color:var(--acc-ink)">${icon('alert',26)}</div>
+      <h2 id="egT">Sair de ${esc(label)}?</h2><p class="cf-msg">Você vai voltar para a tela Juntos.</p>
+      <button type="button" class="btn" data-eg="ok">Sim, sair</button>
+      <button type="button" class="btn sec" data-eg="cancel">Continuar aqui</button></div>`;
+    d.addEventListener('click',e=>{
+      e.stopPropagation();
+      const b=e.target.closest('[data-eg]');
+      if(b&&b.dataset.eg==='ok'){closePop();go();return}
+      if((b&&b.dataset.eg==='cancel')||e.target===d)closePop();
+    });
+    document.body.appendChild(d);pop=d;
+    const ok=d.querySelector('[data-eg="cancel"]');if(ok)ok.focus({preventScroll:true});
+  }
+  document.addEventListener('click',e=>{
+    if(bypass)return;
+    const el=e.target.closest&&e.target.closest('[data-a]');
+    if(!el||el.dataset.a!=='close')return;
+    if(pop){e.preventDefault();e.stopImmediatePropagation();closePop();return}
+    const label=guardLabel(el);if(!label)return;
+    e.preventDefault();e.stopImmediatePropagation();
+    ask(label,()=>{if(!el.isConnected)return;bypass=true;try{el.click()}finally{bypass=false}});
+  },true);
+  document.addEventListener('keydown',e=>{
+    if(e.key!=='Escape')return;
+    if(pop){e.preventDefault();e.stopImmediatePropagation();closePop();return}
+    if(document.getElementById('fmTkOv'))return;
+    const top=topOv();if(!top)return;
+    if(top.querySelector('.rec-panel-host .rec-scrim'))return;
+    const label=guardLabel(null);if(!label)return;
+    e.preventDefault();e.stopImmediatePropagation();
+    ask(label,()=>{try{closeS()}catch(err){}});
+  },true);
 })();
 </script>
 </body>
