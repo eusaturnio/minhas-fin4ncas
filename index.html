@@ -1728,6 +1728,11 @@ html,body{overscroll-behavior-y:contain}
 .fm-steps{margin:0 0 14px;padding-left:20px;font-size:14px;line-height:1.5;color:var(--ink)}
 .fm-steps li{margin-bottom:4px}
 .fm-panel .btn+.btn{margin-top:8px}
+.fm-chips{display:flex;gap:6px;overflow-x:auto;margin:0 -16px 10px;padding:2px 16px 4px;scrollbar-width:none;scroll-snap-type:x proximity}
+.fm-chips::-webkit-scrollbar{display:none}
+.fm-chip{flex:none;height:34px;padding:0 14px;border-radius:99px;border:0;background:var(--card);color:var(--ink);font:inherit;font-size:13.5px;font-weight:600;white-space:nowrap;box-shadow:inset 0 0 0 1px var(--line);scroll-snap-align:start;transition:background .2s,color .2s,transform .2s}
+.fm-chip:active{transform:scale(.96)}
+.fm-chip.on{background:var(--acc);color:var(--on-acc);box-shadow:none}
 </style>
 </head>
 <body>
@@ -6707,7 +6712,7 @@ function fmNorm(p){
 let F=(()=>{try{return fmNorm(JSON.parse(localStorage.getItem(FM_LS)||'null'))}catch(e){return fmBlank()}})();
 let fmFallback=(()=>{try{return localStorage.getItem(FM_LS_FB)==='1'}catch(e){return false}})();
 let fmS={scr:'who',tab:'inicio',k:null,who:'',q:'',panel:null,listTab:'juntos',diaryWho:'',draft:null,rd:null,res:null,resQ:'',resErr:'',_keepY:false};
-let fmUnsub=null,fmSearchT=null,fmSearchSeq=0,fmTrend=null,fmTrendErr='',fmErrShown=false;
+let fmUnsub=null,fmSearchT=null,fmSearchSeq=0,fmErrShown=false;
 const fmMem={};
 const fmApiCache=new Map();
 
@@ -6959,7 +6964,7 @@ function fmHomeScr(){
     `${fmBack}<span></span><span class="fm-bar-r">
       <button type="button" class="fm-me" data-a="fmswitch" aria-label="Trocar perfil (agora: ${esc(fmName(me))})">${fmAvatar(me,30)}<span>${esc(fmName(me))}</span></button>
       <button type="button" class="rec-round" data-a="fmsetup" aria-label="Configurar catálogo">${icon('gear',19)}</button></span>`,'home');
-  if(!fmS.q.trim()&&fmS.tab==='inicio')fmLoadTrend();
+  if(!fmS.q.trim()&&fmS.tab==='inicio')fmExpEnsure();
 }
 function fmMainHtml(){
   if(fmS.q.trim())return fmResultsHtml();
@@ -6968,7 +6973,7 @@ function fmMainHtml(){
   if(fmS.tab==='nos')return fmStatsHtml();
   return fmInicioHtml();
 }
-function fmMainPaint(){const m=document.getElementById('fmMain');if(m)m.innerHTML=fmMainHtml();if(m&&!fmS.q.trim()&&fmS.tab==='inicio')fmLoadTrend()}
+function fmMainPaint(){const m=document.getElementById('fmMain');if(m)m.innerHTML=fmMainHtml();if(m&&!fmS.q.trim()&&fmS.tab==='inicio')fmExpEnsure()}
 
 function fmSetupCard(){
   return`<div class="fm-setup"><span class="fm-setup-ic">${icon('search',20)}</span><div><b>Ligue o catálogo de filmes</b><span>Com a chave gratuita do TMDB, a busca mostra capas, sinopses e gêneros em português.</span>
@@ -6980,7 +6985,7 @@ function fmInicioHtml(){
   const shared=Object.keys(F.shared).filter(k=>F.titles[k]).sort((a,b)=>(F.shared[b].at||0)-(F.shared[a].at||0));
   const recent=seen.sort((a,b)=>String(fmDateOf(me,b)).localeCompare(String(fmDateOf(me,a)))||(F[me].seen[b].at||0)-(F[me].seen[a].at||0));
   const wish=Object.keys(F[me].wish).filter(k=>F.titles[k]&&!F[me].seen[k]).sort((a,b)=>(F[me].wish[b].at||0)-(F[me].wish[a].at||0));
-  const trend=fmKey()?fmSec('Em alta esta semana',null,`<div id="fmTrend">${fmTrendHtml()}</div>`):'';
+  const trend=fmKey()?fmExpSecHtml():'';
   return`${fmKey()?'':fmSetupCard()}
     <div class="fm-kpis">
       <button type="button" class="fm-kpi" data-a="fmtab" data-k="diario"><b>${seen.length}</b><span>${seen.length===1?'assistido':'assistidos'} por você</span></button>
@@ -6993,22 +6998,60 @@ function fmInicioHtml(){
     ${wish.length?fmSec('Sua lista',wish.length,fmRail(wish.slice(0,12).map(k=>fmCard(F.titles[k]))),'listas'):''}
     ${!recent.length&&!fmKey()?'':''}`;
 }
-function fmTrendHtml(){
-  if(fmTrendErr)return`<p class="fm-note">${esc(fmTrendErr)}</p>`;
-  if(!fmTrend)return`<div class="fm-rail">${Array.from({length:4},()=>'<span class="fm-card sk"><span class="fm-poster"></span><span class="fm-ct">&nbsp;</span></span>').join('')}</div>`;
-  return fmRail(fmTrend.slice(0,16).map(t=>{fmMem[t.k]=fmMem[t.k]&&fmMem[t.k].full?fmMem[t.k]:t;return fmCard(t)}));
+/* Explorar: listas do catálogo (cada uma busca só quando é escolhida) */
+const FM_EXP=[
+  {id:'alta',l:'Em alta',p:'/trending/all/week'},
+  {id:'pop',l:'Filmes populares',p:'/movie/popular',t:'movie',q:{region:'BR'}},
+  {id:'cine',l:'Nos cinemas',p:'/movie/now_playing',t:'movie',q:{region:'BR'}},
+  {id:'breve',l:'Em breve',p:'/movie/upcoming',t:'movie',q:{region:'BR'}},
+  {id:'topf',l:'Filmes mais bem avaliados',p:'/movie/top_rated',t:'movie'},
+  {id:'ser',l:'Séries populares',p:'/tv/popular',t:'tv'},
+  {id:'noar',l:'Séries no ar',p:'/tv/on_the_air',t:'tv'},
+  {id:'tops',l:'Séries mais bem avaliadas',p:'/tv/top_rated',t:'tv'}
+];
+const FM_GEN=[[28,'Ação'],[35,'Comédia'],[18,'Drama'],[10749,'Romance'],[27,'Terror'],[53,'Suspense'],[878,'Ficção científica'],[16,'Animação'],[10751,'Família'],[80,'Crime'],[99,'Documentário'],[14,'Fantasia']];
+const fmGenSrc=g=>({id:'g'+g,p:'/discover/movie',t:'movie',q:{with_genres:String(g),sort_by:'popularity.desc','vote_count.gte':'50',include_adult:'false'}});
+let fmExp={};
+const fmLsGet=(k,d)=>{try{return localStorage.getItem(k)||d}catch(e){return d}};
+fmS.exp=fmLsGet('fin_filmes_exp','alta');if(!FM_EXP.some(x=>x.id===fmS.exp))fmS.exp='alta';
+fmS.gen=+fmLsGet('fin_filmes_gen_pick','35');if(!FM_GEN.some(g=>g[0]===fmS.gen))fmS.gen=35;
+const fmExpSrc=()=>FM_EXP.find(x=>x.id===fmS.exp)||FM_EXP[0];
+function fmChips(a,list,cur,label){
+  return`<div class="fm-chips" role="tablist" aria-label="${label}">${list.map(([k,l])=>`<button type="button" class="fm-chip${String(k)===String(cur)?' on':''}" data-a="${a}" data-k="${k}" role="tab" aria-selected="${String(k)===String(cur)}">${esc(l)}</button>`).join('')}</div>`;
 }
-let fmTrendBusy=false;
-async function fmLoadTrend(){
-  if(fmTrend||fmTrendBusy||!fmKey())return;
-  fmTrendErr='';fmTrendBusy=true;
+function fmExpSecHtml(){
+  return`${fmSec('Explorar',null,`${fmChips('fmexp',FM_EXP.map(x=>[x.id,x.l]),fmS.exp,'Listas para explorar')}<div id="fmExpBox" data-id="${fmExpSrc().id}">${fmExpListHtml(fmExpSrc().id)}</div>`)}
+    ${fmSec('Por gênero',null,`${fmChips('fmgen',FM_GEN,fmS.gen,'Gêneros')}<div id="fmGenBox" data-id="g${fmS.gen}">${fmExpListHtml('g'+fmS.gen)}</div>`)}`;
+}
+function fmExpListHtml(id){
+  const c=fmExp[id];
+  if(c&&c.err)return`<p class="fm-note">${esc(c.err)}</p>`;
+  if(!c||!c.items)return`<div class="fm-rail">${Array.from({length:4},()=>'<span class="fm-card sk"><span class="fm-poster"></span><span class="fm-ct">&nbsp;</span></span>').join('')}</div>`;
+  if(!c.items.length)return`<p class="fm-note">Nada nesta lista agora.</p>`;
+  return fmRail(c.items.slice(0,20).map(t=>{fmMem[t.k]=fmMem[t.k]&&fmMem[t.k].full?fmMem[t.k]:t;return fmCard(t)}));
+}
+async function fmExpLoad(src,boxId){
+  if(!fmKey())return;
+  const c=fmExp[src.id];if(c&&(c.items||c.busy))return;
+  fmExp[src.id]={busy:true};
+  const paint=()=>{const box=document.getElementById(boxId);if(box&&box.dataset.id===src.id)box.innerHTML=fmExpListHtml(src.id)};
   try{
     await fmLoadGenres().catch(()=>{});
-    const j=await fmApi('/trending/all/week');
-    fmTrend=(j.results||[]).filter(x=>x.media_type==='movie'||x.media_type==='tv').map(x=>fmFromApi(x));
-  }catch(e){fmTrendErr=e.code===401?'A chave do catálogo não funcionou. Confira na engrenagem.':'Não consegui carregar os destaques agora.'}
-  fmTrendBusy=false;
-  const box=document.getElementById('fmTrend');if(box)box.innerHTML=fmTrendHtml();
+    const j=await fmApi(src.p,{page:'1',...(src.q||{})});
+    const items=(j.results||[]).filter(x=>src.t||x.media_type==='movie'||x.media_type==='tv').map(x=>fmFromApi(x,src.t||x.media_type));
+    fmExp[src.id]={items};
+  }catch(e){fmExp[src.id]={err:e.code===401?'A chave do catálogo não funcionou. Confira na engrenagem.':'Não consegui carregar esta lista agora.'}}
+  paint();
+}
+function fmExpEnsure(){
+  if(!fmKey())return;
+  const a=document.getElementById('fmExpBox'),b=document.getElementById('fmGenBox');
+  const s1=fmExpSrc(),s2=fmGenSrc(fmS.gen);
+  if(a)a.dataset.id=s1.id;if(b)b.dataset.id=s2.id;
+  fmExpLoad(s1,'fmExpBox');fmExpLoad(s2,'fmGenBox');
+}
+function fmChipsPaint(a,cur){
+  document.querySelectorAll(`.fm-chip[data-a="${a}"]`).forEach(b=>{const on=b.dataset.k===String(cur);b.classList.toggle('on',on);b.setAttribute('aria-selected',on)});
 }
 
 /* Busca */
@@ -7284,6 +7327,10 @@ function fmHandle(a,el,e){
     case 'fmswitch':fmS.scr='who';fmS.who='';fmS.panel=null;fmRender();return true;
     case 'fmtab':fmS.tab=k;fmS.q='';fmS.res=null;fmS.resQ='';if(fmS.scr!=='home'){fmS.scr='home';fmS.k=null}fmRender();return true;
     case 'fmfocus':{fmS.tab='inicio';fmS._keepY=false;fmRender();setTimeout(()=>{const i=document.getElementById('fmq');if(i)i.focus()},80);return true}
+    case 'fmexp':{if(!FM_EXP.some(x=>x.id===k))return true;fmS.exp=k;try{localStorage.setItem('fin_filmes_exp',k)}catch(err){}
+      fmChipsPaint('fmexp',k);const b=document.getElementById('fmExpBox');if(b){b.dataset.id=k;b.innerHTML=fmExpListHtml(k);const r=b.querySelector('.fm-rail');if(r)r.scrollLeft=0}fmExpLoad(fmExpSrc(),'fmExpBox');return true}
+    case 'fmgen':{const g=+k;if(!FM_GEN.some(x=>x[0]===g))return true;fmS.gen=g;try{localStorage.setItem('fin_filmes_gen_pick',String(g))}catch(err){}
+      fmChipsPaint('fmgen',g);const b=document.getElementById('fmGenBox');if(b){b.dataset.id='g'+g;b.innerHTML=fmExpListHtml('g'+g);const r=b.querySelector('.fm-rail');if(r)r.scrollLeft=0}fmExpLoad(fmGenSrc(g),'fmGenBox');return true}
     case 'fmdiarywho':fmS.diaryWho=k;fmMainPaint();return true;
     case 'fmlisttab':fmS.listTab=k;fmMainPaint();return true;
     case 'fmview':if(!fmTitle(id))return true;fmS.k=id;fmS.scr='view';fmS.panel=null;fmRender();return true;
@@ -7367,7 +7414,7 @@ function fmHandle(a,el,e){
       if(!/^[A-Za-z0-9._\-]{20,600}$/.test(key)){fmS.draft.err='Isso não parece uma chave do TMDB. Ela tem só letras e números.';fmPanelOnly();return true}
       fmS.draft.busy=true;fmS.draft.err='';fmPanelOnly();
       fmApi('/configuration',{},key).then(()=>{
-        fmCommit([[['cfg','tmdb'],key]]);fmGenres=null;fmTrend=null;fmTrendErr='';
+        fmCommit([[['cfg','tmdb'],key]]);fmGenres=null;fmExp={};
         fmS.panel=null;fmS.draft=null;fmS._keepY=true;fmS.res=null;fmS.resQ='';fmRender();toast('Catálogo ligado');if(fmS.q.trim())fmDoSearch();
       }).catch(err=>{
         if(!fmS.draft)return;fmS.draft.busy=false;
@@ -7376,7 +7423,7 @@ function fmHandle(a,el,e){
       });
       return true;
     }
-    case 'fmkeyrm':fmCommit([[['cfg','tmdb'],'']]);fmTrend=null;fmS.panel=null;fmS.draft=null;fmS._keepY=true;fmRender();toast('Chave removida');return true;
+    case 'fmkeyrm':fmCommit([[['cfg','tmdb'],'']]);fmExp={};fmS.panel=null;fmS.draft=null;fmS._keepY=true;fmRender();toast('Chave removida');return true;
     case 'fmpanelx':fmClosePanel();return true;
   }
   return false;
