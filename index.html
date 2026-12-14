@@ -9,6 +9,11 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap">
 <meta name="theme-color" content="#F5F6F1">
 <meta name="color-scheme" content="light dark">
+<script>/* Versão PC: liga a classe "pc" quando o app está num computador (mouse + tela larga). No celular nada muda. */
+(function(){var d=document.documentElement,mq=window.matchMedia?matchMedia('(hover: hover) and (pointer: fine)'):null;
+function f(){var on=!!(mq&&mq.matches)&&window.innerWidth>=900;if(d.classList.contains('pc')!==on){d.classList.toggle('pc',on);try{window.dispatchEvent(new Event('pcmodechange'))}catch(e){}}}
+f();window.addEventListener('resize',f);if(mq){if(mq.addEventListener)mq.addEventListener('change',f);else if(mq.addListener)mq.addListener(f)}
+window.isPC=function(){return d.classList.contains('pc')};})();</script>
 <script>/* Tema aplicado antes do primeiro desenho (evita piscar claro→escuro) */
 (function(){try{var t=localStorage.getItem('fin_theme');if(t!=='dark'&&t!=='light')t=(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';document.documentElement.dataset.theme=t;var m=document.querySelector('meta[name=theme-color]');if(m)m.content=t==='dark'?'#11150F':'#F5F6F1'}catch(e){}})();</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -1831,6 +1836,70 @@ html,body{overscroll-behavior-y:contain}
 @media(prefers-reduced-motion:reduce){.fm-tk,.fm-tk-top .fm-art,.fm-tk-ov{transition:none;animation:none}}
 .fm-tk-more{margin-top:8px!important;font-weight:600;color:var(--acc-ink)!important;font-size:13.5px!important}
 </style>
+<style id="versao-pc">
+/* ==========================================================================
+   VERSÃO PC — só vale quando <html> tem a classe "pc" (mouse + tela >= 900px).
+   No celular estas regras não se aplicam e as colunas .pc-col somem (display:contents).
+   ========================================================================== */
+.pc-split,.pc-col{display:contents}
+.pc-arrow{display:none}
+
+html.pc{--pc-side:120px}
+html.pc body{background:var(--bg2)}
+html.pc #app{padding-left:var(--pc-side)}
+html.pc .wrap{max-width:1180px;padding:0 28px 48px;background:transparent;box-shadow:none;min-height:100vh}
+html.pc .nav{margin:0 -28px;padding-left:28px;padding-right:28px}
+
+/* Abas viram uma barra lateral fixa à esquerda */
+html.pc .tabbar{left:20px;top:50%;bottom:auto;transform:translateY(-50%);width:84px;flex-direction:column;gap:14px}
+html.pc nav.tabs{flex:none;flex-direction:column;width:84px;height:auto;padding:6px;gap:4px;border-radius:30px}
+html.pc nav.tabs button{width:100%;height:70px;flex:none;border-radius:24px;font-size:11.5px;gap:4px}
+html.pc .tab-plus{width:64px;height:64px}
+
+/* Tudo que é clicável mostra a mãozinha e reage ao passar o mouse */
+html.pc button:not(:disabled),html.pc [data-a],html.pc label.msel,html.pc select{cursor:pointer}
+html.pc nav.tabs button:not(.on):hover{background:var(--fill2);color:var(--ink)}
+html.pc .tab-plus:hover{filter:brightness(1.06)}
+html.pc .item:hover,html.pc .krow:hover,html.pc .yr-row:hover,html.pc .ksum-btn:hover{background:var(--fill2)}
+html.pc .ctile:hover,html.pc .cp-card:hover,html.pc .j-info-card:hover,html.pc .fc:hover,html.pc .fm-chip:hover{filter:brightness(.98);transform:translateY(-1px)}
+
+/* Tela Mês: os widgets se espalham em 4 colunas (grande = 2, pequeno = 1) */
+html.pc .wgrid{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;align-items:start;grid-auto-flow:row dense}
+html.pc .wslot.w-lg{grid-column:span 2}
+html.pc .w-edit-btn{max-width:320px;margin-left:auto;margin-right:auto}
+
+/* Cartões e Anual: duas colunas (resumo fixo à esquerda, lista à direita) */
+html.pc .pc-split{display:grid;grid-template-columns:minmax(340px,420px) minmax(0,1fr);gap:24px;align-items:start}
+html.pc .pc-col{display:block;min-width:0}
+html.pc .pc-col-a{position:sticky;top:84px}
+html.pc .pc-col-b>.card:first-child,html.pc .pc-col-b>.sec-title:first-child{margin-top:0}
+html.pc .pc-col-a .ch-card{max-width:none}
+html.pc .pc-col-a .danger-link{display:block;margin-left:auto;margin-right:auto}
+
+/* Telas de lista simples ficam numa coluna confortável no centro */
+html.pc #main[data-tab="contas"],html.pc #main[data-tab="cartao-all"],html.pc #main[data-tab="desejos-sub"]{max-width:780px;margin:0 auto}
+
+/* Compras: produtos em grade */
+html.pc .cp-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:14px}
+
+/* Juntos: cartões do casal lado a lado */
+html.pc .j-info-cards{grid-template-columns:repeat(4,minmax(0,1fr))}
+
+/* Janelas (folhas) um pouco maiores no PC */
+html.pc .sheet{width:min(600px,100%)}
+/* Mercado e Receitas abrem numa janela mais larga */
+html.pc .mkt-shell{width:min(920px,100%)}
+/* Telas vazias não esticam o botão por toda a largura */
+html.pc .cp-empty,html.pc .j-empty{max-width:560px;margin-left:auto;margin-right:auto}
+
+/* Setas para listas que deslizam para o lado (no celular é com o dedo) */
+html.pc .pc-arrow{position:fixed;z-index:9999;display:flex;align-items:center;justify-content:center;width:34px;height:34px;margin:0;padding:0;border:0;border-radius:50%;
+  background:var(--card);color:var(--ink);box-shadow:var(--shadow-md,0 4px 14px rgba(0,0,0,.18)),0 0 0 .5px var(--line);opacity:0;pointer-events:none;transition:opacity .15s,transform .15s}
+html.pc .pc-arrow svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+html.pc .pc-arrow.show{opacity:1;pointer-events:auto}
+html.pc .pc-arrow:hover{transform:scale(1.08)}
+html.pc .pc-dragging,html.pc .pc-dragging *{cursor:grabbing!important;user-select:none}
+</style>
 </head>
 <body>
 <div id="app"></div>
@@ -2741,7 +2810,7 @@ function renderWesLucas(){
         <button type="button" data-a="next" aria-label="Próximo mês" ${i>=KEYS.length-1?'disabled':''}>${CHEV_R}</button>
       </div>`:''}
     </header>
-    <main id="main"></main>
+    <main id="main" data-tab="${tab}${tab==='cartao'&&cardAll?'-all':''}${cpSub?'-sub':''}"></main>
   </div>
   <div class="tabbar">
     <nav class="tabs" aria-label="Seções">${TABS.map(([k,ic,l])=>{const on=tab===k||(k==='mes'&&tab==='contas');return`<button type="button" class="${on?'on':''}" data-a="tab" data-k="${k}" ${on?'aria-current="page"':''}>${icon(ic,24)}<span>${l}</span></button>`}).join('')}</nav>
@@ -3959,6 +4028,7 @@ function vCartao(m,c){
     ${Object.keys(cards).map(k=>`<button type="button" class="ctile ${cc===k?'on':''}" style="--cc:${safeColor(cards[k].c)}" data-a="cc" data-k="${k}" ${cc===k?'aria-pressed="true"':''}>${logo(k,16)}<span>${esc(cards[k].n)}</span></button>`).join('')}
     <button type="button" class="ctile add-c" data-a="addcard">${icon('plus',16)}Novo cartão</button>
   </div>
+  <div class="pc-split"><div class="pc-col pc-col-a">
   <section class="ch-card rise" style="--cc:${cc1};--cc2:${cc2}" data-a="cardall" data-k="__all" role="button" tabindex="0" aria-label="Ver todos os gastos do cartão ${esc(cards[cc].n)} em ${mlabel(cur)}">
     <div class="ch-top"><span class="ch-num">•••• ${esc(cards[cc].n)}</span><span class="ch-logo">${logo(cc,18)}</span></div>
     <div class="ch-lbl"><span>Fatura de ${MN[+cur.slice(5)-1].toLowerCase()}</span>${mpickBtn('on-card')}</div>
@@ -3967,10 +4037,12 @@ function vCartao(m,c){
     ${cards[cc].brand&&brandSvg(cards[cc].brand)?`<span class="ch-brand">${brandSvg(cards[cc].brand)}</span>`:''}
   </section>
   ${L.length?`<button type="button" class="ksum-btn rise" data-a="ksum">${icon('chart',16)}<span>Categorias e resumo</span><small>${catAll.length?esc(catAll[0][0])+' '+Math.round(catAll[0][1]/catTotal*100)+'%':''}</small>${CHEV_R}</button>`:''}
+  </div><div class="pc-col pc-col-b">
   ${groupCard('__me',me,myItems,false,`<div class="kgrp-hd">${av(me,40)}<div class="kgrp-hd-info"><b>Meus gastos</b><small>${myItems.length} ${myItems.length===1?'lançamento':'lançamentos'}</small></div><div class="kgrp-tot">${brl(minhaCard)}</div></div>`)}
   ${[...thirdMap.values()].map(g=>{const tot=sum(g.items,x=>+x.v),open=sum(g.items.filter(x=>!x.r),x=>+x.v);
     return groupCard(g.name,g.name,g.items,true,`<div class="kgrp-hd">${av(g.name,40)}<div class="kgrp-hd-info"><b>${esc(g.name)}</b><small>${brl(tot)} · ${open>0?'falta receber '+brl(open):'tudo reembolsado'}</small></div><button type="button" class="tag v" data-a="ext" data-p="${esc(g.name)}">Extrato</button></div>`)}).join('')}
-  ${Object.keys(cards).length>1?`<button type="button" class="danger-link" data-a="delcard" data-k="${cc}">Excluir cartão ${esc(cards[cc].n)}</button>`:''}`;
+  ${Object.keys(cards).length>1?`<button type="button" class="danger-link" data-a="delcard" data-k="${cc}">Excluir cartão ${esc(cards[cc].n)}</button>`:''}
+  </div></div>`;
 }
 
 /* Visão anual: lista legível com barra de sobra; tocar no mês abre o resumo (antes havia duas ações na mesma linha) */
@@ -3979,12 +4051,13 @@ function vAnual(){
   const real=rows.filter(r=>r.k<=nk);
   const totEnt=sum(real,r=>r.ent),totSai=sum(real,r=>r.sai),totSobra=round2(totEnt-totSai);
   const mx=Math.max(1,...rows.map(r=>Math.abs(r.sobra)));
-  return`
+  return`<div class="pc-split"><div class="pc-col pc-col-a">
   <section class="hero rise" style="margin:4px 0 12px">
     <div class="hero-top"><span>Saldo acumulado até ${MN[+nk.slice(5)-1].toLowerCase()}</span><span>${real.length} ${real.length===1?'mês':'meses'}</span></div>
     <div class="hero-amt">${totSobra<0?'−':''}${brl(Math.abs(totSobra))}</div>
     <div class="duo"><div class="tile"><span>Entradas</span><b class="l">${brl(totEnt)}</b></div><div class="tile"><span>Saídas</span><b>${brl(totSai)}</b></div></div>
   </section>
+  </div><div class="pc-col pc-col-b">
   <div class="sec-title"><span>Sobra por mês</span><span style="text-transform:none;letter-spacing:0;font-weight:500">Meses futuros: previsão</span></div>
   <div class="list-card rise">
     ${rows.map(r=>{const fut=r.k>nk,p=Math.round(Math.abs(r.sobra)/mx*100);
@@ -3993,7 +4066,7 @@ function vAnual(){
         <span class="yr-b"><span>Entradas ${brl(r.ent)} · Saídas ${brl(r.sai)}</span><span class="bar" style="display:block"><i style="width:${p}%;background:${r.sobra<0?'var(--neg)':'var(--acc)'}"></i></span></span>
         <span class="yr-v ${r.sobra<0?'neg':''}">${r.sobra<0?'−':''}${brl(Math.abs(r.sobra))}</span>
       </button>`}).join('')}
-  </div>`;
+  </div></div></div>`;
 }
 
 function resumo(k){
@@ -8065,6 +8138,90 @@ window.fmCardInfo=fmCardInfo;
 fmCardPaint();
 /* Quando o banco já estiver pronto, sincroniza em segundo plano para o card mostrar o mais recente */
 (function fmWaitDb(n){if(typeof fbDb!=='undefined'&&fbDb&&typeof currentUser!=='undefined'&&currentUser==='juntos'){fmSync();return}if(n<40)setTimeout(()=>fmWaitDb(n+1),500)})(0);
+</script>
+<script>/* ===== Versão PC: listas que deslizam para o lado ganham setas e "clicar e arrastar" =====
+   No celular essas listas deslizam com o dedo. No PC (classe "pc") cada lista com rolagem lateral
+   mostra setas ao passar o mouse e pode ser arrastada segurando o botão. Nada disso roda no celular. */
+(function(){
+  const CL='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>';
+  const CR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>';
+  const isPC=()=>document.documentElement.classList.contains('pc');
+  function attach(doc,frame){
+    if(!doc||doc.__pcScroll)return;doc.__pcScroll=true;
+    const win=doc.defaultView;
+    const css=doc.createElement('style');
+    css.textContent='.pc-arrow{position:fixed;z-index:9999;display:flex;align-items:center;justify-content:center;width:34px;height:34px;margin:0;padding:0;border:0;border-radius:50%;background:#fff;color:#1c1c1e;box-shadow:0 4px 14px rgba(0,0,0,.18),0 0 0 .5px rgba(0,0,0,.08);opacity:0;pointer-events:none;transition:opacity .15s,transform .15s;cursor:pointer}.dark .pc-arrow{background:#2c2c2e;color:#f2f2f7}.pc-arrow svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}.pc-arrow.show{opacity:1;pointer-events:auto}.pc-arrow:hover{transform:scale(1.08)}.pc-dragging,.pc-dragging *{cursor:grabbing!important;user-select:none}';
+    if(frame)(doc.head||doc.documentElement).appendChild(css);
+    const mk=(dir,svg)=>{const b=doc.createElement('button');b.type='button';b.className='pc-arrow';b.dataset.dir=dir;b.setAttribute('aria-label',dir<0?'Ver anteriores':'Ver próximos');b.innerHTML=svg;doc.body.appendChild(b);return b};
+    let L=null,R=null,cur=null,hideT=0;
+    const ensure=()=>{if(!L||!L.isConnected)L=mk(-1,CL);if(!R||!R.isConnected)R=mk(1,CR)};
+    const scrollerOf=el=>{
+      for(let n=el;n&&n!==doc.body&&n.nodeType===1;n=n.parentElement){
+        if(n.classList&&n.classList.contains('pc-arrow'))return null;
+        if(n.scrollWidth>n.clientWidth+4){const ox=win.getComputedStyle(n).overflowX;if(ox==='auto'||ox==='scroll')return n}
+      }
+      return null;
+    };
+    const place=()=>{
+      if(!cur||!cur.isConnected||!isPC()){hide();return}
+      ensure();
+      const r=cur.getBoundingClientRect(),y=r.top+r.height/2-17;
+      const vis=r.width>60&&r.bottom>0&&r.top<win.innerHeight;
+      const canL=cur.scrollLeft>2,canR=cur.scrollLeft+cur.clientWidth<cur.scrollWidth-2;
+      L.style.top=R.style.top=y+'px';
+      L.style.left=Math.max(4,r.left+6)+'px';
+      R.style.left=Math.min(win.innerWidth-38,r.right-40)+'px';
+      L.classList.toggle('show',vis&&canL);R.classList.toggle('show',vis&&canR);
+    };
+    const hide=()=>{if(L)L.classList.remove('show');if(R)R.classList.remove('show')};
+    doc.addEventListener('mouseover',e=>{
+      if(!isPC())return;
+      if(e.target.closest&&e.target.closest('.pc-arrow')){clearTimeout(hideT);return}
+      const s=scrollerOf(e.target);
+      if(s){clearTimeout(hideT);if(s!==cur){cur=s;cur.addEventListener('scroll',place,{passive:true})}place()}
+      else{clearTimeout(hideT);hideT=setTimeout(()=>{cur=null;hide()},250)}
+    });
+    doc.addEventListener('click',e=>{
+      const b=e.target.closest&&e.target.closest('.pc-arrow');if(!b)return;
+      e.preventDefault();e.stopPropagation();
+      if(cur)cur.scrollBy({left:(+b.dataset.dir)*Math.max(120,cur.clientWidth*.8),behavior:'smooth'});
+    },true);
+    win.addEventListener('scroll',()=>{if(cur)place()},{passive:true,capture:true});
+    win.addEventListener('resize',()=>{if(cur)place()});
+    /* Clicar e arrastar a lista para o lado */
+    let drag=null,blockClick=false;
+    doc.addEventListener('mousedown',e=>{
+      if(!isPC()||e.button!==0)return;
+      if(e.target.closest&&e.target.closest('input,textarea,select,[contenteditable="true"],.pc-arrow'))return;
+      const s=scrollerOf(e.target);if(!s)return;
+      drag={s,x:e.clientX,left:s.scrollLeft,moved:false,snap:s.style.scrollSnapType};
+    });
+    doc.addEventListener('mousemove',e=>{
+      if(!drag)return;
+      const dx=e.clientX-drag.x;
+      if(!drag.moved&&Math.abs(dx)<6)return;
+      if(!drag.moved){drag.moved=true;drag.s.style.scrollSnapType='none';doc.documentElement.classList.add('pc-dragging')}
+      drag.s.scrollLeft=drag.left-dx;e.preventDefault();
+    });
+    const up=()=>{
+      if(!drag)return;
+      if(drag.moved){blockClick=true;setTimeout(()=>{blockClick=false},0);drag.s.style.scrollSnapType=drag.snap;doc.documentElement.classList.remove('pc-dragging')}
+      drag=null;
+    };
+    doc.addEventListener('mouseup',up);win.addEventListener('blur',up);
+    doc.addEventListener('click',e=>{if(blockClick){e.preventDefault();e.stopPropagation();blockClick=false}},true);
+    doc.addEventListener('dragstart',e=>{if(drag)e.preventDefault()});
+  }
+  attach(document,false);
+  /* O Mercado abre num quadro à parte: as mesmas setas valem lá dentro (seguindo o modo PC do app) */
+  const hookFrames=()=>document.querySelectorAll('iframe').forEach(fr=>{
+    if(fr.__pcHook)return;fr.__pcHook=true;
+    const go=()=>{try{const d=fr.contentDocument;if(d&&d.body)attach(d,true)}catch(e){}};
+    fr.addEventListener('load',go);go();
+  });
+  new MutationObserver(hookFrames).observe(document.body,{childList:true,subtree:true});
+  hookFrames();
+})();
 </script>
 </body>
 </html>
