@@ -1761,76 +1761,6 @@ html,body{overscroll-behavior-y:contain}
 .fm-tyr b{font-size:17px;font-variant-numeric:tabular-nums}
 .fm-tyr small{font-size:12px;color:var(--mut)}
 </style>
-/* ---------- Troféus ---------- */
-.fm-tro-card{padding:14px 14px 12px;border-radius:var(--r-lg,22px);background:var(--card);box-shadow:var(--shadow)}
-.fm-tro-h{display:flex;align-items:center;gap:12px;margin-bottom:12px}
-.fm-tro-h b{display:block;font-size:17px;letter-spacing:-.01em}
-.fm-tro-h small{color:var(--mut);font-size:13.5px}
-.fm-tro-ring{margin-left:auto;flex:none;width:48px;height:48px}
-.fm-tro-ring svg{width:48px;height:48px;display:block}
-.fm-tro-last{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
-.fm-tro-mini{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;padding:4px 0;border:0;background:none;color:var(--ink);font:inherit;cursor:pointer;min-width:0}
-.fm-tro-mini .fm-art{width:54px;height:54px}
-.fm-tro-mini b{font-size:11.5px;line-height:1.15;font-weight:600;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.fm-tro-more{display:flex;align-items:center;width:100%;height:46px;margin-top:10px;padding:0 12px 0 16px;border:0;border-radius:var(--r,16px);background:var(--fill2,rgba(84,96,60,.05));box-shadow:inset 0 0 0 1px var(--line);color:var(--ink);font:inherit;font-weight:700;font-size:15px;cursor:pointer}
-.fm-tro-more svg{margin-left:auto;width:18px;height:18px;color:var(--mut)}
-.fm-tro-other{display:block;margin:10px auto 0;font-size:14px}
-.fm-art{display:block;flex:none;overflow:visible}
-.fm-tro-top{display:flex;align-items:center;gap:12px;margin:6px 0 14px}
-.fm-tro-top b{display:block;font-size:20px;letter-spacing:-.02em}
-.fm-tro-top small{color:var(--mut);font-size:13.5px}
-.fm-tro-cnt{font-size:13px;color:var(--mut);font-weight:600}
-.fm-tro-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-@media(min-width:520px){.fm-tro-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
-.fm-tro-tile{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 6px 10px;border:0;border-radius:var(--r,16px);background:var(--card);box-shadow:var(--shadow);color:var(--ink);font:inherit;text-align:center;cursor:pointer;min-width:0}
-.fm-tro-tile .fm-art{width:62px;height:62px}
-.fm-tro-tile b{font-size:12.5px;line-height:1.2}
-.fm-tro-tile small{font-size:11px;color:var(--mut);line-height:1.25}
-.fm-tro-tile.off{cursor:default}
-.fm-tro-tile.off .fm-art{filter:grayscale(1);opacity:.35}
-.fm-tro-tile.off b{color:var(--mut)}
-.fm-tro-bar{width:80%;height:5px;border-radius:99px;background:var(--fill);overflow:hidden}
-.fm-tro-bar i{display:block;height:100%;border-radius:99px;background:var(--acc)}
-.fm-tro-cfg{display:flex;flex-direction:column;gap:6px;padding:14px;border-radius:var(--r,16px);background:var(--gold-soft);margin-bottom:10px}
-.fm-tro-cfg label{font-weight:700;font-size:14.5px}
-.fm-tro-cfg small{color:var(--mut);font-size:13px}
-.fm-tro-leg{display:flex;flex-wrap:wrap;gap:8px 14px;margin:2px 2px 12px;font-size:13px;color:var(--mut)}
-.fm-tro-leg span{display:flex;align-items:center;gap:6px}
-.fm-tro-leg i{width:12px;height:12px;border-radius:50%}
-.fm-tro-lad{padding:14px;border-radius:var(--r-lg,22px);background:var(--card);box-shadow:var(--shadow);margin-bottom:10px}
-.fm-tro-lad-h{display:flex;align-items:center;gap:12px}
-.fm-tro-lad-h .fm-art{width:52px;height:52px}
-.fm-tro-lad-h b{display:block;font-size:16px}
-.fm-tro-lad-h small{color:var(--mut);font-size:13px}
-.fm-tro-steps{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:12px -14px 0;padding:2px 14px 4px}
-.fm-tro-steps::-webkit-scrollbar{display:none}
-.fm-tro-steps span{flex:none;width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#2a2418;background:var(--m);box-shadow:inset 0 -3px 0 rgba(0,0,0,.15)}
-.fm-tro-steps span.off{background:var(--fill);color:var(--mut2,var(--mut));box-shadow:inset 0 0 0 1.5px var(--line)}
-.fm-tro-steps span.more{background:none;color:var(--mut);font-size:12px;width:auto;padding:0 6px;box-shadow:none}
-/* Ingresso de troféu novo */
-.fm-tk-ov{position:fixed;inset:0;z-index:9000;display:flex;align-items:center;justify-content:center;padding:20px;background:var(--scrim,rgba(20,26,12,.42));opacity:0;transition:opacity .25s}
-.fm-tk-ov.show{opacity:1}
-.fm-cf{position:fixed;inset:0;z-index:9001;pointer-events:none;width:100%;height:100%}
-.fm-tk{position:relative;width:min(360px,100%);display:flex;flex-direction:column;filter:drop-shadow(0 18px 40px rgba(0,0,0,.3));transform:translateY(30px) scale(.92) rotate(-2deg);opacity:0;transition:transform .55s cubic-bezier(.2,1.4,.4,1),opacity .3s}
-.fm-tk-ov.show .fm-tk{transform:none;opacity:1}
-.fm-tk-top{border-radius:22px 22px 0 0;padding:26px 20px 18px;text-align:center;background:radial-gradient(circle at 50% 38%,var(--gold-soft),var(--card) 70%)}
-.fm-tk-top .fm-art{width:132px;height:132px;margin:4px auto 8px;animation:fmTkPop .7s cubic-bezier(.2,1.6,.4,1) .15s both}
-@keyframes fmTkPop{from{transform:scale(.3) rotate(-25deg);opacity:0}to{transform:none;opacity:1}}
-.fm-tk-k{font-size:12.5px;font-weight:700;color:var(--acc-ink);letter-spacing:.02em}
-.fm-tk-top h3{font-size:26px;line-height:1.1;letter-spacing:-.02em;margin:4px 0 6px;color:var(--ink)}
-.fm-tk-top p{margin:0;color:var(--mut);font-size:14.5px}
-.fm-tk-cut{height:22px;position:relative;background:radial-gradient(circle at 0 50%,transparent 11px,var(--card) 11.5px) left/51% 100% no-repeat,radial-gradient(circle at 100% 50%,transparent 11px,var(--card) 11.5px) right/51% 100% no-repeat}
-.fm-tk-cut::after{content:"";position:absolute;left:18px;right:18px;top:50%;border-top:2px dashed var(--line)}
-.fm-tk-bot{border-radius:0 0 22px 22px;padding:12px 20px 18px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;background:var(--card);color:var(--ink)}
-.fm-tk-bot div{display:flex;flex-direction:column}
-.fm-tk-bot small{font-size:11.5px;color:var(--mut);font-weight:600}
-.fm-tk-bot b{font-size:15px}
-.fm-tk-code{grid-column:1/-1;flex-direction:row!important;align-items:center;justify-content:space-between;gap:10px;margin-top:6px;padding-top:10px;border-top:1px solid var(--line);font-size:12px;color:var(--mut)}
-.fm-tk-bars{height:26px;flex:1;max-width:150px;background:repeating-linear-gradient(90deg,var(--ink) 0 2px,transparent 2px 4px,var(--ink) 4px 5px,transparent 5px 8px,var(--ink) 8px 11px,transparent 11px 13px);opacity:.75;border-radius:2px}
-.fm-tk-x{position:absolute;top:12px;right:12px;z-index:2;width:40px;height:40px;border:0;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--fill);color:var(--ink);cursor:pointer}
-.fm-tk-x svg{width:18px;height:18px}
-@media(prefers-reduced-motion:reduce){.fm-tk,.fm-tk-top .fm-art,.fm-tk-ov{transition:none;animation:none}}
-.fm-tk-more{margin-top:8px!important;font-weight:600;color:var(--acc-ink)!important;font-size:13.5px!important}
 </head>
 <body>
 <div id="app"></div>
@@ -6796,16 +6726,14 @@ const FM_Q=[
 const FM_MN=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
 
 function fmBlankUser(){return{seen:{},wish:{},rate:{}}}
-function fmBlank(){return{cfg:{tmdb:''},titles:{},wes:fmBlankUser(),lucas:fmBlankUser(),shared:{},cols:{}}}
+function fmBlank(){return{cfg:{tmdb:''},titles:{},wes:fmBlankUser(),lucas:fmBlankUser(),shared:{}}}
 const fmObj=o=>o&&typeof o==='object'&&!Array.isArray(o)?o:{};
 function fmNorm(p){
   p=fmObj(p);const out=fmBlank();
   out.cfg={tmdb:String(fmObj(p.cfg).tmdb||'')};
-  const nm=String(fmObj(p.cfg).namoro||'');if(/^\d{4}-\d{2}-\d{2}$/.test(nm))out.cfg.namoro=nm;
   out.titles={...fmObj(p.titles)};
   FM_PEOPLE.forEach(u=>{const s=fmObj(p[u]);out[u]={seen:{...fmObj(s.seen)},wish:{...fmObj(s.wish)},rate:{...fmObj(s.rate)}}});
   out.shared={...fmObj(p.shared)};
-  out.cols={...fmObj(p.cols)};
   return out;
 }
 let F=(()=>{try{return fmNorm(JSON.parse(localStorage.getItem(FM_LS)||'null'))}catch(e){return fmBlank()}})();
@@ -6903,13 +6831,6 @@ function fmFromApi(x,type){
     r.director=tv?(x.created_by||[]).map(c=>c.name).slice(0,3):crew.filter(c=>c.job==='Director').map(c=>c.name).slice(0,3);
     r.cast=((x.credits&&x.credits.cast)||[]).slice(0,8).map(c=>({n:String(c.name||''),c:String(c.character||'')}));
     r.tagline=String(x.tagline||'');
-    /* para os troféus: idioma, país, lançamento, saga e se é filme de Natal */
-    r.ext=1;r.lang=String(x.original_language||'').slice(0,5);
-    r.ctry=[...new Set([...(x.origin_country||[]),...((x.production_countries||[]).map(c=>c&&c.iso_3166_1))].filter(c=>/^[A-Z]{2}$/.test(String(c))))].slice(0,6);
-    r.rd=/^\d{4}-\d{2}-\d{2}$/.test(date)?date:'';
-    if(x.belongs_to_collection&&x.belongs_to_collection.id)r.col={id:+x.belongs_to_collection.id,n:String(x.belongs_to_collection.name||'').slice(0,120)};
-    const kw=(x.keywords&&(x.keywords.keywords||x.keywords.results))||[];
-    if(kw.some(w=>w&&(w.id===207317||/christmas|natal/i.test(String(w.name||'')))))r.xmas=1;
   }
   return r;
 }
@@ -6919,17 +6840,16 @@ function fmCompact(t){
   if(t.id)o.id=t.id;if(t.orig&&t.orig!==t.title)o.orig=t.orig;if(t.backdrop)o.backdrop=t.backdrop;
   if(t.overview)o.overview=t.overview.slice(0,900);if(t.runtime)o.runtime=t.runtime;if(t.seasons)o.seasons=t.seasons;if(t.eps)o.eps=t.eps;
   if(t.director&&t.director.length)o.director=t.director;if(t.manual)o.manual=true;
-  if(t.ext){o.ext=1;if(t.lang)o.lang=t.lang;if(t.ctry&&t.ctry.length)o.ctry=t.ctry;if(t.rd)o.rd=t.rd;if(t.col)o.col=t.col;if(t.xmas)o.xmas=1}
   return o;
 }
 const fmTitle=k=>fmMem[k]||F.titles[k]||null;
 async function fmDetails(k){
   const t=fmTitle(k);if(!t||t.manual||!t.id||!fmKey())return t;
   if(fmMem[k]&&fmMem[k].full)return fmMem[k];
-  const x=await fmApi(`/${t.type==='tv'?'tv':'movie'}/${t.id}`,{append_to_response:'credits,keywords'});
+  const x=await fmApi(`/${t.type==='tv'?'tv':'movie'}/${t.id}`,{append_to_response:'credits'});
   const r=fmFromApi(x,t.type);fmMem[k]=r;
   const st=F.titles[k];
-  if(st&&(!st.ext||!st.overview&&r.overview||!st.genres||!st.genres.length||!st.runtime&&r.runtime||st.poster!==r.poster))fmCommit([[['titles',k],fmCompact(r)]]);
+  if(st&&(!st.overview&&r.overview||!st.genres||!st.genres.length||!st.runtime&&r.runtime||st.poster!==r.poster))fmCommit([[['titles',k],fmCompact(r)]]);
   return r;
 }
 
@@ -6974,7 +6894,7 @@ function fmSec(title,count,body,more){
 const fmEmpty=(ic,t,s,cta)=>`<div class="fm-empty"><span class="fm-empty-ic">${icon(ic,26)}</span><b>${t}</b>${s?`<span>${s}</span>`:''}${cta||''}</div>`;
 
 /* ---------- Telas ---------- */
-const FM_DEPTH={who:0,home:1,view:2,tro:2,rate:3};
+const FM_DEPTH={who:0,home:1,view:2,rate:3};
 function fmShellEl(inner,bar,extra,key){
   const d=document.createElement('div');
   d.className=`mkt-shell rec-shell fm-shell ${extra||''}`;d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-label','Filmes e séries');
@@ -7042,7 +6962,6 @@ function fmRender(){
   if(fmS.scr==='view')return fmViewScr();
   if(fmS.scr==='rate')return fmRateScr();
   if(fmS.scr==='who')return fmWhoScr();
-  if(fmS.scr==='tro')return fmTro.screen();
   fmHomeScr();
 }
 function fmOpen(){
@@ -7100,7 +7019,6 @@ function fmInicioHtml(){
       <button type="button" class="fm-kpi" data-a="fmtab" data-k="nos"><b>${tog.length}</b><span>vistos juntos</span></button>
       <button type="button" class="fm-kpi" data-a="fmtab" data-k="nos"><b>${avg?fmN(avg):'—'}</b><span>sua nota média</span></button>
     </div>
-    ${fmTro.card(me)}
     ${fmSec('Para ver juntos',shared.length,shared.length?fmRail(shared.slice(0,12).map(k=>fmCard(F.titles[k],`por ${esc(fmName(F.shared[k].by))}`))):fmEmpty('heart','A lista de vocês está vazia','Abra um filme e toque em Ver juntos.'),shared.length?'listas':'')}
     ${recent.length?fmSec('Assistidos recentemente',recent.length,fmRail(recent.slice(0,12).map(k=>{const v=fmAvg(F[me].rate[k]);return fmCard(F.titles[k],v?fmScore(v):'<span class="fm-nr">Sem nota</span>')})),'diario'):''}
     ${trend}
@@ -7461,456 +7379,20 @@ function fmKeepDraftInputs(){
 function fmOpenPanel(p,draft){fmS.panel=p;fmS.draft=draft||{};fmPanelOnly();setTimeout(()=>{const i=document.querySelector('.fm-panel input');if(i&&p!=='seen'&&!i.value)i.focus()},60)}
 function fmClosePanel(){fmS.panel=null;fmS.draft=null;fmPanelOnly()}
 
-/* ---------- Troféus (medalhas de esmalte; cada perfil vê os seus e os do outro) ---------- */
-const fmTro=(()=>{
-/* ---------- Arte dos troféus: broches de esmalte com contorno dourado ---------- */
-const MET={bronze:['#F3C29A','#B87333','#6E3F17'],prata:['#FFFFFF','#BFC6CE','#6F7882'],ouro:['#FFF4B8','#E9B53B','#8C5E0C'],platina:['#F2FDFF','#A8DDEB','#4E8EA3'],cor:['#FFF4B8','#E9B53B','#8C5E0C']};
-const METN={bronze:'Bronze',prata:'Prata',ouro:'Ouro',platina:'Platina',cor:'Especial'};
-const metalOf=n=>n>=105?'platina':n>=55?'ouro':n>=25?'prata':'bronze';
-const star=(cx,cy,R,r,n=5,rot=-90)=>{let d='';for(let i=0;i<n*2;i++){const a=(rot+i*180/n)*Math.PI/180,rr=i%2?r:R;d+=(i?'L':'M')+(cx+rr*Math.cos(a)).toFixed(1)+' '+(cy+rr*Math.sin(a)).toFixed(1)}return d+'Z'};
-const circ=(cx,cy,r)=>`M${cx-r} ${cy}a${r} ${r} 0 1 0 ${2*r} 0a${r} ${r} 0 1 0 ${-2*r} 0Z`;
-const scallop=(cx,cy,R,n,b)=>{let d='';for(let i=0;i<=n*4;i++){const a=i/(n*4)*Math.PI*2,rr=R+b*Math.cos(a*n);d+=(i?'L':'M')+(cx+rr*Math.cos(a)).toFixed(1)+' '+(cy+rr*Math.sin(a)).toFixed(1)}return d+'Z'};
-/* Cada desenho: partes de base (esmalte com contorno) e detalhes (linhas e campos internos) */
-const D={
- abobora:{b:[['M47 20c0-6 2-10 7-13','none'],[ 'M50 22C30 17 9 30 9 55c0 22 18 36 41 36s41-14 41-36c0-25-21-38-41-33Z','or']],
-  x:e=>`${e('M50 24c-9 8-9 58 0 66M50 24c9 8 9 58 0 66M30 27c-12 14-12 46 0 61M70 27c12 14 12 46 0 61','none',1.6)}${e('M30 50l7-9 7 9ZM56 50l7-9 7 9Z','dk')}${e('M28 63q22 16 44 0l-6 8-5-5-6 6-5-6-6 6-5-5Z','dk')}${e('M48 21c2-8 6-12 12-13 1 5-3 10-10 13Z','gr')}`},
- arvore:{b:[['M50 5L69 32H61L79 56H69L88 80H12L31 56H21L39 32H31Z','gr'],['M42 80H58V93H42Z','br']],
-  x:e=>`${e('M33 46q17 9 34-2M27 68q23 10 46-2','none',1.8)}${e(circ(40,40,3.6),'rd')}${e(circ(62,60,3.6),'rd')}${e(circ(36,70,3.6),'yl')}${e(circ(57,40,3),'yl')}${e(star(50,9,9,4),'yl')}`},
- coracao:{b:[['M50 90C20 70 7 52 7 34 7 19 19 9 32 9c8 0 14 4 18 11 4-7 10-11 18-11 13 0 25 10 25 25 0 18-13 36-43 56Z','pk']],
-  x:e=>`${e('M50 74C32 61 24 50 24 39c0-8 6-14 13-14 6 0 10 3 13 8 3-5 7-8 13-8 7 0 13 6 13 14 0 11-8 22-26 35Z','rd')}${e('M38 36q4-5 9-2','none',1.8)}${e('M30 86l-12 8M70 86l12 8','none',2)}`},
- fogos:{b:[[circ(50,50,43),'nv']],
-  x:e=>`${e('M50 50L50 18M50 50L72 28M50 50L80 50M50 50L72 72M50 50L28 72M50 50L20 50M50 50L28 28','none',2.2)}${[[50,16,'yl'],[74,26,'pk'],[83,50,'tl'],[74,74,'yl'],[26,74,'pk'],[17,50,'tl'],[26,26,'or']].map(([x,y,c])=>e(circ(x,y,4.2),c)).join('')}${e(circ(50,50,8),'yl')}${e('M22 84q28 10 56 0','none',2)}`},
- mascara:{b:[['M8 40c10-12 27-14 42-6 15-8 32-6 42 6-1 20-12 32-26 32-8 0-13-5-16-11-3 6-8 11-16 11C20 72 9 60 8 40Z','pu'],['M50 34c-4-14 2-26 14-30-2 10 0 18-6 26Z','tl']],
-  x:e=>`${e('M22 46c3-5 13-5 17 2-5 6-14 6-17-2ZM61 48c4-7 14-7 17-2-3 8-12 8-17 2Z','dk')}${e('M50 40v22M14 58q8 6 14 4M86 58q-8 6-14 4','none',1.8)}${e(circ(50,64,3.4),'yl')}`},
- ticket:{b:[['M8 24H92V42A8 8 0 0 0 92 58V76H8V58A8 8 0 0 0 8 42Z','rd']],
-  x:e=>`${e('M70 26V74','none',1.8,'3 4')}${e(star(40,50,15,6.5),'yl')}${e('M78 38v24','none',2.4)}${e('M14 30H62','none',1.2)}${e('M14 70H62','none',1.2)}`},
- claquete:{b:[['M10 40H90V86Q90 92 84 92H16Q10 92 10 86Z','ch'],['M10 26L86 10L89 24L13 40Z','wh']],
-  x:e=>`${e('M24 23l10 14M41 19l10 14M58 16l10 13M75 12l9 13','none',2.4)}${e('M20 26l7 10-7 1.5ZM37 22l10 13-10 2ZM54 18l10 13-10 2ZM71 15l10 12-10 2Z','dk')}${e('M10 52H90','none',1.6)}${e(star(50,72,13,5.5),'yl')}`},
- tv:{b:[['M14 28H86Q92 28 92 34V76Q92 82 86 82H14Q8 82 8 76V34Q8 28 14 28Z','ch'],['M18 34H74V76H18Z','tl']],
-  x:e=>`${e('M36 8L50 26L66 6','none',2.4)}${e('M40 44V66L58 55Z','wh')}${e(circ(83,44,3.2),'yl')}${e(circ(83,58,3.2),'rd')}${e('M30 90H70','none',3)}`},
- casal:{b:[[circ(36,50,30),'or'],[circ(64,50,30),'gr']],
-  x:e=>`${e('M50 74C40 66 36 58 36 52c0-5 4-9 8-9 3 0 5 2 6 4 1-2 3-4 6-4 4 0 8 4 8 9 0 6-4 14-14 22Z','pk')}${e(circ(26,40,3),'wh')}${e(circ(74,40,3),'wh')}`},
- pipoca:{b:[['M20 40H80L71 93H29Z','wh'],['M18 42c-6-4-4-16 6-16 0-10 12-14 18-8 4-8 16-8 20 0 6-6 18-2 18 8 10 0 12 12 6 16Z','yl']],
-  x:e=>`${e('M34 40L39 93H29ZM50 40V93H44L45 40ZM66 40L61 93H56L55 40Z','rd')}${e('M28 30q4-4 8 0M46 24q4-4 8 0M62 30q4-4 8 0','none',1.6)}${e('M18 50H82','none',2.6)}`},
- lua:{b:[['M62 7A43 43 0 1 0 93 66 35 35 0 1 1 62 7Z','nv']],
-  x:e=>`${e(star(74,22,9,3.8),'yl')}${e(star(84,42,6,2.6),'yl')}${e(star(66,40,4.5,2),'wh')}${e('M30 30q-8 12-4 28','none',1.8)}${e(circ(30,70,3.5),'pu')}${e(circ(42,54,2.5),'pu')}`},
- calendario:{b:[['M10 22Q10 14 18 14H82Q90 14 90 22V84Q90 92 82 92H18Q10 92 10 84Z','wh'],['M10 22Q10 14 18 14H82Q90 14 90 22V36H10Z','rd']],
-  x:e=>`${e('M30 6V22M70 6V22','none',4.5)}${e('M28 62L44 78L74 46','none',4.5)}${e('M22 50H32M22 50','none',1)}`},
- igual:{b:[['M50 5L89 27.5V72.5L50 95L11 72.5V27.5Z','tl']],
-  x:e=>`${e('M50 5V95','none',1.6)}${e('M24 36H76V46H24Z','yl')}${e('M24 56H76V66H24Z','gr')}${e(circ(50,20,3),'wh')}${e(circ(50,80,3),'wh')}`},
- opostos:{b:[[circ(50,50,43),'yl']],
-  x:e=>`${e('M50 7a43 43 0 0 1 0 86a21.5 21.5 0 0 1 0-43a21.5 21.5 0 0 0 0-43Z','gr')}${e(circ(50,28.5,6),'gr')}${e(circ(50,71.5,6),'yl')}`},
- fantasma:{b:[['M18 92V46C18 23 32 9 50 9s32 14 32 37V92L71 83L60 92L50 83L40 92L29 83Z','lv']],
-  x:e=>`${e('M34 42c0-5 4-9 8-9s8 4 8 9-4 9-8 9-8-4-8-9ZM52 42c0-5 4-9 8-9s8 4 8 9-4 9-8 9-8-4-8-9Z','dk')}${e('M40 64q10 10 20 0q-10 8-20 0Z','dk')}${e('M26 34q4-14 16-18','none',1.6)}`},
- risada:{b:[[circ(50,50,43),'yl']],
-  x:e=>`${e('M26 40q8-10 16 0M58 40q8-10 16 0','none',3.4)}${e('M22 54H78Q76 82 50 82T22 54Z','dk')}${e('M34 72q16 10 32 0q-4 8-16 8t-16-8Z','rd')}${e(circ(20,52,5),'pk')}${e(circ(80,52,5),'pk')}`},
- paleta:{b:[['M50 7C26 7 7 26 7 50s19 43 43 43c6 0 8-6 5-11-3-5 0-11 6-11h12c11 0 20-9 20-21C93 26 74 7 50 7Z','wh']],
-  x:e=>`${[[30,34,'rd'],[46,22,'yl'],[66,26,'gr'],[24,54,'tl'],[38,72,'pu']].map(([x,y,c])=>e(circ(x,y,7.5),c)).join('')}${e(circ(72,52,5),'bg')}`},
- rolo:{b:[[circ(50,50,43),'sp']],
-  x:e=>`${[[50,24],[50,76],[24,50],[76,50],[32,32],[68,68]].map(([x,y])=>e(circ(x,y,8),'dk')).join('')}${e(circ(50,50,6),'yl')}${e(circ(50,50,36),'none',1.6)}${e('M80 82l12 10','none',3)}`},
- brasil:{b:[['M8 22Q8 14 16 14H84Q92 14 92 22V78Q92 86 84 86H16Q8 86 8 78Z','gr']],
-  x:e=>`${e('M50 22L84 50L50 78L16 50Z','yl')}${e(circ(50,50,15),'bl')}${e('M36 46q14-6 28 4','none',2.2)}${e(star(44,56,2.6,1.1),'wh')}${e(star(56,58,2.2,1),'wh')}`},
- ampulheta:{b:[['M22 6H78V14C78 34 58 42 58 50S78 66 78 86V94H22V86C22 66 42 58 42 50S22 34 22 14Z','bg']],
-  x:e=>`${e('M30 18H70C68 30 56 36 52 44H48C44 36 32 30 30 18Z','yl')}${e('M50 50V70','none',1.6)}${e('M30 88C32 76 42 70 50 70S68 76 70 88Z','yl')}${e('M18 6H82M18 94H82','none',5)}`},
- sakura:{b:[[circ(50,22,17),'pk'],[circ(76.6,41.4,17),'pk'],[circ(66.5,72.6,17),'pk'],[circ(33.5,72.6,17),'pk'],[circ(23.4,41.4,17),'pk']],
-  x:e=>`${e(circ(50,50,14),'wh')}${e('M50 50L50 26M50 50L72 43M50 50L64 70M50 50L36 70M50 50L28 43','none',1.6)}${e(circ(50,50,5),'rd')}`},
- pena:{b:[['M14 10H86V80L50 94L14 80Z','bl']],
-  x:e=>`${e('M70 18C48 22 34 40 32 70L40 62C50 58 60 46 64 36 58 38 52 38 48 40 58 34 66 28 70 18Z','wh')}${e('M32 70L24 82','none',2.6)}${e('M26 84H74','none',1.6)}`},
- estrela:{b:[[star(50,52,45,20),'yl']],
-  x:e=>`${e(star(50,52,26,11.5),'or')}${e(circ(50,52,4),'wh')}`},
- cinco:{b:[['M12 10L30 18L50 7L70 18L88 10V50C88 74 70 88 50 95C30 88 12 74 12 50Z','pu']],
-  x:e=>`${e(star(50,52,20,8.5),'yl')}${[[26,30],[38,24],[62,24],[74,30]].map(([x,y])=>e(star(x,y,5,2.2),'wh')).join('')}${e(star(50,80,4,1.8),'wh')}`},
- tomate:{b:[['M50 22C26 20 9 36 9 58c0 20 18 35 41 35s41-15 41-35c0-22-17-38-41-36Z','rd'],['M50 26L38 12L50 18L58 6L60 20L74 16L62 28Z','gr']],
-  x:e=>`${e('M26 46q6-10 18-12','none',2.2)}${e('M60 60l14 14M74 60L60 74','none',3.6)}${e(circ(32,66,3),'dk')}`},
- lista:{b:[['M16 18Q16 12 22 12H78Q84 12 84 18V88Q84 94 78 94H22Q16 94 16 88Z','wh'],['M34 6H66V22H34Z','ch']],
-  x:e=>`${e('M26 40l5 5 9-10M26 60l5 5 9-10M26 80l5 5 9-10','none',3)}${e('M48 40H74M48 60H74M48 80H66','none',2.6)}`},
- presente:{b:[['M14 44H86V92H14Z','tl'],['M8 30H92V46H8Z','tl'],['M50 30C44 16 26 10 26 20c0 8 16 10 24 10ZM50 30C56 16 74 10 74 20c0 8-16 10-24 10Z','rd']],
-  x:e=>`${e('M44 30H56V92H44Z','rd')}${e(circ(50,30,5),'yl')}`},
- epico:{b:[['M10 92V46C10 22 28 8 50 8s40 14 40 38V92Z','or']],
-  x:e=>`${e('M10 64L34 38L46 52L62 30L90 62V92H10Z','pu')}${e(circ(66,24,7),'yl')}${e('M10 78Q30 70 50 78T90 76','none',2)}${e('M28 92V80M72 92V80','none',1.6)}`},
- relogio:{b:[[scallop(50,50,41,12,3),'bl']],
-  x:e=>`${e(circ(50,50,30),'wh')}${e('M50 50V30M50 50L64 58','none',3.6)}${[0,90,180,270].map(a=>{const r=a*Math.PI/180;return e(`M${(50+24*Math.cos(r)).toFixed(1)} ${(50+24*Math.sin(r)).toFixed(1)}L${(50+28*Math.cos(r)).toFixed(1)} ${(50+28*Math.sin(r)).toFixed(1)}`,'none',2.4)}).join('')}${e(circ(50,50,3.5),'yl')}`}
-};
-/* Esmaltes: cor clara no alto, mais funda embaixo */
-const EN={or:['#FFB255','#E2541B'],gr:['#7DD87A','#1F8A4C'],br:['#B07A4A','#6B4220'],rd:['#FF6F6F','#C21F3A'],yl:['#FFE873','#F2A60C'],pk:['#FF8DB8','#D6336C'],nv:['#3D5BD9','#16205E'],pu:['#B07CFF','#5B2BB5'],tl:['#5EE6D8','#0E8F96'],wh:['#FFFFFF','#E5E1D6'],ch:['#4A4F5C','#1D2028'],dk:['#3A2A44','#17101E'],lv:['#F1ECFF','#B9A8E8'],sp:['#E7B98A','#9A5B2C'],bl:['#5FB2FF','#1D5FC2'],bg:['#FFE2B3','#E3A55B']};
-const heart=(cx,cy,s)=>`M${cx} ${cy+.8*s}C${cx-1.4*s} ${cy+.1*s} ${cx-s} ${cy-.9*s} ${cx} ${cy-.35*s}C${cx+s} ${cy-.9*s} ${cx+1.4*s} ${cy+.1*s} ${cx} ${cy+.8*s}Z`;
-const ring=(cx,cy,R,r)=>circ(cx,cy,R)+circ(cx,cy,r);
-const xerifeTips=[0,1,2,3,4,5].map(i=>{const a=(-90+60*i)*Math.PI/180;return[circ(+(50+46*Math.cos(a)).toFixed(1),+(50+46*Math.sin(a)).toFixed(1),6),'sp']});
-Object.assign(EN,{ol:['#B5C77A','#4F6526'],sl:['#DCE3EA','#76838F']});
-Object.assign(D,{
- explosao:{b:[[star(50,50,47,30,12,-90),'or']],x:e=>`${e(star(50,50,30,17,8,-68),'yl')}${e(circ(50,50,9),'rd')}${e('M14 14l8 8M86 14l-8 8M14 86l8-8M86 86l-8-8','none',2)}`},
- bussola:{b:[[circ(50,50,43),'nv']],x:e=>`${e(circ(50,50,31),'wh')}${e('M50 22L58 50H42Z','rd')}${e('M50 78L42 50H58Z','sl')}${e('M50 9v8M50 83v8M9 50h8M83 50h8','none',2.4)}${e(circ(50,50,4),'yl')}`},
- lapis:{b:[['M12 88L20 64L68 16Q74 10 80 16L84 20Q90 26 84 32L36 80Z','yl']],x:e=>`${e('M12 88L20 64L36 80Z','bg')}${e('M12 88L15 79L21 85Z','dk')}${e('M68 16Q74 10 80 16L84 20Q90 26 84 32L78 38L62 22Z','pk')}${e('M28 72L74 26','none',1.4)}${e(star(70,72,9,3.6),'yl')}${e(star(86,56,5.5,2.2),'wh')}`},
- lupa:{b:[['M62 64L72 54L94 76Q97 84 90 89Q84 93 78 87Z','br'],[circ(42,42,33),'bl']],x:e=>`${e(circ(42,42,23),'lv')}${e('M28 34q4-9 13-11','none',2.4)}${e('M36 48q6-10 12 0M33 54q9-14 18 0','none',1.4)}`},
- camera:{b:[[circ(32,26,16),'ch'],[circ(63,24,16),'ch'],['M10 44H72V88H10Z','ch'],['M72 56L93 44V88L72 76Z','sl']],x:e=>`${e(circ(32,26,5),'yl')}${e(circ(63,24,5),'yl')}${e(circ(22,56,4),'rd')}${e('M22 74H60','none',1.6)}`},
- lagrima:{b:[['M50 5C50 5 15 46 15 64a35 35 0 0 0 70 0C85 46 50 5 50 5Z','bl']],x:e=>`${e('M50 30C50 30 32 54 32 65a18 18 0 0 0 36 0C68 54 50 30 50 30Z','lv')}${e('M27 62q0-12 9-22','none',2.4)}`},
- casinha:{b:[['M18 44H82V91H18Z','wh'],['M50 7L95 47H5Z','rd']],x:e=>`${e('M42 64H58V91H42Z','br')}${e(circ(50,32,6),'yl')}${e('M24 56H36V68H24ZM64 56H76V68H64Z','bl')}`},
- cristal:{b:[['M22 93L31 74H69L78 93Z','bg'],[circ(50,43,37),'pu']],x:e=>`${e(star(40,34,9,3.4),'wh')}${e(star(62,52,5.5,2.2),'yl')}${e('M27 52q22 14 46-8','none',1.6)}${e('M30 84H70','none',1.6)}`},
- foguete:{b:[['M34 50L16 76L34 72Z','rd'],['M66 50L84 76L66 72Z','rd'],['M38 68H62L50 97Z','or'],['M50 3C67 18 71 41 66 68H34C29 41 33 18 50 3Z','wh']],x:e=>`${e(circ(50,33,9),'bl')}${e('M44 70H56L50 85Z','yl')}${e('M36 56H64','none',1.6)}`},
- plaqueta:{b:[['M24 16Q24 8 32 8H68Q76 8 76 16V78Q76 93 62 93H38Q24 93 24 78Z','ol']],x:e=>`${e(circ(50,19,5),'dk')}${e('M36 40H64M36 52H64M36 64H56','none',2)}${e(star(50,78,8,3.4),'yl')}${e('M46 17C26 2 8 14 10 36','none',2,'1 4')}`},
- fechadura:{b:[['M20 8H80Q88 8 88 16V84Q88 92 80 92H20Q12 92 12 84V16Q12 8 20 8Z','nv']],x:e=>`${e('M50 24a13 13 0 0 1 7 24L62 76H38L43 48A13 13 0 0 1 50 24Z','dk')}${[[20,16],[80,16],[20,84],[80,84]].map(([x,y])=>e(circ(x,y,3),'yl')).join('')}${e('M26 30q-4 20 0 40M74 30q4 20 0 40','none',1.4)}`},
- nota:{b:[['M38 78V22L88 8V66H80V24L46 34V78Z','pu'],[circ(28,78,15),'pu'],[circ(72,68,15),'pu']],x:e=>`${e('M46 22L80 12','none',1.4)}${e('M20 72q4-6 10-6','none',2)}${e('M64 62q4-6 10-6','none',2)}`},
- carta:{b:[['M8 24Q8 18 14 18H86Q92 18 92 24V80Q92 86 86 86H14Q8 86 8 80Z','wh']],x:e=>`${e('M9 22L50 56L91 22','none',2.4)}${e('M10 84L38 54M90 84L62 54','none',1.6)}${e(heart(50,56,13),'rd')}`},
- olho:{b:[['M4 50C22 20 78 20 96 50C78 80 22 80 4 50Z','wh']],x:e=>`${e(circ(50,50,19),'tl')}${e(circ(50,50,8),'dk')}${e(circ(57,43,3.2),'wh')}${e('M50 21V9M30 25L23 14M70 25L77 14','none',2.6)}`},
- xerife:{b:[...xerifeTips,[star(50,50,46,25,6),'sp']],x:e=>`${e(circ(50,50,18),'bg')}${e(star(50,50,11,4.8),'rd')}`},
- gato:{b:[['M12 50L16 8L40 28Q50 25 60 28L84 8L88 50C88 76 72 92 50 92S12 76 12 50Z','dk']],x:e=>`${e('M22 18L25 35L35 29ZM78 18L75 35L65 29Z','pk')}${e('M26 54q9-12 18 0q-9 9-18 0ZM56 54q9-12 18 0q-9 9-18 0Z','yl')}${e('M35 47V61M65 47V61','none',2.2)}${e('M45 68H55L50 74Z','pk')}${e('M18 72L38 70M18 80L38 76M82 72L62 70M82 80L62 76','none',1.3)}`},
- balao:{b:[['M44 82H56L50 91Z','rd'],['M50 5C27 5 15 23 15 42c0 22 21 38 35 42 14-4 35-20 35-42C85 23 73 5 50 5Z','rd']],x:e=>`${e('M50 91q-10 4 0 9','none',1.8)}${e('M28 30q5-13 18-15','none',2.6)}${e(star(52,44,11,4.8),'yl')}`},
- tela:{b:[['M6 12Q6 8 10 8H90Q94 8 94 12V88H6Z','rd']],x:e=>`${e('M24 20H76V64H24Z','gr')}${e('M50 26L68 42L50 58L32 42Z','yl')}${e(circ(50,42,7),'bl')}${e('M12 12V84M18 12V84M82 12V84M88 12V84','none',1.4)}${[30,50,70].map(x=>e(circ(x,78,6),'dk')).join('')}`},
- aliancas:{b:[[ring(36,58,28,19),'yl'],[ring(64,58,28,19),'gr']],x:e=>`${e('M56 22L60 13H68L72 22L64 32Z','lv')}${e('M60 13L64 22L68 13','none',1.2)}`},
- tres:{b:[['M6 24H34V86H6Z','rd'],['M36 12H64V86H36Z','yl'],['M66 24H94V86H66Z','bl']],x:e=>`${e('M10 32H30M10 78H30M40 20H60M40 78H60M70 32H90M70 78H90','none',1.4)}${e(star(20,55,7,3),'wh')}${e(star(50,49,8,3.4),'wh')}${e(star(80,55,7,3),'wh')}`},
- coroa:{b:[['M8 30L28 50L50 14L72 50L92 30L84 74H16Z','pu'],['M14 72H86V90H14Z','yl']],x:e=>`${[[8,30],[50,14],[92,30]].map(([x,y])=>e(circ(x,y,5.5),'yl')).join('')}${e(circ(50,50,6.5),'rd')}${e(circ(50,81,4),'rd')}${e(circ(30,81,3.2),'tl')}${e(circ(70,81,3.2),'tl')}`},
- globo:{b:[[circ(50,50,43),'bl']],x:e=>`${e('M26 30c8-6 18-4 20 4s-6 12-4 20-10 8-16 2-6-20 0-26Z','gr')}${e('M60 22c10 0 18 8 16 16s-10 6-12 14 4 16-4 20-10-14-8-22-2-28 8-28Z','gr')}${e('M50 7C30 30 30 70 50 93M50 7C70 30 70 70 50 93M7 50H93','none',1.3)}${e('M70 0H96V18H84L77 25V18H70Z','wh')}`},
- taegeuk:{b:[[circ(50,50,43),'wh']],x:e=>`${e('M22 50a28 28 0 0 1 56 0a14 14 0 0 1-28 0a14 14 0 0 0-28 0Z','rd')}${e('M22 50a14 14 0 0 1 28 0a14 14 0 0 0 28 0a28 28 0 0 1-56 0Z','bl')}${e('M14 30L30 14M18 34L34 18M66 14L82 30M70 10L86 26M14 70L30 86M66 86L82 70','none',3)}`},
- fuji:{b:[[circ(72,24,15),'rd'],['M4 88L38 28Q50 20 62 28L96 88Z','bl']],x:e=>`${e('M30 42L38 28Q50 20 62 28L70 42L62 38L56 44L50 38L44 44L38 38Z','wh')}${e('M10 80q8-8 16 0t16 0 16 0 16 0 16 0','none',1.8)}`},
- torre:{b:[[circ(50,50,43),'bl']],x:e=>`${e('M50 8L55 32L60 52L72 88H60Q50 68 40 88H28L40 52L45 32Z','wh')}${e('M38 50H62V57H38ZM43 30H57V35H43Z','rd')}${e('M44 60L56 78M56 60L44 78','none',1.2)}`},
- ingressos2:{b:[['M4 14H64V28A6 6 0 0 0 64 40V54H4V40A6 6 0 0 0 4 28Z','yl'],['M36 46H96V60A6 6 0 0 0 96 72V86H36V72A6 6 0 0 0 36 60Z','rd']],x:e=>`${e(star(24,34,9,3.8),'or')}${e('M50 16V52','none',1.6,'3 4')}${e(star(62,66,10,4.2),'yl')}${e('M82 48V84','none',1.6,'3 4')}`},
- bolo:{b:[['M46 14H54V32H46Z','bl'],['M50 1C57 8 55 13 50 13S43 8 50 1Z','or'],['M22 32H78V54H22Z','wh'],['M12 54H88V92H12Z','pk']],x:e=>`${e('M12 54H88V64Q82 70 76 64T64 64 52 64 40 64 28 64 12 64Z','wh')}${e('M12 78H88','none',1.6)}${[[26,84,'yl'],[44,86,'tl'],[62,84,'yl'],[78,86,'tl'],[34,42,'rd'],[50,46,'tl'],[66,42,'rd']].map(([x,y,c])=>e(circ(x,y,3),c)).join('')}`},
- morcego:{b:[[circ(50,50,43),'yl'],['M50 40L44 27L40 37C30 25 14 23 4 31c8 6 8 16 6 24 10-6 18-4 22 4 6-6 12-6 18 4 6-10 12-10 18-4 4-8 12-10 22-4-2-8-2-18 6-24-10-8-26-6-36 6L56 27Z','dk']],x:e=>`${e('M44 44l4 2-4 2ZM56 44l-4 2 4 2Z','rd')}${e(star(26,78,5,2.2),'wh')}${e(star(76,80,4,1.8),'wh')}`},
- flecha:{b:[[heart(38,54,28),'pk'],[heart(64,48,24),'rd']],x:e=>`${e('M10 86L86 16','none',3.2)}${e('M90 12L75 15L87 27Z','yl')}${e('M10 86l3-12M10 86l12-3M16 80l3-12M16 80l12-3','none',2)}`},
- baloes:{b:[['M8 14Q8 8 14 8H58Q64 8 64 14V44Q64 50 58 50H30L18 62V50H14Q8 50 8 44Z','yl'],['M36 42Q36 36 42 36H86Q92 36 92 42V72Q92 78 86 78H82V90L70 78H42Q36 78 36 72Z','or']],x:e=>`${e('M20 19V39M20 29H30M30 19V39M36 39L42 19L48 39M38 32H46','none',2.6)}${e('M48 47V67M48 57H58M58 47V67M64 67L70 47L76 67M66 60H74','none',2.6)}`},
- pilha:{b:[['M10 78H90V92H10Z','tl'],['M14 64H86V78H14Z','bl'],['M18 50H82V64H18Z','pu'],['M22 36H78V50H22Z','pk'],['M26 22H74V36H26Z','or'],['M30 8H70V22H30Z','yl']],x:e=>`${e('M46 11V19L53 15Z','wh')}`}
-});
-
-let uidN=0;
-function art(g,metal,num){
-  const dsg=D[g]||D.estrela,u='m'+(++uidN),m=MET[metal]||MET.ouro,used=new Set();
-  const fill=c=>{if(c==='none')return'none';used.add(c);return`url(#${u}${c})`};
-  const gold=`url(#${u}g)`;
-  /* detalhe: campo de esmalte com linha dourada, ou só linha */
-  const e=(d,c,w=2.2,dash)=>`<path d="${d}" fill="${fill(c)}" stroke="${gold}" stroke-width="${w}" fill-rule="evenodd" stroke-linejoin="round" stroke-linecap="round"${dash?` stroke-dasharray="${dash}"`:''}/>`;
-  const base=dsg.b;
-  const dark=base.map(([d,c])=>`<path d="${d}" fill-rule="evenodd" fill="${c==='none'?'none':m[2]}" stroke="${m[2]}" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>`).join('');
-  const fills=base.map(([d,c])=>`<path d="${d}" fill-rule="evenodd" fill="${fill(c)}"/>`).join('');
-  const shine=base.map(([d,c])=>c==='none'?'':`<path d="${d}" fill-rule="evenodd" fill="url(#${u}s)"/>`).join('');
-  const rims=base.map(([d])=>`<path d="${d}" fill="none" stroke="${gold}" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round"/>`).join('');
-  const det=dsg.x(e);
-  const grads=[...used].map(c=>`<linearGradient id="${u}${c}" x1="0" y1="0" x2="0.35" y2="1"><stop offset="0" stop-color="${EN[c][0]}"/><stop offset="1" stop-color="${EN[c][1]}"/></linearGradient>`).join('');
-  const plaque=num!=null?`<g><rect x="${num>=100?30:34}" y="83" width="${num>=100?40:32}" height="15" rx="7.5" fill="${m[2]}" stroke="${gold}" stroke-width="2.2"/><text x="50" y="94.2" text-anchor="middle" font-size="10.5" font-weight="700" font-family="Space Grotesk,sans-serif" fill="#fff">${num}</text></g>`:'';
-  return`<svg class="fm-art" viewBox="-4 -4 108 108" aria-hidden="true"><defs>
-    <linearGradient id="${u}g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${m[0]}"/><stop offset=".45" stop-color="${m[1]}"/><stop offset=".7" stop-color="${m[0]}"/><stop offset="1" stop-color="${m[2]}"/></linearGradient>
-    <radialGradient id="${u}s" cx=".3" cy=".22" r=".7"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></radialGradient>
-    <filter id="${u}f" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="2.2" stdDeviation="1.8" flood-color="#000" flood-opacity=".35"/></filter>
-    ${grads}</defs>
-    <g filter="url(#${u}f)">${dark}${fills}</g>${det}${shine}${rims}${plaque}</svg>`;
-}
-
-/* ---------- Catálogo ---------- */
-
-const GEN=[['acao','Ação','Adrenalina','explosao'],['aventura','Aventura','Explorador','bussola'],['animacao','Animação','Desenhado à mão','lapis'],['comedia','Comédia','Rei da Comédia','risada'],['crime','Crime','Detetive','lupa'],['doc','Documentário','Documentarista','camera'],['drama','Drama','Rei do Drama','lagrima'],['familia','Família','Sessão em família','casinha'],['fantasia','Fantasia','Mago das telas','cristal'],['scifi','Ficção científica','Viajante espacial','foguete'],['guerra','Guerra','Veterano','plaqueta'],['misterio','Mistério','Enigma','fechadura'],['musical','Musical','Afinado','nota'],['romance','Romance','Coração mole','carta'],['suspense','Suspense','Roendo as unhas','olho'],['terror','Terror','Mestre do Terror','fantasma'],['faroeste','Faroeste','Xerife','xerife']];
-const GRUPOS=[
- {id:'datas',n:'Datas especiais',t:[
-  ['halloween','Noite de Halloween','Terror ou suspense assistido em 31 de outubro','abobora','cor'],
-  ['natal','Natal no sofá','Um filme de Natal assistido em dezembro','arvore','cor'],
-  ['namorados','Dia dos Namorados','Um romance assistido em 12 de junho','coracao','cor'],
-  ['virada','Virada de ano','Assistido em 31 de dezembro ou 1º de janeiro','fogos','cor'],
-  ['carnaval','Bloco do sofá','Assistido no feriado de Carnaval','mascara','cor'],
-  ['sexta13','Sexta-feira 13','Um terror assistido numa sexta-feira 13','gato','cor'],
-  ['criancas','Dia das Crianças','Uma animação assistida em 12 de outubro','balao','cor'],
-  ['cinenac','Dia do Cinema Nacional','Um filme brasileiro assistido em 5 de novembro','tela','cor'],
-  ['nosso','Nosso aniversário','Um romance assistido na data de namoro de vocês','aliancas','cor']]},
- {id:'metas',n:'Metas',t:[
-  ['primeiro','Primeira sessão','O primeiro título no diário','ticket','ouro'],
-  ['l_titulos','Cinéfilo','Escada: títulos assistidos, de 5 em 5','claquete','lad']]},
- {id:'series',n:'Séries',t:[
-  ['l_series','Série zerada','Escada: séries terminadas, de 5 em 5 (5, 10, 15...)','tv','lad'],
-  ['longa','Para a vida toda','Terminar uma série com mais de 5 temporadas','pilha','ouro']]},
- {id:'juntos',n:'Juntos',t:[
-  ['j1','Primeira sessão a dois','O primeiro título visto juntos','casal','ouro'],
-  ['l_juntos','Sofá para dois','Escada: vistos juntos, de 5 em 5','pipoca','lad'],
-  ['maratona','Maratona','Três títulos juntos no mesmo dia','lua','prata'],
-  ['semana','Encontro marcado','Um título juntos por semana, quatro semanas seguidas','calendario','prata'],
-  ['corajosos','Corajosos','5 filmes de terror vistos juntos','morcego','ouro'],
-  ['romanticos','Românticos','5 romances vistos juntos','flecha','ouro'],
-  ['rindo','Rindo juntos','5 comédias vistas juntos','baloes','ouro']]},
- {id:'sintonia',n:'Sintonia',t:[
-  ['vibe','Mesma vibe','Os dois deram a mesma nota final a um título','igual','ouro'],
-  ['opostos','Opostos se atraem','Notas com 3 estrelas ou mais de diferença','opostos','prata']]},
- {id:'generos',n:'Gêneros',t:[
-  ...GEN.map(([id,g,n,gl])=>['l_'+id,n,`Escada: títulos de ${g.toLowerCase()} vistos, de 5 em 5`,gl,'lad']),
-  ['l_eclet','Eclético','Escada: gêneros diferentes vistos, de 5 em 5','paleta','lad']]},
- {id:'sessoes',n:'Sessões especiais',t:[
-  ['dupla','Sessão dupla','Dois filmes do mesmo gênero no mesmo dia','ingressos2','prata'],
-  ['anivfilme','Parabéns, filme!','Assistir no dia em que o filme faz aniversário de lançamento','bolo','ouro']]},
- {id:'sagas',n:'Sagas',t:[
-  ['saga','Trilogia completa','Ver todos os filmes de uma trilogia ou coleção','tres','ouro'],
-  ['l_sagas','Colecionador de sagas','Escada: coleções completas, de 5 em 5','coroa','lad']]},
- {id:'idiomas',n:'Idiomas',t:[
-  ['l_idiomas','Poliglota','Escada: idiomas diferentes, de 5 em 5','globo','lad'],
-  ['coreano','Coreano','Um filme ou série falado em coreano','taegeuk','prata'],
-  ['japones','Japonês','Um filme ou série falado em japonês','fuji','prata'],
-  ['frances','Francês','Um filme ou série falado em francês','torre','prata']]},
- {id:'explorar',n:'Exploração',t:[
-  ['classico','Clássico','Um filme lançado antes de 1980','rolo','prata'],
-  ['nacional','Feito no Brasil','Um filme brasileiro','brasil','ouro'],
-  ['decadas','Viajante do tempo','Um título de cada década, de 1950 a 2020','ampulheta','platina'],
-  ['anime','Anime','Um anime, filme ou série','sakura','prata']]},
- {id:'avaliador',n:'Avaliador',t:[
-  ['nota1','Primeira crítica','A primeira avaliação com as 5 perguntas','pena','bronze'],
-  ['l_notas','Crítico de carteirinha','Escada: avaliações feitas, de 5 em 5','estrela','lad'],
-  ['cinco','Obra-prima','A primeira nota 5 estrelas','cinco','ouro'],
-  ['implacavel','Crítico implacável','Uma nota final abaixo de 2','tomate','cor']]},
- {id:'lista',n:'Lista de desejos',t:[
-  ['l_lista','Lista em dia','Escada: títulos tirados da lista porque foram vistos, de 5 em 5','lista','lad'],
-  ['presente','Presente do outro','Ver um título que o outro pôs na lista','presente','ouro']]},
- {id:'duracao',n:'Duração',t:[
-  ['epico','Épico','Um filme com mais de 3 horas','epico','prata'],
-  ['l_horas','Tempo de tela','Escada: horas assistidas, de 5 em 5','relogio','lad']]}
-];
-const LAD={l_titulos:{u:'títulos'},l_series:{u:'séries terminadas'},l_juntos:{u:'vistos juntos'},l_eclet:{u:'gêneros'},l_notas:{u:'avaliações'},l_lista:{u:'tirados da lista'},l_horas:{u:'horas'},l_sagas:{u:'coleções completas'},l_idiomas:{u:'idiomas'}};
-GEN.forEach(([id,g])=>{LAD['l_'+id]={u:'de '+g.toLowerCase()}});
- const flat=GRUPOS.flatMap(g=>g.t.map(t=>({g:g.id,id:t[0],n:t[1],d:t[2],gl:t[3],m:t[4]}))),ladders=flat.filter(t=>t.m==='lad');
-
-
- const fd=iso=>{if(!iso||iso.length<10)return'';const[,m,d]=iso.split('-').map(Number);return`${d} ${FM_MN[m-1]}.`};
- const isoMs=ms=>{const t=new Date(ms);return`${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`};
- const nrm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
- const GRX={acao:/\bacao\b|action/,aventura:/aventura|adventure/,animacao:/animacao|animation/,comedia:/comedia|comedy/,crime:/crime/,doc:/documentario|documentary/,drama:/drama/,familia:/familia|family/,fantasia:/fantasia|fantasy/,scifi:/ficcao cientifica|sci-fi|science fiction/,guerra:/guerra|\bwar\b/,misterio:/misterio|mystery/,musical:/musica|musical|music/,romance:/romance/,suspense:/suspense|thriller/,terror:/terror|horror/,faroeste:/faroeste|western/};
- const hasG=(t,g)=>(t.genres||[]).some(x=>GRX[g].test(nrm(x)));
- const isBR=t=>(t.ctry||[]).includes('BR');
- const md=d=>d.slice(5,10);
- function carnaval(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),da=(h+l-7*m+114)%31+1;
-   const easter=Date.UTC(y,mo-1,da);return[50,49,48,47].map(n=>new Date(easter-n*864e5).toISOString().slice(0,10))}
- const dow=d=>{const[y,m,dd]=d.split('-').map(Number);return new Date(Date.UTC(y,m-1,dd)).getUTCDay()};
- const week=d=>{const[y,m,dd]=d.split('-').map(Number);return Math.floor((Date.UTC(y,m-1,dd)/864e5+3)/7)};
- const okD=d=>/^\d{4}-\d{2}-\d{2}$/.test(d||'');
- function items(u){
-   return Object.keys(F[u].seen).filter(k=>F.titles[k]).map(k=>({k,t:F.titles[k],s:F[u].seen[k]||{},d:fmDateOf(u,k)})).filter(x=>okD(x.d))
-     .sort((a,b)=>a.d.localeCompare(b.d)||(a.s.at||0)-(b.s.at||0));
- }
- /* escada: soma os pesos por data; o nível é o múltiplo de 5 alcançado */
- function lad(ev){
-   ev.sort((a,b)=>a.d.localeCompare(b.d));let c=0;ev.forEach(e=>{c+=e.w});const v=Math.floor(c+1e-9),lvl=v>=5?Math.floor(v/5)*5:0;
-   let d='';if(lvl){c=0;for(const e of ev){c+=e.w;if(c+1e-9>=lvl){d=e.d;break}}}
-   return{v,lvl,next:lvl?lvl+5:5,d};
- }
- const firstD=ev=>{let d='';ev.forEach(e=>{if(e&&(!d||e<d))d=e});return d};
- const nth=(list,n)=>list.length>=n?list[n-1].d:'';
- const newOnes=(it,keyFn)=>{const s=new Set(),ev=[];it.forEach(x=>(keyFn(x)||[]).forEach(v=>{if(v&&!s.has(v)){s.add(v);ev.push({d:x.d,w:1})}}));return ev};
- function compute(u){
-   const it=items(u),R={},o=fmOther(u),rated=fmRated(u).map(x=>({...x,d:isoMs(x.r.first||x.r.at||0)})).sort((a,b)=>a.d.localeCompare(b.d));
-   const tog=it.filter(x=>x.s.with),mv=it.filter(x=>x.t.type!=='tv'),nm=F.cfg&&F.cfg.namoro||'';
-   const U=(id,d)=>{R[id]={d:d||''}};
-   const L=(id,ev)=>{R[id]=lad(ev)};
-   const W=list=>list.map(x=>({d:x.d,w:1}));
-   /* datas */
-   U('halloween',firstD(it.filter(x=>md(x.d)==='10-31'&&(hasG(x.t,'terror')||hasG(x.t,'suspense'))).map(x=>x.d)));
-   U('natal',firstD(it.filter(x=>md(x.d).slice(0,2)==='12'&&(x.t.xmas||/natal|christmas|noel/.test(nrm(x.t.title+' '+(x.t.orig||''))))).map(x=>x.d)));
-   U('namorados',firstD(it.filter(x=>md(x.d)==='06-12'&&hasG(x.t,'romance')).map(x=>x.d)));
-   U('virada',firstD(it.filter(x=>md(x.d)==='12-31'||md(x.d)==='01-01').map(x=>x.d)));
-   U('carnaval',firstD(it.filter(x=>carnaval(+x.d.slice(0,4)).includes(x.d)).map(x=>x.d)));
-   U('sexta13',firstD(it.filter(x=>x.d.slice(8,10)==='13'&&dow(x.d)===5&&hasG(x.t,'terror')).map(x=>x.d)));
-   U('criancas',firstD(it.filter(x=>md(x.d)==='10-12'&&hasG(x.t,'animacao')).map(x=>x.d)));
-   U('cinenac',firstD(it.filter(x=>md(x.d)==='11-05'&&isBR(x.t)).map(x=>x.d)));
-   U('nosso',okD(nm)?firstD(it.filter(x=>md(x.d)===md(nm)&&hasG(x.t,'romance')).map(x=>x.d)):'');
-   /* metas e séries */
-   U('primeiro',it.length?it[0].d:'');
-   L('l_titulos',W(it));
-   L('l_series',W(it.filter(x=>x.t.type==='tv')));
-   U('longa',firstD(it.filter(x=>x.t.type==='tv'&&(+x.t.seasons||0)>5).map(x=>x.d)));
-   /* juntos */
-   U('j1',tog.length?tog[0].d:'');
-   L('l_juntos',W(tog));
-   {const byD={};tog.forEach(x=>{byD[x.d]=(byD[x.d]||0)+1});U('maratona',firstD(Object.keys(byD).filter(d=>byD[d]>=3)))}
-   {const wk={};tog.forEach(x=>{const w=week(x.d);if(!wk[w])wk[w]=x.d});let d='';Object.keys(wk).map(Number).sort((a,b)=>a-b).some(w=>{if(wk[w-1]&&wk[w-2]&&wk[w-3]){d=wk[w];return true}return false});U('semana',d)}
-   U('corajosos',nth(tog.filter(x=>hasG(x.t,'terror')),5));
-   U('romanticos',nth(tog.filter(x=>hasG(x.t,'romance')),5));
-   U('rindo',nth(tog.filter(x=>hasG(x.t,'comedia')),5));
-   /* sintonia: títulos que os dois avaliaram */
-   const both=Object.keys(F[u].rate).filter(k=>F.titles[k]&&fmAvg(F[u].rate[k])&&fmAvg(F[o].rate[k])).map(k=>{const a=fmAvg(F[u].rate[k]),b=fmAvg(F[o].rate[k]);const dd=[fmDateOf(u,k),fmDateOf(o,k)].filter(okD).sort();return{diff:Math.abs(a-b),d:dd[dd.length-1]||isoMs(Math.max(F[u].rate[k].at||0,F[o].rate[k].at||0))}});
-   U('vibe',firstD(both.filter(x=>x.diff<1e-9).map(x=>x.d)));
-   U('opostos',firstD(both.filter(x=>x.diff>=3-1e-9).map(x=>x.d)));
-   /* gêneros */
-   Object.keys(GRX).forEach(g=>L('l_'+g,W(it.filter(x=>hasG(x.t,g)))));
-   L('l_eclet',newOnes(it,x=>(x.t.genres||[]).map(nrm)));
-   /* sessões especiais */
-   {const byD={};mv.forEach(x=>{(byD[x.d]=byD[x.d]||[]).push(x)});U('dupla',firstD(Object.keys(byD).filter(d=>{const l=byD[d];if(l.length<2)return false;const c={};l.forEach(x=>new Set((x.t.genres||[]).map(nrm)).forEach(g=>{c[g]=(c[g]||0)+1}));return Object.values(c).some(n=>n>=2)})))}
-   U('anivfilme',firstD(mv.filter(x=>okD(x.t.rd)&&md(x.t.rd)===md(x.d)&&x.d.slice(0,4)>x.t.rd.slice(0,4)).map(x=>x.d)));
-   /* sagas */
-   const seenK=new Set(it.map(x=>x.k)),cols=F.cols||{};
-   const done=Object.keys(cols).filter(id=>Array.isArray(cols[id].p)&&cols[id].p.length>=2&&cols[id].p.every(pid=>seenK.has('m'+pid))).map(id=>({d:cols[id].p.map(pid=>fmDateOf(u,'m'+pid)).filter(okD).sort().pop()||'',w:1})).filter(e=>e.d);
-   U('saga',firstD(done.map(e=>e.d)));L('l_sagas',done);
-   /* idiomas */
-   L('l_idiomas',newOnes(it,x=>x.t.lang?[x.t.lang]:[]));
-   U('coreano',firstD(it.filter(x=>x.t.lang==='ko').map(x=>x.d)));
-   U('japones',firstD(it.filter(x=>x.t.lang==='ja').map(x=>x.d)));
-   U('frances',firstD(it.filter(x=>x.t.lang==='fr').map(x=>x.d)));
-   /* exploração */
-   U('classico',firstD(mv.filter(x=>+x.t.year&&+x.t.year<1980).map(x=>x.d)));
-   U('nacional',firstD(mv.filter(x=>isBR(x.t)).map(x=>x.d)));
-   {const need=[1950,1960,1970,1980,1990,2000,2010,2020],got={};it.forEach(x=>{const y=+x.t.year;if(!y)return;const dec=Math.floor(y/10)*10;if(need.includes(dec)&&!got[dec])got[dec]=x.d});U('decadas',need.every(n=>got[n])?need.map(n=>got[n]).sort().pop():'')}
-   U('anime',firstD(it.filter(x=>x.t.lang==='ja'&&hasG(x.t,'animacao')).map(x=>x.d)));
-   /* avaliador */
-   U('nota1',rated.length?rated[0].d:'');
-   L('l_notas',W(rated));
-   U('cinco',firstD(rated.filter(x=>x.v>=5).map(x=>x.d)));
-   U('implacavel',firstD(rated.filter(x=>x.v<2).map(x=>x.d)));
-   /* lista de desejos */
-   L('l_lista',W(it.filter(x=>x.s.wl)));
-   U('presente',firstD(it.filter(x=>x.s.gift).map(x=>x.d)));
-   /* duração */
-   U('epico',firstD(mv.filter(x=>(+x.t.runtime||0)>180).map(x=>x.d)));
-   L('l_horas',it.map(x=>({d:x.d,w:(x.t.type==='tv'?(+x.t.runtime||0)*(+x.t.eps||0):(+x.t.runtime||0))/60})));
-   return R;
- }
- const st=(R,t)=>{const r=R[t.id]||{};if(t.m==='lad')return{earned:r.lvl>0,lvl:r.lvl||0,next:r.next||5,v:r.v||0,d:r.d||'',metal:metalOf(r.lvl||5)};return{earned:!!r.d,d:r.d||'',metal:t.m}};
- const earnedOf=R=>flat.map(t=>({t,s:st(R,t)})).filter(x=>x.s.earned);
- const nameOf=(t,s)=>t.m==='lad'?`${t.n} ${s.lvl}`:t.n;
-
- /* ---------- Card do perfil (tela Início) ---------- */
- function card(u){
-   const R=compute(u),e=earnedOf(R),total=flat.length,o=fmOther(u);
-   const recent=e.slice().sort((a,b)=>b.s.d.localeCompare(a.s.d)).slice(0,5);
-   const c=2*Math.PI*20,off=c*(1-e.length/total);
-   return`<div class="fm-sec"><div class="fm-tro-card">
-     <div class="fm-tro-h"><div><b>Troféus de ${esc(fmName(u))}</b><small>${e.length} de ${total} ganhos</small></div>
-       <span class="fm-tro-ring"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="20" fill="none" stroke="var(--fill)" stroke-width="6"/><circle cx="24" cy="24" r="20" fill="none" stroke="var(--acc)" stroke-width="6" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${off}" transform="rotate(-90 24 24)"/></svg></span></div>
-     ${recent.length?`<div class="fm-tro-last">${recent.map(({t,s})=>`<button type="button" class="fm-tro-mini" data-a="fmtk" data-id="${t.id}" data-k="${u}">${art(t.gl,s.metal,t.m==='lad'?s.lvl:null)}<b>${esc(nameOf(t,s))}</b></button>`).join('')}</div>`:`<p class="fm-note">O primeiro troféu chega quando um título entra no diário.</p>`}
-     <button type="button" class="fm-tro-more" data-a="fmtro" data-id="${u}">Ver mais${CHEV_R}</button></div>
-     <button type="button" class="lnk fm-tro-other" data-a="fmtro" data-id="${o}">Ver os troféus de ${esc(fmName(o))}</button></div>`;
- }
- /* ---------- Tela Ver mais ---------- */
- function tile(u,t,s){
-   if(t.m==='lad'){
-     const pct=Math.round((s.v-s.lvl)/(s.next-s.lvl)*100);
-     return`<button type="button" class="fm-tro-tile${s.earned?'':' off'}" ${s.earned?`data-a="fmtk" data-id="${t.id}" data-k="${u}"`:'disabled'}>${art(t.gl,s.metal,s.lvl||s.next)}<b>${esc(t.n)}</b><small>${s.v} ${esc(LAD[t.id].u)}</small><span class="fm-tro-bar"><i style="width:${Math.max(4,Math.min(100,pct))}%"></i></span><small>próximo: ${s.next}</small></button>`;
-   }
-   if(s.earned)return`<button type="button" class="fm-tro-tile" data-a="fmtk" data-id="${t.id}" data-k="${u}">${art(t.gl,s.metal)}<b>${esc(t.n)}</b><small>${fd(s.d)}</small></button>`;
-   return`<button type="button" class="fm-tro-tile off" disabled>${art(t.gl,s.metal)}<b>${esc(t.n)}</b><small>Falta: ${esc(t.d.charAt(0).toLowerCase()+t.d.slice(1))}</small></button>`;
- }
- function screen(){
-   const u=fmS.troWho==='lucas'?'lucas':'wes',f=fmS.troF||'todos',R=compute(u),e=earnedOf(R).length;
-   const chips=[['todos','Todos'],['ganhos','Ganhos'],['faltam','Faltam'],['escadas','Escadas']].map(([k,l])=>`<button type="button" class="fm-chip${f===k?' on':''}" data-a="fmtrof" data-k="${k}">${l}</button>`).join('');
-   let body='';
-   if(f==='escadas'){
-     const leg=[['bronze','5 a 20'],['prata','25 a 50'],['ouro','55 a 100'],['platina','105 em diante']].map(([m,l])=>`<span><i style="background:${MET[m][1]}"></i>${METN[m]}: ${l}</span>`).join('');
-     body=`<p class="fm-note">Cada escada sobe de 5 em 5, sem fim. A cor muda conforme o nível.</p><div class="fm-tro-leg">${leg}</div>`+ladders.map(t=>{
-       const s=st(R,t),steps=[];for(let n=5;n<=Math.max(100,s.lvl+15);n+=5)steps.push(n);
-       return`<div class="fm-tro-lad"><div class="fm-tro-lad-h">${art(t.gl,s.metal,s.lvl||null)}<div><b>${esc(t.n)}</b><small>${s.v} ${esc(LAD[t.id].u)} · ${s.lvl?'nível '+s.lvl:'ainda sem nível'} · faltam ${s.next-s.v} para ${s.next}</small></div></div>
-         <div class="fm-tro-steps">${steps.map(n=>`<span class="${s.v>=n?'':'off'}" style="--m:${MET[metalOf(n)][1]}">${n}</span>`).join('')}<span class="more">e segue</span></div></div>`}).join('');
-   }else{
-     body=GRUPOS.map(g=>{
-       const ts=g.t.map(x=>flat.find(t=>t.id===x[0])).filter(t=>{const s=st(R,t);return f==='todos'||(f==='ganhos'?s.earned:(!s.earned||t.m==='lad'))});
-       if(!ts.length)return'';
-       const n=g.t.filter(x=>st(R,flat.find(t=>t.id===x[0])).earned).length;
-       const cfg=g.id==='datas'?`<div class="fm-tro-cfg"><label for="fm_namoro">Data de namoro de vocês</label><input class="inp" type="date" id="fm_namoro" value="${esc(F.cfg.namoro||'')}" max="${todayISO()}"><small>${namoroTxt()}</small></div>`:'';
-       return`<div class="fm-sec"><div class="fm-sec-h"><h2>${g.n}</h2><span class="fm-tro-cnt">${n} de ${g.t.length}</span></div>${cfg}<div class="fm-tro-grid">${ts.map(t=>tile(u,t,st(R,t))).join('')}</div></div>`;
-     }).join('');
-   }
-   const fillNote=fmKey()&&pending().length?`<p class="fm-note">Buscando no catálogo os detalhes de ${pending().length} ${pending().length===1?'título':'títulos'} já vistos (idioma, país, saga). Alguns troféus podem aparecer em instantes.</p>`:'';
-   fmShell(`<div class="fm-tro-top"><span class="fm-tro-av">${fmAvatar(u,44)}</span><div><b>Troféus de ${esc(fmName(u))}</b><small>${e} de ${flat.length} ganhos${u!==fmMe()?' · só para olhar':''}</small></div></div>
-     ${fillNote}<div class="fm-chips">${chips}</div>${body}`,
-     `<button type="button" class="mkt-back" data-a="fmback">${CHEV_L}<span>Voltar</span></button><span class="rec-bar-t">Troféus</span><span style="width:60px"></span>`,'tro');
- }
- function namoroTxt(){const n=F.cfg.namoro||'';if(!okD(n))return'Sem a data, o troféu Nosso aniversário fica bloqueado.';const[,m,d]=n.split('-').map(Number);return`Vale todo ano em ${d} de ${['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'][m-1]}, com um romance.`}
-
- /* ---------- Detalhes extras do catálogo (idioma, país, lançamento, saga, Natal) ---------- */
- const pending=()=>[...new Set(FM_PEOPLE.flatMap(u=>Object.keys(F[u].seen)))].filter(k=>{const t=F.titles[k];return t&&t.id&&!t.manual&&!t.ext});
- let filling=null;
- async function fill(keys){
-   if(!fmKey())return;
-   const list=(keys||pending()).filter(k=>{const t=F.titles[k];return t&&t.id&&!t.manual&&!t.ext}).slice(0,80);
-   const ch=[];
-   for(let i=0;i<list.length;i+=4){
-     await Promise.all(list.slice(i,i+4).map(async k=>{
-       const t=F.titles[k];
-       try{const x=await fmApi(`/${t.type==='tv'?'tv':'movie'}/${t.id}`,{append_to_response:'credits,keywords'});const r=fmFromApi(x,t.type);fmMem[k]=r;ch.push([['titles',k],fmCompact(r)])}
-       catch(e){if(e&&e.code===404)ch.push([['titles',k],{...t,ext:1}])}
-     }));
-   }
-   if(ch.length)fmCommit(ch);
-   /* coleções (sagas) dos filmes vistos que ainda não conhecemos */
-   const cols=F.cols||{},ids=[...new Set(FM_PEOPLE.flatMap(u=>Object.keys(F[u].seen)).map(k=>F.titles[k]&&F.titles[k].col&&F.titles[k].col.id).filter(id=>id&&!cols[id]))].slice(0,30);
-   const cc=[],today=todayISO();
-   await Promise.all(ids.map(async id=>{try{const x=await fmApi(`/collection/${id}`);const p=(x.parts||[]).filter(q=>q&&q.id&&q.release_date&&q.release_date<=today).map(q=>q.id);cc.push([['cols',String(id)],{n:String(x.name||'').slice(0,120),p:p.slice(0,40)}])}catch(e){}}));
-   if(cc.length)fmCommit(cc);
- }
- function bg(){
-   if(filling||!fmKey()||!pending().length&&!FM_PEOPLE.some(u=>Object.keys(F[u].seen).some(k=>{const t=F.titles[k];return t&&t.col&&!(F.cols||{})[t.col.id]})))return;
-   filling=fill().catch(()=>{}).then(()=>{filling=null;FM_PEOPLE.forEach(u=>check(u,false));if(fmS.scr==='tro'||(fmS.scr==='home'&&fmS.tab==='inicio')){fmS._keepY=true;if(!fmS.panel)fmRender()}});
- }
-
- /* ---------- Avisos de troféu novo ---------- */
- const lsKey=u=>'fin_filmes_tro_'+u;
- const keysOf=R=>earnedOf(R).map(({t,s})=>t.m==='lad'?t.id+':'+s.lvl:t.id);
- function check(u,announce){
-   const ks=keysOf(compute(u));let old=null;
-   try{old=JSON.parse(localStorage.getItem(lsKey(u))||'null')}catch(e){}
-   try{localStorage.setItem(lsKey(u),JSON.stringify([...new Set([...(old||[]),...ks])]))}catch(e){}
-   if(!old||!announce)return;
-   const fresh=ks.filter(k=>!old.includes(k)).map(k=>k.split(':')[0]);
-   if(fresh.length)queue.push({id:fresh[0],u,more:fresh.length-1});
-   if(queue.length&&!document.getElementById('fmTkOv'))next();
- }
- async function after(k){
-   const me=fmMe();
-   try{if(k&&fmKey())await fill([k])}catch(e){}
-   check(me,true);
- }
- const queue=[];
- function next(){const q=queue.shift();if(q)ticket(q.id,q.u,q.more)}
- function ticket(id,u,more){
-   const t=flat.find(x=>x.id===id);if(!t)return;
-   const R=compute(u),s=st(R,t);if(!s.earned)return;
-   const desc=t.m==='lad'?`Chegou a ${s.lvl} ${LAD[t.id].u}. Próximo nível: ${s.next}.`:t.d+'.';
-   const old=document.getElementById('fmTkOv');if(old)old.remove();
-   const ov=document.createElement('div');ov.id='fmTkOv';ov.className='fm-tk-ov';ov.setAttribute('role','dialog');ov.setAttribute('aria-modal','true');ov.setAttribute('aria-label','Troféu conquistado');
-   ov.innerHTML=`<div class="fm-tk"><button type="button" class="fm-tk-x" data-a="fmtkx" aria-label="Fechar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-     <div class="fm-tk-top">${art(t.gl,s.metal,t.m==='lad'?s.lvl:null)}<span class="fm-tk-k">Troféu conquistado</span><h3>${esc(nameOf(t,s))}</h3><p>${esc(desc)}</p>${more>0?`<p class="fm-tk-more">E mais ${more} ${more===1?'troféu novo':'troféus novos'} no seu perfil.</p>`:''}</div>
-     <div class="fm-tk-cut"></div>
-     <div class="fm-tk-bot"><div><small>Perfil</small><b>${esc(fmName(u))}</b></div><div><small>Sessão</small><b>${fd(s.d)||'—'}</b></div><div><small>Nível</small><b>${METN[s.metal]||'Especial'}</b></div>
-       <div class="fm-tk-code"><span>Ingresso nº ${String(flat.indexOf(t)+1).padStart(3,'0')}</span><span class="fm-tk-bars"></span></div></div></div>`;
-   document.body.appendChild(ov);
-   ov.addEventListener('click',e=>{if(e.target===ov)close()});
-   requestAnimationFrame(()=>ov.classList.add('show'));
-   lastFocus=document.activeElement;setTimeout(()=>{const b=ov.querySelector('.fm-tk-x');if(b)b.focus()},60);
-   confetti();
- }
- let lastFocus=null;
- function close(){
-   const ov=document.getElementById('fmTkOv');stopConfetti();
-   if(ov){ov.classList.remove('show');setTimeout(()=>ov.remove(),reducedMotion()?0:260)}
-   if(lastFocus&&lastFocus.focus&&lastFocus.isConnected)try{lastFocus.focus()}catch(e){}
-   if(queue.length)setTimeout(next,reducedMotion()?0:320);
- }
- document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.getElementById('fmTkOv')){e.stopPropagation();close()}},true);
- let raf=0,cv=null;
- function confetti(){
-   if(reducedMotion())return;
-   cv=document.getElementById('fmCf');if(!cv){cv=document.createElement('canvas');cv.id='fmCf';cv.className='fm-cf';document.body.appendChild(cv)}
-   const cx=cv.getContext&&cv.getContext('2d');if(!cx)return;
-   const dpr=Math.min(2,window.devicePixelRatio||1),w=innerWidth,h=innerHeight;
-   cv.width=w*dpr;cv.height=h*dpr;cx.setTransform(dpr,0,0,dpr,0,0);
-   const cs=getComputedStyle(document.documentElement),cols=['--acc','--gold','--neg','--lime'].map(v=>cs.getPropertyValue(v).trim()||'#FFBA18').concat(['#ffffff','#5E9FB3']);
-   const parts=[];
-   for(let i=0;i<170;i++){const left=i%2===0,ang=(left?-60:-120)*Math.PI/180+(Math.random()-.5)*.9,sp=9+Math.random()*9;
-     parts.push({x:left?-10:w+10,y:h*.72,vx:Math.cos(ang)*sp,vy:Math.sin(ang)*sp,r:Math.random()*Math.PI,vr:(Math.random()-.5)*.35,s:6+Math.random()*7,c:cols[i%cols.length],sh:i%3})}
-   cancelAnimationFrame(raf);const t0=performance.now();
-   const tick=now=>{cx.clearRect(0,0,w,h);let alive=0;
-     for(const q of parts){q.vy+=.28;q.vx*=.985;q.vy*=.985;q.x+=q.vx;q.y+=q.vy;q.r+=q.vr;
-       if(q.y<h+20){alive++;cx.save();cx.translate(q.x,q.y);cx.rotate(q.r);cx.fillStyle=q.c;
-         if(q.sh===0)cx.fillRect(-q.s/2,-q.s/4,q.s,q.s/2);else if(q.sh===1){cx.beginPath();cx.arc(0,0,q.s/3,0,7);cx.fill()}else{cx.scale(1,Math.cos(q.r*2));cx.fillRect(-q.s/2,-q.s/2,q.s,q.s)}cx.restore()}}
-     if(alive&&now-t0<5000)raf=requestAnimationFrame(tick);else cx.clearRect(0,0,w,h)};
-   raf=requestAnimationFrame(tick);
- }
- function stopConfetti(){cancelAnimationFrame(raf);if(cv){const cx=cv.getContext&&cv.getContext('2d');if(cx)cx.clearRect(0,0,cv.width,cv.height)}}
- return{card,screen,ticket,close,check,after,bg,compute,flat,count:u=>earnedOf(compute(u)).length};
-})();
-
 /* ---------- Ações ---------- */
 function fmStoreChange(k){const t=fmTitle(k);return t&&!F.titles[k]?[[['titles',k],fmCompact(t)]]:[]}
 function fmSetSeen(k,d,withOther){
   const me=fmMe(),other=fmOther(me),now=Date.now(),ch=fmStoreChange(k);
   const prev=F[me].seen[k];
-  const sh=F.shared[k];
-  ch.push([[me,'seen',k],{d,at:prev&&prev.at||now,...(withOther?{with:true}:{}),...(prev&&prev.wl||F[me].wish[k]?{wl:1}:{}),...(prev&&prev.gift||sh&&sh.by===other?{gift:1}:{})}]);
+  ch.push([[me,'seen',k],{d,at:prev&&prev.at||now,...(withOther?{with:true}:{})}]);
   if(F[me].wish[k])ch.push([[me,'wish',k],null]);
   if(withOther){
     const os=F[other].seen[k];
-    ch.push([[other,'seen',k],{d:os&&os.d||d,at:os&&os.at||now,with:true,...(os&&os.wl||F[other].wish[k]?{wl:1}:{}),...(os&&os.gift||sh&&sh.by===me?{gift:1}:{})}]);
+    ch.push([[other,'seen',k],{d:os&&os.d||d,at:os&&os.at||now,with:true}]);
     if(F[other].wish[k])ch.push([[other,'wish',k],null]);
     if(F.shared[k])ch.push([['shared',k],null]);
   }else if(prev&&prev.with&&F[other].seen[k]&&F[other].seen[k].with){
-    const os=F[other].seen[k];ch.push([[other,'seen',k],{d:os.d,at:os.at||now,...(os.wl?{wl:1}:{}),...(os.gift?{gift:1}:{})}]);
+    const os=F[other].seen[k];ch.push([[other,'seen',k],{d:os.d,at:os.at||now}]);
   }
   fmCommit(ch);
 }
@@ -7918,11 +7400,7 @@ function fmHandle(a,el,e){
   const id=el.dataset.id,k=el.dataset.k;
   switch(a){
     case 'jfilmes':fmOpen();return true;
-    case 'fmwho':fmS.who=id==='lucas'?'lucas':'wes';fmS.diaryWho='';try{localStorage.setItem(FM_LS_LAST,fmS.who)}catch(err){}fmS.scr='home';fmRender();FM_PEOPLE.forEach(u=>fmTro.check(u,false));fmTro.bg();return true;
-    case 'fmtro':fmS.troWho=id==='lucas'?'lucas':'wes';fmS.troF='todos';fmS.scr='tro';fmS.k=null;fmS.panel=null;fmRender();fmTro.bg();return true;
-    case 'fmtrof':fmS.troF=['todos','ganhos','faltam','escadas'].includes(k)?k:'todos';fmRender();return true;
-    case 'fmtk':fmTro.ticket(id,k==='lucas'?'lucas':'wes');return true;
-    case 'fmtkx':fmTro.close();return true;
+    case 'fmwho':fmS.who=id==='lucas'?'lucas':'wes';fmS.diaryWho='';try{localStorage.setItem(FM_LS_LAST,fmS.who)}catch(err){}fmS.scr='home';fmRender();return true;
     case 'fmswitch':fmS.scr='who';fmS.who='';fmS.panel=null;fmRender();return true;
     case 'fmtab':fmS.tab=k;fmS.q='';fmS.res=null;fmS.resQ='';if(fmS.scr!=='home'){fmS.scr='home';fmS.k=null}fmRender();return true;
     case 'fmfocus':{fmS.tab='inicio';fmS._keepY=false;fmRender();setTimeout(()=>{const i=document.getElementById('fmq');if(i)i.focus()},80);return true}
@@ -7963,7 +7441,7 @@ function fmHandle(a,el,e){
       fmKeepDraftInputs();const dr=fmS.draft;const d=/^\d{4}-\d{2}-\d{2}$/.test(dr.d||'')?dr.d:todayISO();
       if(d>todayISO()){toast('Escolha uma data até hoje');return true}
       fmSetSeen(dr.k,d,!!dr.with);fmS.panel=null;fmS.draft=null;fmS._keepY=true;fmRender();
-      toast(dr.with?'Assistido pelos dois':'No seu diário');fmTro.after(dr.k);return true;
+      toast(dr.with?'Assistido pelos dois':'No seu diário');return true;
     }
     case 'fmseenrm':{
       fmKeepDraftInputs();
@@ -7989,7 +7467,7 @@ function fmHandle(a,el,e){
       ch.push([[me,'rate',kk],{q:fmS.rd.q.slice(),at:Date.now(),...(prev&&prev.first?{first:prev.first}:{first:Date.now()})}]);
       fmCommit(ch);
       if(!F[me].seen[kk])fmSetSeen(kk,todayISO(),false);
-      const v=fmAvg(F[me].rate[kk]);fmS.rd=null;fmS.scr='view';fmRender();toast(`Nota ${fmN(v)} salva`);fmTro.after(kk);return true;
+      const v=fmAvg(F[me].rate[kk]);fmS.rd=null;fmS.scr='view';fmRender();toast(`Nota ${fmN(v)} salva`);return true;
     }
     case 'fmratedel':{
       const me=fmMe(),kk=fmS.k,prev=F[me].rate[kk];if(!prev)return true;
@@ -8033,10 +7511,6 @@ document.addEventListener('click',e=>{
   if(a!=='jfilmes'&&a.slice(0,2)!=='fm')return;
   if(el.disabled)return;
   try{fmHandle(a,el,e)}catch(err){console.error(err);toast('Algo deu errado nos filmes')}
-});
-document.addEventListener('change',e=>{
-  if(e.target&&e.target.id==='fm_namoro'){const v=e.target.value;if(v&&(!/^\d{4}-\d{2}-\d{2}$/.test(v)||v>todayISO()))return;
-    fmCommit([[['cfg','namoro'],v||null]]);fmS._keepY=true;fmRender();toast(v?'Data de namoro salva':'Data de namoro apagada')}
 });
 document.addEventListener('input',e=>{
   if(e.target&&e.target.id==='fmq'){fmS.q=e.target.value;
