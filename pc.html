@@ -1839,6 +1839,8 @@ html,body{overscroll-behavior-y:contain}
 .fm-tk-more{margin-top:8px!important;font-weight:600;color:var(--acc-ink)!important;font-size:13.5px!important}
 </style>
 <style id="versao-pc">
+.card-exit-ov{z-index:1000}
+
 /* ==========================================================================
    VERSÃO PC — só vale quando <html> tem a classe "pc" (mouse + tela >= 900px).
    No celular estas regras não se aplicam e as colunas .pc-col somem (display:contents).
@@ -8309,6 +8311,78 @@ fmCardPaint();
   watch();
 })();
 </script>
+<script>/* ===== Confirmação ao sair dos cards do casal (Juntos) =====
+   Compras e metas, Filmes e séries, Mercado e Receitas perguntam "Deseja realmente sair?"
+   antes de voltar para a tela do casal: pela seta "< Juntos", pelo "Fechar", por um toque fora da
+   janela, pela tecla Esc e pelo "voltar" do navegador ou do celular. Vale no PC e no celular. */
+(function(){
+  function topOv(){
+    const ov=document.getElementById('ov');
+    return ov&&[...ov.children].filter(n=>n.classList&&n.classList.contains('ov')&&!n.classList.contains('closing')).pop();
+  }
+  function coupleCardName(top){
+    if(!top)return '';
+    try{if(currentUser!=='juntos')return ''}catch(e){return ''}
+    if(top.querySelector('#mercado-frame'))return 'Mercado';
+    if(top.querySelector('.fm-shell'))return 'Filmes e séries';
+    if(top.querySelector('.rec-shell'))return 'Receitas';
+    if(top.querySelector('[data-a="jcompmode"]'))return 'Compras e metas';
+    return '';
+  }
+  window.coupleCardName=coupleCardName;
+  let bypass=false,pending=null;
+  function cancel(){
+    const o=document.getElementById('cardExitOv');pending=null;
+    if(!o)return;o.classList.add('closing');setTimeout(()=>o.remove(),200);
+  }
+  window.cancelCardExit=cancel;
+  function confirmExit(){
+    const go=pending;cancel();
+    if(go){bypass=true;try{go()}finally{bypass=false}}
+  }
+  function ask(name,go){
+    if(document.getElementById('cardExitOv'))return;
+    pending=go;
+    const w=document.createElement('div');
+    w.id='cardExitOv';w.className='ov card-exit-ov';
+    w.innerHTML=`<div class="sheet confirm" role="alertdialog" aria-modal="true" aria-labelledby="cardExitT">
+      <div class="cf-ic" aria-hidden="true">${icon('alert',26)}</div><h2 id="cardExitT">Deseja realmente sair?</h2>
+      <p class="cf-msg">Você vai sair de ${name} e voltar para a tela do casal.</p>
+      <button type="button" class="btn d solid" data-x="ok">Sair</button>
+      <button type="button" class="btn sec" data-x="no">Cancelar</button></div>`;
+    w.addEventListener('click',e=>{
+      e.stopPropagation();
+      const b=e.target.closest('[data-x]');
+      if(b&&b.dataset.x==='ok')confirmExit();
+      else if(b||e.target===w)cancel();
+    });
+    document.body.appendChild(w);
+    const ok=w.querySelector('[data-x="ok"]');if(ok)ok.focus({preventScroll:true});
+  }
+  /* Qualquer "fechar" que tire você de um card do casal passa pela pergunta */
+  document.addEventListener('click',e=>{
+    if(bypass)return;
+    const t=e.target.closest&&e.target.closest('[data-a]');
+    if(!t||t.dataset.a!=='close'||!t.closest('#ov'))return;
+    const top=topOv();if(!top||!top.contains(t))return;
+    const name=coupleCardName(top);if(!name)return;
+    e.preventDefault();e.stopImmediatePropagation();
+    ask(name,()=>t.click());
+  },true);
+  /* Esc: fecha a pergunta (se aberta) ou pergunta antes de sair do card */
+  window.addEventListener('keydown',e=>{
+    if(e.key!=='Escape')return;
+    if(document.getElementById('cardExitOv')){e.preventDefault();e.stopImmediatePropagation();cancel();return}
+    if(document.getElementById('fmTkOv')||bypass)return;
+    const top=topOv();const name=coupleCardName(top);if(!name)return;
+    e.preventDefault();e.stopImmediatePropagation();
+    ask(name,()=>{try{jReturnToCal=false}catch(err){}closeS()});
+  },true);
+  /* Se o card fechar por outro caminho, a pergunta some junto */
+  new MutationObserver(()=>{if(document.getElementById('cardExitOv')&&!coupleCardName(topOv()))cancel()})
+    .observe(document.getElementById('ov'),{childList:true});
+})();
+</script>
 <script>/* ===== Botão "voltar" do navegador e do celular =====
    Antes o app não guardava nenhum passo no histórico do navegador, então o "voltar" (botão do navegador,
    botão do mouse ou gesto do Android) saía do app na hora. Agora o "voltar" faz o mesmo que a seta "<"
@@ -8338,6 +8412,8 @@ fmCardPaint();
     return false;
   }
   function inAppBack(){
+    const cx=document.getElementById('cardExitOv');
+    if(cx){window.cancelCardExit&&window.cancelCardExit();return true}
     const tk=document.getElementById('fmTkOv');
     if(tk){document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));return true}
     const ov=document.getElementById('ov');
@@ -8353,6 +8429,7 @@ fmCardPaint();
         if(b)return tap(b);
       }
       const sub=top.querySelector('[data-a="jbackcal"],[data-a="extback"]');if(sub)return tap(sub);
+      if(window.coupleCardName&&window.coupleCardName(top)){const c=top.querySelector('.sheet [data-a="close"]');if(c)return tap(c)}
       closeS();return true;
     }
     const bl=document.querySelector('#app .back-link');if(bl)return tap(bl);
