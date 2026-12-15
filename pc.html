@@ -8347,7 +8347,7 @@ fmCardPaint();
     w.id='cardExitOv';w.className='ov card-exit-ov';
     w.innerHTML=`<div class="sheet confirm" role="alertdialog" aria-modal="true" aria-labelledby="cardExitT">
       <div class="cf-ic" aria-hidden="true">${icon('alert',26)}</div><h2 id="cardExitT">Deseja realmente sair?</h2>
-      <p class="cf-msg">Você vai sair de ${name} e voltar para a tela do casal.</p>
+      <p class="cf-msg">Você vai sair ${name==='Mercado'?'do':'de'} ${name} e voltar para a tela do casal.</p>
       <button type="button" class="btn d solid" data-x="ok">Sair</button>
       <button type="button" class="btn sec" data-x="no">Cancelar</button></div>`;
     w.addEventListener('click',e=>{
