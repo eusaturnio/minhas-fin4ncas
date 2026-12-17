@@ -5950,7 +5950,7 @@ function backupData(){
   if(!isJ)out.financas=savePayload();
   out.juntos=isJ?J:read('fin_juntos_v1');
   out.filmes=read('fin_filmes_v1');
-  out.mercado=read('mercado_listas_v5');
+  out.mercado={produtos:read('mercado_produtos_v5'),listas:read('mercado_listas_v5'),historico:read('mercado_historico_v5')};
   return out;
 }
 function downloadBackup(){
