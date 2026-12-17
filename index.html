@@ -471,6 +471,7 @@ nav.tabs button.on{color:var(--acc-ink);background:var(--fill)}
 .ch-card[data-a]:active{transform:scale(.985)}
 .ch-card[data-a]:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
 .ch-more{position:relative;display:flex;align-items:center;justify-content:flex-end;gap:2px;margin-top:12px;font-size:13px;font-weight:600;color:rgba(255,255,255,.9)}
+.ch-card button.ch-more{margin-left:auto}
 .ch-more svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .ch-stats b{font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
 .kgrp-hd{display:flex;align-items:center;gap:10px;padding:2px 0 8px}
@@ -2581,7 +2582,8 @@ function tpl(k){
     return{e:(pm.e||[]).filter(x=>x.gid&&!x.one).map(x=>({id:uid(),gid:x.gid,d:x.d,v:x.v,s:'Pendente'})),
       c:(pm.c||[]).filter(x=>x.gid&&!x.one).map(x=>({id:uid(),gid:x.gid,d:x.d,v:x.v,cat:x.cat,dia:x.dia,p:false})),k:[]};
   }
-  return{e:[{id:uid(),gid:uid(),d:'Salário',v:1700,s:'Pendente'}],c:[['Aluguel',450],['Luz',40],['Faculdade',270],['Internet',60],['Geladeira',171.64],['Celular',0],['Mercado',0],['Transporte',0]].map(([d,v])=>({id:uid(),gid:uid(),d,v,dia:'',p:false})),k:[]};
+  /* Primeiro mês de um perfil: começa vazio (antes vinham o salário e as contas do Wes em todo perfil novo) */
+  return{e:[],c:[],k:[]};
 }
 function M(k){if(!S.months[k])S.months[k]=tpl(k);const m=S.months[k];['e','c','k'].forEach(x=>{if(!m[x])m[x]=[]});return m}
 
@@ -2944,14 +2946,15 @@ function renderWidgetCard(w,idx,total,m,c,displayName){
   }else if(w.id==='upcoming'){
     const pend=m.c.filter(x=>!x.p&&+x.v);
     const bills=pend.map(x=>({x,d:dayNum(x)})).sort((a,b)=>(a.d||99)-(b.d||99));
-    const np=m.c.filter(x=>x.p).length,pct=c.contas?Math.round(c.pagas/c.contas*100):0;
+    /* conta só as contas com valor: as de R$ 0 não aparecem na lista e não podem ficar pendentes */
+    const comV=m.c.filter(x=>+x.v),np=comV.filter(x=>x.p).length,pct=c.contas?Math.round(c.pagas/c.contas*100):0;
     const late=b=>isPast||(isNow&&b.d&&b.d<td);
     const lateN=bills.filter(late).length;
     if(!lg){
-      inner=`<button type="button" class="card tap" style="text-align:left;width:100%" data-a="goc">${gi('bill',lateN?'':'lime',34)}<h4>Falta pagar</h4><b class="big2 ${lateN?'neg':''}">${brl(c.falta)}</b><div class="bar"><i style="width:${pct}%"></i></div><small class="foot"><span>${lateN?lateN+(lateN===1?' atrasada':' atrasadas'):np+' de '+m.c.length+' pagas'}</span></small></button>`;
+      inner=`<button type="button" class="card tap" style="text-align:left;width:100%" data-a="goc">${gi('bill',lateN?'':'lime',34)}<h4>Falta pagar</h4><b class="big2 ${lateN?'neg':''}">${brl(c.falta)}</b><div class="bar"><i style="width:${pct}%"></i></div><small class="foot"><span>${lateN?lateN+(lateN===1?' atrasada':' atrasadas'):np+' de '+comV.length+' pagas'}</span></small></button>`;
     }else{
       inner=`<div class="card"><h3>Contas a pagar <button type="button" class="lnk" data-a="goc">Ver todas</button></h3>
-      <div class="prog-line"><div class="bar"><i style="width:${pct}%"></i></div><span>${np} de ${m.c.length} pagas · falta <b style="color:var(--ink)">${brl(c.falta)}</b></span></div>
+      <div class="prog-line"><div class="bar"><i style="width:${pct}%"></i></div><span>${np} de ${comV.length} pagas · falta <b style="color:var(--ink)">${brl(c.falta)}</b></span></div>
       ${bills.length?bills.slice(0,3).map(b=>{
         const{x,d}=b,lt=late(b),soon=!lt&&isNow&&d&&d-td<=3;
         const st=!d?'Sem vencimento':lt?(isNow?'Atrasada':'Não paga'):isNow?(d===td?'Vence hoje':'Em '+(d-td)+(d-td===1?' dia':' dias')):'Vence dia '+d;
@@ -3937,7 +3940,7 @@ function vContas(m,c){
   <section class="hero rise" style="margin-bottom:12px">
     <div class="hero-top"><span>Falta pagar em ${MN[+cur.slice(5)-1].toLowerCase()}</span><span>${pct}% pago</span></div>
     <div class="hero-amt">${brl(c.falta)}</div>
-    <div class="hero-prog"><div class="bar"><i style="width:${pct}%"></i></div><span>${m.c.filter(x=>x.p).length} de ${m.c.length} pagas</span></div>
+    <div class="hero-prog"><div class="bar"><i style="width:${pct}%"></i></div><span>${m.c.filter(x=>x.p&&+x.v).length} de ${m.c.filter(x=>+x.v).length} pagas</span></div>
     <div class="duo"><div class="tile"><span>Total do mês</span><b>${brl(c.contas)}</b></div><div class="tile"><span>Já pago</span><b class="l">${brl(c.pagas)}</b></div></div>
   </section>
   <div class="list-card rise">
@@ -4026,10 +4029,17 @@ function vCartao(m,c){
   const myItems=L.filter(x=>ME(x.w)),thirdItems=L.filter(x=>!ME(x.w));
   const totCard=sum(L,x=>+x.v),minhaCard=sum(myItems,x=>+x.v),outrosCard=sum(thirdItems,x=>+x.v);
   const fmtDt=x=>x.dt?fd(x.dt):(x._mk?x._mk.slice(5)+'/'+x._mk.slice(2,4):'');
-  const row=(x,isThird,who)=>`<button type="button" class="krow" data-a="edit" data-t="k" data-id="${x.id}">
+  const rowTxt=(x,who)=>`<div>${esc(x.d)}</div><span>${[who,x.est,fmtDt(x),x.n>1?'parcela '+x.pn+'/'+x.n:'',x.isShared?'dividida':''].filter(Boolean).map(esc).join(' · ')}</span>`;
+  /* Com "Cobrar": a linha não é um botão (botão dentro de botão não funciona no leitor de tela);
+     o texto abre a compra e "Cobrar" é um botão próprio. Tocar em qualquer lugar da linha continua abrindo. */
+  const row=(x,isThird,who)=>isThird?`<div class="krow" data-a="edit" data-t="k" data-id="${x.id}">
       ${gi(catIc(catOf(x)),'lime',24)}
-      <div class="t"><div>${esc(x.d)}</div><span>${[who,x.est,fmtDt(x),x.n>1?'parcela '+x.pn+'/'+x.n:'',x.isShared?'dividida':''].filter(Boolean).map(esc).join(' · ')}</span></div>
-      <div class="v">${brl(x.v)}${isThird?`<span class="tag ${x.r?'g':'y'}" data-a="tgr" data-id="${x.id}" role="button" aria-label="${x.r?'Marcar como não reembolsado':'Marcar como reembolsado'}">${x.r?'Pago':'Cobrar'}</span>`:''}</div>
+      <button type="button" class="t" style="text-align:left" data-a="edit" data-t="k" data-id="${x.id}">${rowTxt(x,who)}</button>
+      <div class="v">${brl(x.v)}<button type="button" class="tag ${x.r?'g':'y'}" data-a="tgr" data-id="${x.id}" aria-label="${x.r?'Marcar como não reembolsado':'Marcar como reembolsado'}: ${esc(x.d)}">${x.r?'Pago':'Cobrar'}</button></div>
+    </div>`:`<button type="button" class="krow" data-a="edit" data-t="k" data-id="${x.id}">
+      ${gi(catIc(catOf(x)),'lime',24)}
+      <div class="t">${rowTxt(x,who)}</div>
+      <div class="v">${brl(x.v)}</div>
     </button>`;
   const thirdMap=new Map();
   thirdItems.forEach(x=>{const p=cleanEst(x.w)||'Outro',k=norm(p);if(!thirdMap.has(k))thirdMap.set(k,{name:p,items:[]});thirdMap.get(k).items.push(x)});
@@ -4082,11 +4092,11 @@ function vCartao(m,c){
     <button type="button" class="ctile add-c" data-a="addcard">${icon('plus',16)}Novo cartão</button>
   </div>
   <div class="pc-split"><div class="pc-col pc-col-a">
-  <section class="ch-card rise" style="--cc:${cc1};--cc2:${cc2}" data-a="cardall" data-k="__all" role="button" tabindex="0" aria-label="Ver todos os gastos do cartão ${esc(cards[cc].n)} em ${mlabel(cur)}">
+  <section class="ch-card rise" style="--cc:${cc1};--cc2:${cc2}" data-a="cardall" data-k="__all" aria-label="Cartão ${esc(cards[cc].n)}">
     <div class="ch-top"><span class="ch-num">•••• ${esc(cards[cc].n)}</span><span class="ch-logo">${logo(cc,18)}</span></div>
     <div class="ch-lbl"><span>Fatura de ${MN[+cur.slice(5)-1].toLowerCase()}</span>${mpickBtn('on-card')}</div>
     <div class="ch-row"><div class="ch-amt">${brl(totCard)}</div>${deltaChip(totCard,prevTot,'',pk)}</div>
-    <div class="ch-more">Ver todos os gastos ${CHEV_R}</div>
+    <button type="button" class="ch-more" data-a="cardall" data-k="__all" aria-label="Ver todos os gastos do cartão ${esc(cards[cc].n)} em ${mlabel(cur)}">Ver todos os gastos ${CHEV_R}</button>
     ${cards[cc].brand&&brandSvg(cards[cc].brand)?`<span class="ch-brand">${brandSvg(cards[cc].brand)}</span>`:''}
   </section>
   ${L.length?`<button type="button" class="ksum-btn rise" data-a="ksum">${icon('chart',16)}<span>Categorias e resumo</span><small>${catAll.length?esc(catAll[0][0])+' '+Math.round(catAll[0][1]/catTotal*100)+'%':''}</small>${CHEV_R}</button>`:''}
@@ -6850,6 +6860,10 @@ async function doLogin(){
   }
 }
 
+/* Acessibilidade: cada rótulo dos formulários fica ligado ao seu campo (o leitor de tela lê "Vence dia" no campo
+   e tocar no rótulo foca o campo). Feito ao abrir qualquer janela, sem mudar o visual. */
+function linkLabels(root){(root||document).querySelectorAll('.f > label:not([for])').forEach(l=>{if(l.querySelector('input,select,textarea'))return;const f=l.parentElement.querySelector('input[id]:not([type=hidden]),select[id],textarea[id]');if(f)l.htmlFor=f.id})}
+(()=>{const ov=document.getElementById('ov');if(!ov||typeof MutationObserver!=='function')return;new MutationObserver(()=>linkLabels(ov)).observe(ov,{childList:true,subtree:true})})();
 document.addEventListener('keydown',e=>{
   if(e.key==='Enter'&&e.target.id==='loginPass'){e.preventDefault();doLogin();return}
   if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('section[role=button][data-a]')){e.preventDefault();e.target.click();return}
