@@ -2051,7 +2051,7 @@ const safeImg=u=>{const s=String(u||'').trim();return (/^data:image\/(png|jpe?g|
 const safeColor=(c,fb='#5E8A2C')=>{const s=String(c||'').trim();return /^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(s)?s:fb};
 const uid=()=>Math.random().toString(36).slice(2,9);
 const val=id=>{const el=document.getElementById(id);return el?el.value:''};
-const closeS=()=>{kEditMode=false;pf=undefined;const ov=document.getElementById('ov');if(!ov)return;const mf=document.getElementById('mercado-frame');closeOverlayAnimated(ov);if(mf)snapshotMercado()};
+const closeS=()=>{kEditMode=false;pf=undefined;const ov=document.getElementById('ov');if(!ov)return;const mf=document.getElementById('mercado-frame');closeOverlayAnimated(ov);if(mf)snapshotMercado(true)};
 const sum=(a,f)=>round2(a.reduce((s,x)=>s+(f?+f(x)||0:+x||0),0));
 const mlabel=k=>MN[+k.slice(5)-1]+' '+k.slice(0,4);
 const mshort=k=>MN[+k.slice(5)-1].slice(0,3);
@@ -2909,11 +2909,13 @@ function mergeArr(bch,l,r){
   });
   return out;
 }
-function mergePayload(base,local,remote){
+function mergePayload(base,local,remote){return mergeTop(base,payloadOf(local),payloadOf(remote))}
+function mergeTop(base,local,remote){
   hvCache=new WeakMap();
   const b=base&&base.ch?base:null;
-  return mergeObj(b&&b.ch,payloadOf(local),payloadOf(remote));
+  return mergeObj(b&&b.ch,local||{},remote||{});
 }
+function fingerprintOf(v){hvCache=new WeakMap();return fingerprint(JSON.parse(JSON.stringify(v)))}
 function hasPending(id){try{return!!localStorage.getItem(pendKeyFor(id))}catch(e){return false}}
 function markPending(id){const v=Date.now()+'-'+(++pendSeq);try{localStorage.setItem(pendKeyFor(id),v)}catch(e){}return v}
 function loadBase(id){try{return JSON.parse(localStorage.getItem(baseKeyFor(id))||'null')}catch(e){return null}}
@@ -2984,10 +2986,19 @@ function persist(){
 }
 /* Ao sair do app, trocar de aba do navegador ou voltar a ter internet: envia o que estiver pendente */
 (function(){
-  const flushNow=()=>{if(currentUser&&currentUser!=='juntos'&&(dirty||hasPending(currentUser))){try{flushSave()}catch(e){}}};
+  const flushNow=()=>{
+    if(currentUser&&currentUser!=='juntos'&&(dirty||hasPending(currentUser))){try{flushSave()}catch(e){}}
+    if(currentUser==='juntos'){
+      try{if(document.getElementById('mercado-frame')&&localStorage.getItem('mercado_pend')){clearTimeout(mktT);snapshotMercado(false)}}catch(e){}
+      if(jDirty||jHasPending()){clearTimeout(jSaveT);jDirty=false;pushJuntos()}
+    }
+  };
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flushNow()});
   window.addEventListener('pagehide',flushNow);
-  window.addEventListener('online',()=>{if(currentUser&&currentUser!=='juntos'&&hasPending(currentUser)){retryMs=2000;pushCloud()}});
+  window.addEventListener('online',()=>{
+    if(currentUser&&currentUser!=='juntos'&&hasPending(currentUser)){retryMs=2000;pushCloud()}
+    if(currentUser==='juntos'&&jHasPending()){jRetryMs=2000;pushJuntos()}
+  });
 })();
 
 const TABS=[['mes','home','Mês'],['cartao','card','Cartões'],['desejos','bag','Compras'],['anual','chart','Anual']];
@@ -4572,7 +4583,16 @@ function loadJuntos(){
       if(currentUser!=='juntos'||s.metadata.hasPendingWrites)return;
       const d=s.exists&&s.data();
       if(d){
+        if(jDirty||jBusy||jHasPending()){
+          /* Há alteração deste aparelho que ainda não chegou à nuvem: junta em vez de trocar */
+          J=normalizeJ(mergeTop(jLoadBase(),jPayload(J),jPayload(normalizeJ(d))));
+          try{localStorage.setItem('fin_juntos_v1',JSON.stringify(J))}catch(e){}
+          if(!jDirty)pushJuntos();
+          renderJuntos();
+          return;
+        }
         J=normalizeJ(d);
+        jSaveBase(J);
         try{localStorage.setItem('fin_juntos_v1',JSON.stringify(J))}catch(e){}
         renderJuntos();
       }
@@ -4580,12 +4600,57 @@ function loadJuntos(){
   }
 }
 
+/* Juntos: mesma regra do perfil pessoal. A alteração fica pendente até a nuvem confirmar, e o envio
+   junta com o que a outra pessoa salvou (item por item) em vez de trocar as listas inteiras. */
+const J_PEND='fin_pend_juntos',J_BASE='fin_base_juntos';
+let jBusy=null,jAgain=false,jDirty=false,jSaveT=null,jRetryT=null,jRetryMs=2000;
+function jPayload(o){const c=JSON.parse(JSON.stringify(o||{}));delete c.updatedAt;delete c.filmes;return c}
+function jHasPending(){try{return!!localStorage.getItem(J_PEND)}catch(e){return false}}
+function jLoadBase(){try{return JSON.parse(localStorage.getItem(J_BASE)||'null')}catch(e){return null}}
+function jSaveBase(o){try{localStorage.setItem(J_BASE,JSON.stringify(fingerprintOf(jPayload(o))))}catch(e){}}
 function persistJuntos(){
   try{localStorage.setItem('fin_juntos_v1',JSON.stringify(J))}catch(e){}
-  if(fbDb){
-    fbDb.collection('financas_sync').doc('juntos-agenda').set({...J,updatedAt:Date.now()},{merge:true}).catch(()=>{});
-  }
+  try{localStorage.setItem(J_PEND,Date.now()+'-'+(++pendSeq))}catch(e){}
+  if(fbDb){jDirty=true;clearTimeout(jSaveT);jSaveT=setTimeout(()=>{jDirty=false;pushJuntos()},300)}
   renderJuntos();
+}
+function pushJuntos(){
+  if(!fbDb)return Promise.resolve();
+  if(jBusy){jAgain=true;return jBusy}
+  clearTimeout(jRetryT);jRetryT=null;
+  const docRef=fbDb.collection('financas_sync').doc('juntos-agenda');
+  let stamp='';try{stamp=localStorage.getItem(J_PEND)||''}catch(e){}
+  const local=jPayload(J),base=jLoadBase();
+  let written=null;
+  jBusy=(async()=>{
+    try{
+      await fbDb.runTransaction(async t=>{
+        const snap=await t.get(docRef);
+        const d=snap.exists?snap.data():null;
+        const merged=d?mergeTop(base,local,jPayload(normalizeJ(d))):local;
+        written={...merged,updatedAt:Date.now()};
+        t.set(docRef,{...(d||{}),...written}); /* mantém outros campos do documento */
+      });
+      jSaveBase(written);
+      let now='';try{now=localStorage.getItem(J_PEND)||''}catch(e){}
+      if(now===stamp){
+        try{localStorage.removeItem(J_PEND)}catch(e){}
+        if(!jDirty&&(hvCache=new WeakMap(),hashOf(jPayload(written))!==hashOf(local))){
+          J=normalizeJ(written);
+          try{localStorage.setItem('fin_juntos_v1',JSON.stringify(J))}catch(e){}
+          if(currentUser==='juntos')renderJuntos();
+        }
+      }else jAgain=true;
+      jRetryMs=2000;
+    }catch(e){
+      console.error('Juntos: falha ao salvar na nuvem; vai tentar de novo.',e);
+      jRetryT=setTimeout(pushJuntos,jRetryMs);jRetryMs=Math.min(jRetryMs*2,60000);
+    }finally{
+      jBusy=null;
+      if(jAgain&&!jRetryT){jAgain=false;pushJuntos()}else jAgain=false;
+    }
+  })();
+  return jBusy;
 }
 
 function getEventsForDate(iso){
@@ -7054,32 +7119,56 @@ const MERCADO_HTML="<!DOCTYPE html>\n<html lang=\"pt-BR\">\n<head>\n    <meta ch
 /* Módulo Mercado: continua isolado no iframe, mas agora sincroniza com a nuvem do Juntos
    (antes ficava só neste aparelho, e o cartão "Mercado" mostrava listas antigas que o módulo nem exibia). */
 const MKT_KEYS={products:'mercado_produtos_v5',lists:'mercado_listas_v5',history:'mercado_historico_v5'};
+const MKT_PEND='mercado_pend',MKT_BASE='mercado_base';
+function mktLocal(){const o={};Object.entries(MKT_KEYS).forEach(([k,key])=>{try{const v=JSON.parse(localStorage.getItem(key)||'null');if(Array.isArray(v))o[k]=v}catch(e){}});return o}
+function mktOf(m){const o={};if(m)Object.keys(MKT_KEYS).forEach(k=>{if(Array.isArray(m[k]))o[k]=m[k]});return o}
+function mktWriteLocal(o){Object.entries(MKT_KEYS).forEach(([k,key])=>{if(Array.isArray(o[k]))localStorage.setItem(key,JSON.stringify(o[k]))})}
 function openMercadoModule(){
   const ov=document.getElementById('ov');
   if(!ov)return;
   try{
     const localAt=+localStorage.getItem('mercado_sync_at')||0,m=J.mercadoApp;
-    if(m&&+m.at>localAt){
-      Object.entries(MKT_KEYS).forEach(([k,key])=>{if(Array.isArray(m[k]))localStorage.setItem(key,JSON.stringify(m[k]))});
+    if(localStorage.getItem(MKT_PEND))snapshotMercado(true); /* mudanças deste aparelho que não chegaram à nuvem: junta antes de abrir */
+    else if(m&&+m.at>localAt){
+      mktWriteLocal(m);
       localStorage.setItem('mercado_sync_at',String(m.at));
+      localStorage.setItem(MKT_BASE,JSON.stringify(fingerprintOf(mktOf(m))));
     }
   }catch(e){}
   ov.innerHTML=`<div class="ov mkt-ov"><div class="mkt-shell" role="dialog" aria-modal="true" aria-label="Mercado"><div class="mkt-bar"><button type="button" class="mkt-back" data-a="close">${CHEV_L}<span>Juntos</span></button></div><iframe id="mercado-frame" class="mkt-frame" title="Mercado"></iframe></div></div>`;
   const fr=document.getElementById('mercado-frame');
   if(fr)fr.srcdoc=curTheme()==='dark'?MERCADO_HTML.replace('<html','<html class="dark"'):MERCADO_HTML;
 }
-function snapshotMercado(){
+/* Leva o que mudou no Mercado deste aparelho para o Juntos (e daí para a nuvem), juntando com a versão
+   da nuvem. writeBack: também grava o resultado no aparelho (só quando o módulo não está aberto). */
+function snapshotMercado(writeBack){
   try{
-    const snap={};let any=false;
-    Object.entries(MKT_KEYS).forEach(([k,key])=>{const v=JSON.parse(localStorage.getItem(key)||'null');if(Array.isArray(v)){snap[k]=v;any=true}});
-    if(!any)return;
-    const prev=J.mercadoApp?JSON.stringify({products:J.mercadoApp.products,lists:J.mercadoApp.lists,history:J.mercadoApp.history}):'';
-    if(prev===JSON.stringify({products:snap.products,lists:snap.lists,history:snap.history})){renderJuntos();return}
-    snap.at=Date.now();J.mercadoApp=snap;
-    localStorage.setItem('mercado_sync_at',String(snap.at));
+    const local=mktLocal();
+    if(!Object.keys(local).length){try{localStorage.removeItem(MKT_PEND)}catch(e){}return}
+    let base=null;try{base=JSON.parse(localStorage.getItem(MKT_BASE)||'null')}catch(e){}
+    const cloud=mktOf(J.mercadoApp);
+    const merged=Object.keys(cloud).length?mergeTop(base,local,cloud):local;
+    hvCache=new WeakMap();
+    const same=hashOf(merged)===hashOf(cloud);
+    const aligned=hashOf(merged)===hashOf(local);
+    if(writeBack&&!aligned){mktWriteLocal(merged)}
+    if(writeBack||aligned){
+      localStorage.setItem(MKT_BASE,JSON.stringify(fingerprintOf(merged)));
+      try{localStorage.removeItem(MKT_PEND)}catch(e){}
+    }
+    if(same){renderJuntos();return}
+    const at=Date.now();J.mercadoApp={...merged,at};
+    localStorage.setItem('mercado_sync_at',String(at));
     persistJuntos();
   }catch(e){console.warn('Mercado: não foi possível sincronizar',e)}
 }
+/* O módulo grava no aparelho a cada mudança; o app percebe e envia logo, sem esperar o módulo ser fechado */
+let mktT=null;
+window.addEventListener('storage',e=>{
+  if(!e.key||!Object.values(MKT_KEYS).includes(e.key))return;
+  try{localStorage.setItem(MKT_PEND,'1')}catch(err){}
+  clearTimeout(mktT);mktT=setTimeout(()=>{if(document.getElementById('mercado-frame'))snapshotMercado(false)},1500);
+});
 
 </script>
 <script>
