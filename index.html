@@ -1955,6 +1955,43 @@ html.pc .pc-arrow:hover{transform:scale(1.08)}
 html.pc .pc-dragging,html.pc .pc-dragging *{cursor:grabbing!important;user-select:none}
 </style>
 <style id="novo-visual">
+/* ---- Compras no novo visual ---- */
+.nv-comp{display:flex;flex-direction:column;gap:22px;margin-top:2px}
+.nv-ctop{display:flex;flex-direction:column;gap:8px}
+.nv-ctop-l{font-size:14px;color:var(--mut)}
+.nv-ctop-amt{font-size:38px;font-weight:700;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.nv-ctop .nv-bar{flex:none;margin-top:6px}
+.nv-ctop-s{font-size:13px;color:var(--mut)}
+.nv-ctip{background:var(--hero);color:var(--herot);border-radius:22px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.nv-ctip p{margin:0;font-size:15px;line-height:1.45}
+.nv-ctip-b{height:44px;border-radius:999px;background:var(--acc-ink);color:var(--inv);font-size:15px;font-weight:600}
+html[data-theme=dark] .nv-ctip-b{background:var(--acc);color:#14200A}
+.nv-chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -20px;padding:0 20px}
+.nv-chips::-webkit-scrollbar{display:none}
+.nv-chip{flex:none;height:36px;padding:0 13px;border-radius:999px;border:1px solid var(--line2);background:var(--card);color:var(--ink);font-size:13.5px;font-weight:600;display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.nv-chip i{font-style:normal;color:var(--mut);font-weight:600}
+.nv-chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.nv-chip.on i{color:inherit;opacity:.7}
+.nv-chip.ed{color:var(--mut)}
+.nv-csub{font-size:13px;color:var(--mut);margin-bottom:2px}
+.nv-clist{display:flex;flex-direction:column}
+.nv-crow{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:14px 0;border-top:1px solid var(--line);color:var(--ink)}
+.nv-clist .nv-crow:first-child{border-top:0}
+.nv-crow .cp-thumb.nv,.nv-cth{flex:none;width:52px;height:52px;border-radius:16px}
+.nv-cth{display:flex;align-items:center;justify-content:center;background:var(--acc-soft);color:var(--acc-ink)}
+.nv-cb{flex:1;min-width:0;display:flex;flex-direction:column;gap:7px}
+.nv-ct{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.nv-ct b{font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nv-ct em{font-style:normal;font-size:14px;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.nv-ct em.ok{color:var(--acc-ink)}
+html[data-theme=dark] .nv-ct em.ok{color:var(--acc)}
+.nv-ct em.mut{color:var(--mut);font-weight:500}
+.nv-cb .nv-bar{flex:none;height:6px}
+.nv-cb small{font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nv-clinks{display:flex;justify-content:center;gap:24px}
+.nv-lnk.mut{color:var(--mut)}
+html.pc .nv-comp{max-width:720px}
+
 /* ==========================================================================
    NOVO VISUAL (dez/2026): mais plano e sóbrio nas telas de finanças.
    Só vale com html.flat (Wes e Lucas); Juntos, receitas e filmes não mudam.
@@ -2552,7 +2589,21 @@ function setTheme(t){
   document.querySelectorAll('.theme-btn').forEach(b=>{const d=t==='dark';b.setAttribute('aria-checked',d);b.setAttribute('aria-label',d?'Mudar para o modo claro':'Mudar para o modo escuro');b.title=d?'Modo claro':'Modo escuro'});
   try{const fr=document.getElementById('mercado-frame');if(fr&&fr.contentDocument)fr.contentDocument.documentElement.classList.toggle('dark',t==='dark')}catch(e){}
   clearTimeout(setTheme._t);setTheme._t=setTimeout(()=>h.classList.remove('theme-anim'),320);
+  setTimeout(()=>{try{window.finRefreshBackShot&&window.finRefreshBackShot()}catch(e){}},360);
 }
+/* Reaplica o tema salvo neste aparelho (ao voltar de outra página, do cache do navegador ou do gesto de voltar) */
+function finThemeSync(){
+  let t='';try{t=localStorage.getItem('fin_theme')||''}catch(e){}
+  if(t!=='dark'&&t!=='light')return;
+  const h=document.documentElement;
+  if(h.dataset.theme!==t){setTheme(t);return}
+  const m=document.querySelector('meta[name=theme-color]');if(m)m.content=t==='dark'?'#11150F':'#F5F6F1';
+  /* força o navegador a redesenhar a tela de verdade (tira a foto antiga do gesto) */
+  h.classList.add('th-repaint');void h.offsetHeight;requestAnimationFrame(()=>h.classList.remove('th-repaint'));
+}
+window.addEventListener('pageshow',finThemeSync);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')finThemeSync()});
+window.addEventListener('storage',e=>{if(e.key==='fin_theme')finThemeSync()});
 /* Topo do "Meu mês": foto pequena + saudação curta (substitui o título e a apresentação grande do card) */
 function helloHtml(name){
   const u=USERS.find(x=>x.id===currentUser)||USERS[0],pic=avatars[u.id],h=new Date().getHours();
@@ -3876,6 +3927,7 @@ function compListHtml(){
     const none=!compActive().length,cn=compCat!=='all'?compCatOf(compCat).name:'';
     return`<div class="j-empty">${none?'Nenhum produto ainda.':compQ?'Nada encontrado para essa busca.':cn?`Nenhum produto em <b>${esc(cn)}</b>.`:'Nenhum produto.'}<br><button type="button" data-a="addwish">${icon('plus',16)}Adicionar produto</button></div>`;
   }
+  if(currentUser!=='juntos')return`<div class="nv-clist">${l.map(x=>compNvRow(x.w)).join('')}</div>`;
   return`<div class="cp-list">${l.map(x=>compCard(x.w)).join('')}</div>`;
 }
 
@@ -3889,6 +3941,7 @@ function vDesejos(c){
   const ready=infos.filter(x=>x.i.val>0&&x.i.left===0).length;
   const bought=(S.wishes||[]).filter(w=>w.bought),arch=(S.wishes||[]).filter(w=>w.archived&&!w.bought);
   if(!act.length&&!bought.length&&!arch.length)return compEmpty();
+  if(currentUser!=='juntos')return compNv(c,act,infos,tot,sav,left,ready,bought,arch);
   return`
   <section class="hero cp-hero rise">
     <div class="hero-top"><span>Total dos produtos</span><span>${act.length} ${act.length===1?'produto':'produtos'}</span></div>
@@ -3909,6 +3962,32 @@ function vDesejos(c){
   <div class="list-card cp-more">
     <button type="button" class="item" data-a="clist" data-k="bought">${gi('check','',34)}<div class="t"><div>Comprados</div><span>${bought.length?`${bought.length} ${bought.length===1?'produto':'produtos'}`:'Histórico das suas compras'}</span></div>${CHEV_R}</button>
     <button type="button" class="item" data-a="clist" data-k="archived">${gi('archive','plain',34)}<div class="t"><div>Arquivados</div><span>${arch.length} ${arch.length===1?'produto':'produtos'}</span></div>${CHEV_R}</button>
+  </div>`;
+}
+/* ---------- Compras no novo visual (Wes e Lucas): plano, sem cartões empilhados ---------- */
+function compNvRow(w){
+  const i=compInfo(w),cat=compCatOf(w.ccat),img=safeImg(w.img);
+  const th=img?compThumb(w,'nv'):`<span class="nv-cth">${icon(cat.ic,22)}</span>`;
+  const right=!i.val?'<em class="mut">Sem valor</em>':i.left>0?`<em>falta ${brl(i.left)}</em>`:'<em class="ok">Pronto</em>';
+  return`<button type="button" class="nv-crow" data-a="copen" data-id="${w.id}">${th}<span class="nv-cb"><span class="nv-ct"><b>${esc(w.name)}</b>${right}</span>${i.val?`<span class="nv-bar"><i style="width:${i.pct.toFixed(1)}%"></i></span>`:''}<small>${i.val?`${brl(i.saved)} de ${brl(i.val)}`:esc(cat.name)} · prioridade ${compPrio(w).toLowerCase()}</small></span></button>`;
+}
+function compNv(c,act,infos,tot,sav,left,ready,bought,arch){
+  const sob=c&&c.sobra>0?round2(c.sobra):0,mName=MN[+cur.slice(5)-1].toLowerCase();
+  const cand=infos.filter(x=>x.i.val>0&&x.i.left>0&&x.i.left<=sob).sort((a,b)=>a.i.left-b.i.left)[0];
+  const pct=tot>0?Math.min(100,sav/tot*100):0;
+  const allCats=compAllCats(),cnt=id=>act.filter(w=>(w.ccat||'outros')===id).length;
+  const chips=[{id:'all',name:'Todos',n:act.length},...allCats.map(x=>({id:x.id,name:x.name,n:cnt(x.id)})).filter(x=>x.n||compCat===x.id)];
+  return`<div class="nv-comp">
+  <section class="nv-ctop rise">
+    <div class="nv-ctop-l">${left>0?`Faltam para ${act.length===1?'o produto':`os ${act.length} produtos`}`:act.length?'Você já tem o valor de tudo':'Nenhum produto na lista'}</div>
+    <div class="nv-ctop-amt">${brl(left)}</div>
+    ${tot>0?`<span class="nv-bar"><i style="width:${pct.toFixed(1)}%"></i></span><div class="nv-ctop-s">${brl(sav)} guardados de ${brl(tot)}${ready?` · ${ready} ${ready===1?'pronto para comprar':'prontos para comprar'}`:''}</div>`:''}
+  </section>
+  ${cand?`<section class="nv-ctip"><p>Sua sobra de ${mName} é <b>${brl(sob)}</b>. Guardando <b>${brl(cand.i.left)}</b>, ${esc(cand.w.name)} fica pronto para comprar.</p><button type="button" class="nv-ctip-b" data-a="cmove" data-id="${cand.w.id}" data-k="in" data-v="${cand.i.left}">Guardar ${brl(cand.i.left)}</button></section>`:''}
+  ${act.length?`<div class="nv-chips" role="tablist" aria-label="Categorias">${chips.map(x=>`<button type="button" class="nv-chip ${compCat===x.id?'on':''}" data-a="ccat" data-k="${x.id}" role="tab" aria-selected="${compCat===x.id}">${esc(x.name)}${x.n?` <i>${x.n}</i>`:''}</button>`).join('')}<button type="button" class="nv-chip ed" data-a="ccats">${icon('edit',14)}Categorias</button></div>
+  ${act.length>5||compQ?`<div class="cp-tools"><div class="search">${icon('search',17)}<input class="inp" id="csearch" type="search" value="${esc(compQ)}" placeholder="Buscar produtos" autocomplete="off"></div></div>`:''}
+  <section class="nv-sec"><div class="nv-csub">Prioridade alta primeiro</div><div id="compList">${compListHtml()}</div></section>`:''}
+  <div class="nv-clinks"><button type="button" class="nv-lnk" data-a="clist" data-k="bought">Comprados${bought.length?` (${bought.length})`:''}</button><button type="button" class="nv-lnk mut" data-a="clist" data-k="archived">Arquivados${arch.length?` (${arch.length})`:''}</button></div>
   </div>`;
 }
 function compEmpty(){
@@ -4062,12 +4141,12 @@ function compActsSheet(id){
     </div>
   </div></div>`;
 }
-function compMoveSheet(id,kind){
+function compMoveSheet(id,kind,amt){
   const w=(S.wishes||[]).find(x=>x.id===id);if(!w)return;const i=compInfo(w);
   document.getElementById('ov').innerHTML=`<div class="ov" data-a="close"><div class="sheet" data-a="stop" role="dialog" aria-modal="true">
     <h2>${kind==='in'?'Guardar para':'Retirar de'} ${esc(w.name)}</h2>
     <p class="sheet-sub">Tenho ${brl(i.saved)}${i.val?` · faltam ${brl(i.left)}`:''}</p>
-    <div class="f"><label for="cm_v">Valor (R$)</label><input class="inp" id="cm_v" inputmode="decimal" value="${kind==='in'&&i.left>0?String(Math.min(i.left,100)).replace('.',','):''}" placeholder="0,00"></div>
+    <div class="f"><label for="cm_v">Valor (R$)</label><input class="inp" id="cm_v" inputmode="decimal" value="${kind==='in'&&+amt>0?String(round2(+amt)).replace('.',','):kind==='in'&&i.left>0?String(Math.min(i.left,100)).replace('.',','):''}" placeholder="0,00"></div>
     <div class="f"><label for="cm_n">Observação (opcional)</label><input class="inp" id="cm_n" placeholder="${kind==='in'?'Ex.: sobra de dezembro':'Ex.: usei para outra despesa'}"></div>
     <button type="button" class="btn ${kind==='out'?'d':''}" data-a="cmoveok" data-id="${w.id}" data-k="${kind}">${kind==='in'?'Adicionar ao guardado':'Registrar retirada'}</button>
   </div></div>`;
@@ -4122,7 +4201,7 @@ function compHandle(a,el,id,k){
     case 'cfpaste':compPastePhoto();return true;
     case 'cfrmimg':{wf=null;const d=compReadForm();compForm(d.id&&(S.wishes||[]).some(x=>x.id===d.id)?d.id:'',d);return true}
     case 'csave':compSave(id);return true;
-    case 'cmove':compMoveSheet(id,k);return true;
+    case 'cmove':compMoveSheet(id,k,el&&el.dataset&&el.dataset.v);return true;
     case 'cmoves':compMovesSheet(id);return true;
     case 'cmoveok':{
       const w=W(),v=round2(parseV(val('cm_v')));if(!w)return true;
@@ -8994,6 +9073,11 @@ fmCardPaint();
   let leaving=false;
   const logged=()=>{try{return !!currentUser}catch(e){return false}};
   try{if(!st())history.replaceState({[ME]:'root'},'')}catch(e){}
+  /* Tema: o iPhone mostra, no gesto de voltar, uma foto da tela anterior tirada quando a guarda
+     foi colocada. Se o tema mudou depois, essa foto ficava no tema antigo. Ao trocar o tema,
+     a guarda é recolocada em silêncio para a foto ser tirada de novo. */
+  let reshoot=false;
+  window.finRefreshBackShot=function(){if(leaving||st()!=='guard')return;reshoot=true;try{history.back()}catch(e){reshoot=false}};
   /* Um passo "guarda" acima do app: o "voltar" para nele e o app decide o que fazer */
   function arm(){if(leaving||!logged())return;if(st()!=='guard'){try{history.pushState({[ME]:'guard'},'')}catch(e){}}}
   ['pointerdown','keydown','touchstart'].forEach(t=>document.addEventListener(t,arm,{capture:true,passive:true}));
@@ -9049,6 +9133,8 @@ fmCardPaint();
   }
   document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-a="appexit"]');if(b){e.preventDefault();e.stopPropagation();leave()}},true);
   window.addEventListener('popstate',e=>{
+    if(reshoot){reshoot=false;try{history.pushState({[ME]:'guard'},'')}catch(err){}return}
+    finThemeSync();
     if(leaving){if(e.state&&e.state[ME]==='root'){try{history.back()}catch(err){}}return}
     if(e.state&&e.state[ME]==='guard')return;
     if(!logged())return;
