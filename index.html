@@ -5896,6 +5896,8 @@ function settingsSheet(){
       <div style="min-width:0"><h2 style="margin:0">${esc(isJ?'Juntos':u.name)}</h2><div class="sheet-sub" style="margin:2px 0 0;display:flex;align-items:center;gap:6px"><span class="sync-dot" data-s="${synced?'ok':(syncKey&&fbDb?'wait':'local')}"></span>${st}</div></div>
     </div>
     ${body}
+    <h3 class="set-h">Backup</h3><p class="set-sub">Baixa uma cópia dos dados deste perfil${isJ?'':', do Juntos'}, do Mercado e dos Filmes salvos neste aparelho, num arquivo que fica com você.</p>
+    <button type="button" class="btn sec" data-a="backup">Baixar backup</button>
     <button type="button" class="btn" data-a="savesettings" style="margin-top:14px">Salvar</button>
     <button type="button" class="btn sec" data-a="logout" style="margin-top:10px">Trocar de perfil</button>
   </div></div>`;
@@ -5940,12 +5942,36 @@ function saveSettings(){
   closeS();persist();toast('Configurações salvas');
 }
 
+/* ---------- Backup ---------- */
+function backupData(){
+  const u=getUserObj(currentUser),isJ=u.id==='juntos';
+  const read=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}};
+  const out={app:'Minhas Finanças',tipo:'backup',versao:1,criadoEm:new Date().toISOString(),perfil:u.id};
+  if(!isJ)out.financas=savePayload();
+  out.juntos=isJ?J:read('fin_juntos_v1');
+  out.filmes=read('fin_filmes_v1');
+  out.mercado=read('mercado_listas_v5');
+  return out;
+}
+function downloadBackup(){
+  try{
+    const data=backupData(),d=new Date(),pad=n=>String(n).padStart(2,'0');
+    const name=`minhas-financas-backup-${data.perfil}-${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}.json`;
+    const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,1)],{type:'application/json'}));
+    const a=document.createElement('a');a.href=url;a.download=name;a.rel='noopener';
+    document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),60000);
+    toast('Backup baixado');
+  }catch(e){console.error(e);toast('Não foi possível gerar o backup')}
+}
+
 /* ---------- Ações ---------- */
 function nfHandle(a,el,id,k,e){
   switch(a){
     case 'nfopen':nfSheet(true);return true;
     case 'nfcfg':settingsSheet();return true;
     case 'savesettings':saveSettings();return true;
+    case 'backup':downloadBackup();return true;
     case 'fontpick':{
       const g=el.closest('.font-grid');
       if(g)g.querySelectorAll('.font-opt').forEach(b=>{const on=b===el;b.classList.toggle('on',on);b.setAttribute('aria-checked',on)});
