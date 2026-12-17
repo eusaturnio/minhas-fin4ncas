@@ -2271,11 +2271,30 @@ function connectCloud(key){
   const activeUser=currentUser;
   ref=fbDb.collection('financas_sync').doc(syncKey);
   unsubSnap=ref.onSnapshot(s=>{
-    if(currentUser!==activeUser||s.metadata.hasPendingWrites||dirty)return;
+    if(currentUser!==activeUser||s.metadata.hasPendingWrites)return;
     const d=s.exists&&s.data();
-    const u=getUserObj(activeUser);
     if(d&&d.months){
-      S={
+      if(dirty||cloudBusy||hasPending(activeUser)){
+        /* Há alteração deste aparelho que ainda não chegou à nuvem: junta as duas versões em vez de trocar uma pela outra */
+        S=stateFromCloud(mergePayload(loadBase(activeUser),payloadOf(savePayload()),payloadOf(d)),activeUser);
+        try{localStorage.setItem(storageKeyFor(activeUser),JSON.stringify(S))}catch(e){}
+        if(!dirty)pushCloud();
+        keepScroll(renderApp);
+        return;
+      }
+      S=stateFromCloud(d,activeUser);
+      saveBase(activeUser,payloadOf(d));
+      try{localStorage.setItem(storageKeyFor(activeUser),JSON.stringify(S))}catch(e){}
+      synced=true;keepScroll(renderApp);
+    }else{
+      synced=true;persist();
+    }
+  },err=>{console.error(err);synced=false;sync()});
+}
+/* Monta o estado do app a partir dos dados vindos da nuvem (ou da junção de duas versões) */
+function stateFromCloud(d,userId){
+      const u=getUserObj(userId);
+      const st={
         months:JSON.parse(JSON.stringify(d.months)),
         fotos:JSON.parse(JSON.stringify(d.fotos||{})),
         limites:JSON.parse(JSON.stringify(d.limites||{})),
@@ -2289,13 +2308,8 @@ function connectCloud(key){
         splitPeople:Array.isArray(d.splitPeople)?JSON.parse(JSON.stringify(d.splitPeople)):(S.splitPeople||[]),
         customCats:Array.isArray(d.customCats)?JSON.parse(JSON.stringify(d.customCats)):(S.customCats||[])
       };
-      migrateEuToWes();rebuildKeys(S.months);
-      try{localStorage.setItem(storageKeyFor(activeUser),JSON.stringify(S))}catch(e){}
-      synced=true;keepScroll(renderApp);
-    }else{
-      synced=true;persist();
-    }
-  },err=>{console.error(err);synced=false;sync()});
+      S=st;migrateEuToWes();rebuildKeys(S.months);
+      return S;
 }
 
 const IS_PREVIEW_HOST=/claude|anthropic|usercontent/i.test(location.hostname);
@@ -2786,7 +2800,8 @@ const savePayload=()=>({months:S.months,fotos:S.fotos||{},limites:S.limites||{},
     try{
       clearTimeout(saveT);
       if(currentUser&&currentUser!=='juntos'){try{localStorage.setItem(storageKeyFor(currentUser),JSON.stringify(S))}catch(e){}}
-      if(dirty&&ref){await Promise.race([ref.set(savePayload()),new Promise(r=>setTimeout(r,2500))]).catch(()=>{})}
+      dirty=false;
+      if(ref&&currentUser&&currentUser!=='juntos'&&hasPending(currentUser)){await Promise.race([pushCloud(),new Promise(r=>setTimeout(r,2500))]).catch(()=>{})}
     }catch(e){}
     location.reload();
   }
@@ -2809,29 +2824,171 @@ const savePayload=()=>({months:S.months,fotos:S.fotos||{},limites:S.limites||{},
   document.addEventListener('touchend',end,{passive:true});
   document.addEventListener('touchcancel',end,{passive:true});
 })();
+/* ---------- Sincronização sem perder edições ----------
+   - Toda alteração fica marcada como pendente neste aparelho até a nuvem confirmar que recebeu.
+   - Ao enviar, o app lê a versão da nuvem e junta as duas (transação), em vez de gravar por cima.
+   - Para saber o que mudou de cada lado, guarda a "impressão digital" da última versão confirmada.
+   - Se o envio falhar (sem internet, por exemplo), tenta de novo; se o app fechar antes, envia na próxima abertura. */
+const PAYLOAD_FIELDS=['months','fotos','limites','cards','profile','prefs','widgets','wishes','comprasCfg','establishments','splitPeople','customCats'];
+const pendKeyFor=id=>'fin_pend_'+getUserObj(id).id;
+const baseKeyFor=id=>'fin_base_'+getUserObj(id).id;
+let cloudBusy=null,cloudAgain=false,retryT=null,retryMs=2000,pendSeq=0;
+function payloadOf(src){const o={};PAYLOAD_FIELDS.forEach(f=>{if(src&&src[f]!==undefined)o[f]=src[f]});return o}
+function hashStr(str){
+  /* Textos muito longos (fotos) são lidos em amostras espaçadas, mais o tamanho: rápido e ainda distingue fotos diferentes */
+  let h1=0xdeadbeef^str.length,h2=0x41c6ce57;
+  const step=str.length>20000?Math.ceil(str.length/20000):1;
+  for(let i=0;i<str.length;i+=step){const c=str.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677)}
+  h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);
+  h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);
+  return(4294967296*(2097151&h2)+(h1>>>0)).toString(36);
+}
+/* Hash por estrutura: ignora a ordem das chaves (a nuvem pode devolvê-las em outra ordem) e
+   calcula cada parte uma vez só por operação (cache), para não pesar em celulares */
+let hvCache=new WeakMap();
+function hashOf(v){
+  if(v===undefined||v===null)return'n';
+  if(typeof v!=='object'){const j=JSON.stringify(v);return j.length>24?'s'+hashStr(j):j}
+  const c=hvCache.get(v);if(c)return c;
+  const h=Array.isArray(v)?'A'+hashStr(v.map(hashOf).join('|')):'O'+hashStr(Object.keys(v).sort().map(k=>JSON.stringify(k)+'='+hashOf(v[k])).join(','));
+  hvCache.set(v,h);return h;
+}
+const isPlainObj=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
+/* Chave de um item de lista: o id, ou o próprio valor quando a lista é de textos/números */
+const itemKey=x=>isPlainObj(x)?(x.id!=null?'i:'+x.id:null):(x===null||typeof x!=='object'?'v:'+JSON.stringify(x):null);
+function keyedArr(a){if(!Array.isArray(a))return false;const seen=new Set();for(const x of a){const k=itemKey(x);if(k===null||seen.has(k))return false;seen.add(k)}return true}
+/* Impressão digital: hash de cada parte; itens de lista guardam só o próprio hash */
+function fingerprint(v,inItem){
+  const h=hashOf(v);
+  if(inItem)return{h};
+  if(isPlainObj(v)){const ch={};for(const k of Object.keys(v))ch[k]=fingerprint(v[k]);return{h,ch}}
+  if(keyedArr(v)){const ch={};v.forEach(x=>{ch[itemKey(x)]=fingerprint(x,true)});return{h,ch,arr:1}}
+  return{h};
+}
+/* Junta três versões: b = impressão da última versão confirmada, l = deste aparelho, r = da nuvem */
+function mergeVal(b,l,r){
+  const hl=hashOf(l),hr=hashOf(r);
+  if(hl===hr)return l;
+  if(b){if(hl===b.h)return r;if(hr===b.h)return l}
+  if(b&&!b.ch)return l; /* os dois mudaram o mesmo item: vale a alteração deste aparelho */
+  if(isPlainObj(l)&&isPlainObj(r))return mergeObj(b&&b.ch,l,r);
+  if(keyedArr(l)&&keyedArr(r))return mergeArr(b&&b.ch,l,r);
+  return b?l:r;
+}
+function mergeObj(bch,l,r){
+  const out={},keys=[...Object.keys(l),...Object.keys(r).filter(k=>!(k in l))];
+  for(const k of keys){
+    const inL=k in l,inR=k in r,bk=bch&&bch[k];
+    if(inL&&inR){out[k]=mergeVal(bk,l[k],r[k]);continue}
+    const v=inL?l[k]:r[k];
+    if(bk&&hashOf(v)===bk.h)continue; /* apagado do outro lado e sem mudança deste: some */
+    out[k]=v;
+  }
+  return out;
+}
+function mergeArr(bch,l,r){
+  const rMap=new Map(r.map(x=>[itemKey(x),x])),lMap=new Map(l.map(x=>[itemKey(x),x]));
+  /* Mês criado nos dois aparelhos a partir do mesmo modelo: os itens repetidos têm o mesmo gid */
+  const rG=bch?null:new Set(r.map(x=>isPlainObj(x)&&x.gid).filter(Boolean));
+  const out=[];
+  for(const x of l){
+    const k=itemKey(x),bk=bch&&bch[k];
+    if(rMap.has(k)){out.push(mergeVal(bk,x,rMap.get(k)));continue}
+    if(bk&&hashOf(x)===bk.h)continue;
+    if(rG&&isPlainObj(x)&&x.gid&&rG.has(x.gid))continue;
+    out.push(x);
+  }
+  r.forEach((y,i)=>{
+    const k=itemKey(y);if(lMap.has(k))return;
+    const bk=bch&&bch[k];if(bk&&hashOf(y)===bk.h)return;
+    /* coloca logo depois do item que vinha antes dele na nuvem */
+    let pos=out.length;
+    for(let j=i-1;j>=0;j--){const pk=itemKey(r[j]);const at=out.findIndex(z=>itemKey(z)===pk);if(at>=0){pos=at+1;break}}
+    if(!bch&&i===0)pos=0;
+    out.splice(pos,0,y);
+  });
+  return out;
+}
+function mergePayload(base,local,remote){
+  hvCache=new WeakMap();
+  const b=base&&base.ch?base:null;
+  return mergeObj(b&&b.ch,payloadOf(local),payloadOf(remote));
+}
+function hasPending(id){try{return!!localStorage.getItem(pendKeyFor(id))}catch(e){return false}}
+function markPending(id){const v=Date.now()+'-'+(++pendSeq);try{localStorage.setItem(pendKeyFor(id),v)}catch(e){}return v}
+function loadBase(id){try{return JSON.parse(localStorage.getItem(baseKeyFor(id))||'null')}catch(e){return null}}
+function saveBase(id,payload){try{hvCache=new WeakMap();localStorage.setItem(baseKeyFor(id),JSON.stringify(fingerprint(JSON.parse(JSON.stringify(payloadOf(payload))))))}catch(e){}}
+/* Envia as alterações pendentes juntando com a versão da nuvem. Devolve uma promessa. */
+function pushCloud(){
+  if(!ref||!fbDb||!currentUser||currentUser==='juntos')return Promise.resolve();
+  if(cloudBusy){cloudAgain=true;return cloudBusy}
+  clearTimeout(retryT);retryT=null;
+  const activeUser=currentUser,docRef=ref;
+  let stamp='';try{stamp=localStorage.getItem(pendKeyFor(activeUser))||''}catch(e){}
+  const local=JSON.parse(JSON.stringify(payloadOf(savePayload())));
+  const base=loadBase(activeUser);
+  let written=null;
+  cloudBusy=(async()=>{
+    try{
+      await fbDb.runTransaction(async t=>{
+        const snap=await t.get(docRef);
+        const d=snap.exists?snap.data():null;
+        const merged=d&&d.months?mergePayload(base,local,payloadOf(d)):local;
+        written={...merged,updatedAt:Date.now()};
+        t.set(docRef,written);
+      });
+      saveBase(activeUser,written);
+      let now='';try{now=localStorage.getItem(pendKeyFor(activeUser))||''}catch(e){}
+      if(now===stamp){
+        try{localStorage.removeItem(pendKeyFor(activeUser))}catch(e){}
+        /* Traz para a tela o que veio do outro aparelho na junção */
+        if(currentUser===activeUser&&!dirty&&(hvCache=new WeakMap(),hashOf(payloadOf(written))!==hashOf(local))){
+          S=stateFromCloud(written,activeUser);
+          try{localStorage.setItem(storageKeyFor(activeUser),JSON.stringify(S))}catch(e){}
+          keepScroll(renderApp);
+        }
+      }else cloudAgain=true; /* mudou algo durante o envio: manda de novo */
+      retryMs=2000;
+      if(currentUser===activeUser)synced=true;
+    }catch(e){
+      console.error('Falha ao salvar na nuvem; vai tentar de novo.',e);
+      if(currentUser===activeUser)synced=false;
+      retryT=setTimeout(()=>{if(currentUser===activeUser)pushCloud()},retryMs);
+      retryMs=Math.min(retryMs*2,60000);
+    }finally{
+      cloudBusy=null;
+      if(currentUser===activeUser)sync();
+      if(cloudAgain&&currentUser===activeUser&&!retryT){cloudAgain=false;pushCloud()}
+      else cloudAgain=false;
+    }
+  })();
+  return cloudBusy;
+}
 function flushSave(){
-  clearTimeout(saveT);
-  if(currentUser&&currentUser!=='juntos'){try{localStorage.setItem(storageKeyFor(currentUser),JSON.stringify(S))}catch(e){}}
-  if(dirty&&ref){try{ref.set(savePayload()).catch(e=>console.error(e))}catch(e){}}
-  dirty=false;
+  clearTimeout(saveT);dirty=false;
+  if(currentUser&&currentUser!=='juntos'){
+    try{localStorage.setItem(storageKeyFor(currentUser),JSON.stringify(S))}catch(e){}
+    if(ref&&hasPending(currentUser))pushCloud();
+  }
 }
 function persist(){
   if(!currentUser)return;
   const activeUser=currentUser;
-  dirty=true;
   try{localStorage.setItem(storageKeyFor(activeUser),JSON.stringify(S))}catch(e){}
+  if(activeUser!=='juntos')markPending(activeUser);
   if(!ref){dirty=false;renderApp();return}
+  dirty=true;
   clearTimeout(saveT);
-  saveT=setTimeout(async()=>{
-    try{
-      await ref.set(savePayload());
-      if(currentUser===activeUser)synced=true;
-    }catch(e){console.error(e);if(currentUser===activeUser)synced=false}
-    dirty=false;
-    if(currentUser===activeUser)sync();
-  },500);
+  saveT=setTimeout(()=>{dirty=false;if(currentUser===activeUser)pushCloud()},500);
   renderApp();
 }
+/* Ao sair do app, trocar de aba do navegador ou voltar a ter internet: envia o que estiver pendente */
+(function(){
+  const flushNow=()=>{if(currentUser&&currentUser!=='juntos'&&(dirty||hasPending(currentUser))){try{flushSave()}catch(e){}}};
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flushNow()});
+  window.addEventListener('pagehide',flushNow);
+  window.addEventListener('online',()=>{if(currentUser&&currentUser!=='juntos'&&hasPending(currentUser)){retryMs=2000;pushCloud()}});
+})();
 
 const TABS=[['mes','home','Mês'],['cartao','card','Cartões'],['desejos','bag','Compras'],['anual','chart','Anual']];
 const TAB_TITLE={mes:'Meu mês',contas:'Contas fixas',cartao:'Cartões',desejos:'Compras',anual:'Visão anual'};
