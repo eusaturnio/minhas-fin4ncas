@@ -2008,6 +2008,10 @@ function saveAvatarsCloud(){
   }
 }
 
+/* Exclusão com Desfazer: tira os itens de uma lista do mês e devolve onde estavam */
+function takeOut(t,fm,fk,pred){const out=[];if(!fm||!Array.isArray(fm[t]))return out;const keep=[];fm[t].forEach((x,i)=>{if(pred(x))out.push({fk,i,x});else keep.push(x)});fm[t]=keep;return out}
+function putBack(t,removed){removed.slice().sort((a,b)=>a.i-b.i).forEach(({fk,i,x})=>{const fm=M(fk);if(!Array.isArray(fm[t]))fm[t]=[];if(fm[t].some(y=>y.id===x.id))return;fm[t].splice(Math.min(i,fm[t].length),0,x)})}
+
 let toastTimer=null;
 function toast(msg,undoLabel,undoFn){
   const old=document.querySelector('.toast-msg');if(old)old.remove();
@@ -2065,6 +2069,12 @@ const fdFull=d=>d&&d.length>=10?d.slice(8,10)+'/'+d.slice(5,7)+'/'+d.slice(0,4):
 const fk2=k=>mshort(k)+'/'+k.slice(2,4);
 const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const cap=s=>{s=String(s||'').trim().replace(/\s+/g,' ');return s?s[0].toUpperCase()+s.slice(1):s};
+/* Valor digitado só com números (e "R$"): "1e5" ou "12abc" não viram outro número sem aviso */
+const badV=s=>/[^\d.,\s-]/.test(String(s||'').replace(/R\$/gi,''));
+const V_MAX=99999999;
+/* Parcelas em centavos: as primeiras são iguais e a última fica com a sobra, para a soma bater com o total */
+function instV(total,n,pn){const c=Math.round((+total||0)*100);n=Math.max(1,+n||1);const b=Math.trunc(c/n);return (pn>=n?c-b*(n-1):b)/100}
+function instLabel(total,n){const b=instV(total,n,1),l=instV(total,n,n);return n+'x de '+brl(b)+(Math.abs(l-b)>.001?' (última '+brl(l)+')':'')}
 function parseV(s){s=String(s).trim().replace(/[^\d.,-]/g,'');if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');else if(/^\d{1,3}(\.\d{3})+$/.test(s))s=s.replace(/\./g,'');return parseFloat(s)||0}
 
 const SVG_PLUS=(s=22)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>`;
@@ -2657,7 +2667,7 @@ const sortByRecent=list=>[...list].sort((a,b)=>{
   if(tb!==ta)return tb.localeCompare(ta);
   return(+b.createdAt||0)-(+a.createdAt||0);
 });
-function E(key){const i=KEYS.indexOf(key),L=[];KEYS.forEach((mk,j)=>{if(j>i)return;(M(mk).k||[]).forEach(x=>{const n=+x.n||1,pn=i-j+1;if(pn>n)return;L.push({...x,_mk:mk,cd:x.cd||'nu',n,pn,v:(+x.v)/n,r:ME(x.w)?false:(j===i?!!x.r:!!(x.rs&&x.rs[key]))})})});return L}
+function E(key){const i=KEYS.indexOf(key),L=[];KEYS.forEach((mk,j)=>{if(j>i)return;(M(mk).k||[]).forEach(x=>{const n=+x.n||1,pn=i-j+1;if(pn>n)return;L.push({...x,_mk:mk,_tv:+x.v,cd:x.cd||'nu',n,pn,v:instV(x.v,n,pn),r:ME(x.w)?false:(j===i?!!x.r:!!(x.rs&&x.rs[key]))})})});return L}
 function calc(m,key){
   const cards=getCards();
   const L=E(key),o=L.filter(x=>!ME(x.w)),reemb=sum(o.filter(x=>x.r),x=>+x.v),fat=sum(L,x=>+x.v),minha=sum(L.filter(x=>ME(x.w)),x=>+x.v);
@@ -3265,7 +3275,7 @@ function buildExtratoCanvas(p,sc){
       lines.forEach((ln,li)=>ctx.fillText(ln,inX+18,y+64+li*29));
 
       // Valor devido (right) & Valor original (bottom-left)
-      const origVal=x.isShared?(+x.sharedTotal||+x.v):(+x.v*(+x.n||1));
+      const origVal=x.isShared?(+x.sharedTotal||+x.v):(x._tv!=null?+x._tv:+x.v*(+x.n||1));
       ctx.fillStyle='#63706c';
       ctx.font='600 16px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif';
       const origTxt=(Math.abs(origVal-(+x.v))>0.01)?'Valor original: '+brl(origVal):'Valor à vista: '+brl(origVal);
@@ -3682,6 +3692,7 @@ function compHandle(a,el,id,k){
     case 'cmoves':compMovesSheet(id);return true;
     case 'cmoveok':{
       const w=W(),v=round2(parseV(val('cm_v')));if(!w)return true;
+      if(badV(val('cm_v'))){toast('Digite o valor só com números, como 1.250,90');return true}
       if(!isFinite(v)||v<=0){toast('Informe um valor maior que zero');return true}
       if(k==='out'&&v>(+w.saved||0)+.001){toast('A retirada é maior que o valor guardado');return true}
       w.moves=[...(w.moves||[]),{id:uid(),t:Date.now(),v,kind:k,note:val('cm_n').trim()}];
@@ -3690,6 +3701,7 @@ function compHandle(a,el,id,k){
     case 'cbuy':compBuySheet(id);return true;
     case 'cbuyok':{
       const w=W(),paid=round2(parseV(val('cb_paid')));if(!w)return true;
+      if(badV(val('cb_paid'))){toast('Digite o valor só com números, como 1.250,90');return true}
       if(!isFinite(paid)||paid<=0){toast('Informe o preço pago');return true}
       const d=val('cb_date')||todayISO();
       w.bought={t:new Date(d+'T12:00:00').getTime(),paid,store:'',saving:0};
@@ -3853,7 +3865,7 @@ function sheet(t,id,opts){
       }).join('')}</div>
     </div>`:'';
     const partVal=isShared&&selPart?+selPart.v||0:totVal;
-    const instTxt=xn>1?`${xn}x de ${brl(partVal/xn)} (parcelado)`:'À vista (compra única)';
+    const instTxt=xn>1?`${instLabel(partVal,xn)} (parcelado)`:'À vista (compra única)';
     const personRow=isShared&&selPart
       ?`<b style="display:inline-flex;align-items:center;gap:8px">${av(selPart.w,24)}<span>${esc(selPart.w)}</span></b>`
       :`<b style="display:inline-flex;align-items:center;gap:8px">${av(x.w,24)}<span>${esc(x.w)}</span></b>`;
@@ -3922,7 +3934,7 @@ function sheet(t,id,opts){
   <div class="f"><label>Pagamento</label><select class="inp" id="n">${Array.from({length:12},(_,i)=>i+1).map(n=>`<option value="${n}" ${xn===n?'selected':''}>${n===1?'À vista (compra única)':n+'x (parcelado)'}</option>`).join('')}</select></div>`;
   const repBlock=t==='e'||t==='c'?recurBlock(t,x):'';
   document.getElementById('ov').innerHTML=`<div class="ov" data-a="close"><div class="sheet kform" data-a="stop" role="dialog" aria-modal="true"><h2>${title}</h2>${sharedBanner}${descBlock}
-  <div class="f"><label>${t==='k'?(x&&+x.n>1?`Valor total (R$) · ${x.n}x de ${brl((isShared?(x.sharedTotal||x.v):x.v)/x.n)}`:'Valor total (R$)'):'Valor (R$)'}</label><input class="inp" id="v" inputmode="decimal" value="${valInit}" placeholder="0,00"></div>${extra}${repBlock}
+  <div class="f"><label>${t==='k'?(x&&+x.n>1?`Valor total (R$) · ${instLabel(isShared?(x.sharedTotal||x.v):x.v,+x.n)}`:'Valor total (R$)'):'Valor (R$)'}</label><input class="inp" id="v" inputmode="decimal" value="${valInit}" placeholder="0,00"></div>${extra}${repBlock}
   <button type="button" class="btn" data-a="save" data-t="${t}" data-id="${id||''}">${t==='k'&&x?'Salvar alterações':'Salvar'}</button>${t==='k'&&x?`<button type="button" class="btn sec" style="margin-top:8px" data-a="kcancel" data-id="${id}">Cancelar</button>`:''}${x?`<button type="button" class="btn d" data-a="del" data-t="${t}" data-id="${id}">Excluir</button>`:''}</div></div>`;
   if(t==='k'&&splitMode==='dividir')renderSplitUI();
 }
@@ -3989,7 +4001,7 @@ function cardSummarySheet(){
   const estMap={};B.forEach(b=>{const k=b.est||'Outros';estMap[k]=(estMap[k]||0)+b.v});
   const topEst=Object.entries(estMap).sort((a,b)=>b[1]-a[1]).slice(0,3);
   /* parcelas que ainda vão cair nos próximos meses */
-  const fut=round2(sum(L.filter(x=>x.n>1&&x.pn<x.n),x=>(+x.v)*(x.n-x.pn)));
+  const fut=round2(sum(L.filter(x=>x.n>1&&x.pn<x.n),x=>x._tv-instV(x._tv,x.n,1)*x.pn));
   const tile=(l,v,sub)=>`<div class="ks-tile"><span>${l}</span><b>${v}</b>${sub?`<small>${sub}</small>`:''}</div>`;
   document.getElementById('ov').innerHTML=`<div class="ov" data-a="close"><div class="sheet ksum" data-a="stop" role="dialog" aria-modal="true" aria-label="Resumo do cartão">
     <div class="ks-hd">${logo(cc,34)}<div style="min-width:0"><h2>${esc(card.n)}</h2><div class="sheet-sub">Fatura de ${mlabel(cur).toLowerCase()}</div></div><b class="ks-tot">${brl(tot)}</b></div>
@@ -6122,7 +6134,12 @@ document.addEventListener('click',e=>{
     if(el.dataset.busy==='1')return;
     const d=val('d').trim(),v=round2(parseV(val('v')));
     if(!d){toast('Preencha a descrição');return}
-    if(!isFinite(v)||v<=0||v>99999999){toast('Informe um valor válido maior que zero');return}
+    if(badV(val('v'))){toast('Digite o valor só com números, como 1.250,90');return}
+    if(!isFinite(v)||v<=0){toast('Informe um valor válido maior que zero');return}
+    if(v>V_MAX){toast('O valor máximo é '+brl(V_MAX));return}
+    if(t==='c'){const dv=val('dia').trim();if(dv&&!(/^\d{1,2}$/.test(dv)&&+dv>=1&&+dv<=31)){toast('O dia de vencimento vai de 1 a 31');return}}
+    /* validar a divisão antes de mexer na compra: se faltar gente, nada muda (antes o Cancelar gravava a edição) */
+    if(t==='k'&&splitMode==='dividir'&&splitParts.length<2){toast('Selecione pelo menos 2 pessoas para dividir');return}
     el.dataset.busy='1';setTimeout(()=>{if(el)el.dataset.busy=''},350);
     let savedKId=id;
     if(id){
@@ -6265,20 +6282,19 @@ document.addEventListener('click',e=>{
       return;
     }
     const[mk,it]=findAny(t,id);
-    const snapMonths=JSON.parse(JSON.stringify(S.months));
+    /* guarda só o que foi apagado (mês e posição), para o Desfazer não apagar o que foi lançado depois */
+    const removed=takeOut(t,mk&&M(mk),mk,x=>t==='k'&&it&&it.isShared&&it.sharedId?x.sharedId===it.sharedId:x.id===id);
     if(mk){
-      if(t==='k'&&it&&it.isShared&&it.sharedId)M(mk)[t]=M(mk)[t].filter(x=>x.sharedId!==it.sharedId);
-      else M(mk)[t]=M(mk)[t].filter(x=>x.id!==id);
       /* "Todas as recorrentes": apaga deste mês em diante; meses anteriores ficam como estão */
       if((t==='c'||t==='e')&&it&&el.dataset.scope==='all'){
         const si=KEYS.indexOf(mk);
         if(si>=0){
-          recurFuture(t,mk,it).forEach(([fk,fx])=>{const fm=S.months[fk];if(fm)fm[t]=fm[t].filter(x=>x!==fx)});
+          recurFuture(t,mk,it).forEach(([fk,fx])=>{removed.push(...takeOut(t,S.months[fk],fk,x=>x===fx))});
         }
       }
     }
     closeS();persist();
-    toast('Item excluído','Desfazer',()=>{S.months=snapMonths;persist();toast('Exclusão desfeita')});
+    toast('Item excluído','Desfazer',()=>{putBack(t,removed);persist();toast('Exclusão desfeita')});
     return;
   }
 
@@ -6324,13 +6340,18 @@ document.addEventListener('click',e=>{
       confirmSheet('Excluir o cartão '+esc(cards[k].n)+'?',n?`As <b>${n} ${n===1?'compra':'compras'}</b> deste cartão (${brl(tot)}) também serão apagadas de todos os meses.<br>Essa ação não pode ser desfeita.`:'Esse cartão não tem compras. Essa ação não pode ser desfeita.','Sim, excluir cartão',`data-a="delcard" data-k="${k}"`);
       return;
     }
-    const snapMonths=JSON.parse(JSON.stringify(S.months));
-    const snapCards=JSON.parse(JSON.stringify(cards));
+    /* guarda só o cartão, suas compras e o pagamento da fatura, para o Desfazer não apagar o que veio depois */
+    const cardPos=Object.keys(cards).indexOf(k),cardObj=cards[k],removed=[],removedCp={};
     const prevCc=cc,prevFp=fp;
-    Object.values(S.months).forEach(mm=>{mm.k=(mm.k||[]).filter(x=>!mine(x));if(mm.cp)delete mm.cp[k]});
+    Object.entries(S.months).forEach(([fk,mm])=>{if(!mm.k)mm.k=[];removed.push(...takeOut('k',mm,fk,mine));if(mm.cp&&k in mm.cp){removedCp[fk]=mm.cp[k];delete mm.cp[k]}});
     delete cards[k];
     S.cards=cards;cc=Object.keys(cards)[0];fp='Todos';closeS();persist();
-    toast('Cartão excluído','Desfazer',()=>{S.months=snapMonths;S.cards=snapCards;cc=prevCc;fp=prevFp;persist();toast('Cartão restaurado')});
+    toast('Cartão excluído','Desfazer',()=>{
+      const now=getCards();
+      if(!now[k]){const o={};Object.keys(now).forEach((q,j)=>{if(j===cardPos)o[k]=cardObj;o[q]=now[q]});if(!o[k])o[k]=cardObj;S.cards=o}
+      putBack('k',removed);
+      Object.entries(removedCp).forEach(([fk,v])=>{const mm=S.months[fk];if(mm){mm.cp=mm.cp||{};if(!(k in mm.cp))mm.cp[k]=v}});
+      cc=prevCc;fp=prevFp;persist();toast('Cartão restaurado')});
     return;
   }
 
@@ -6368,10 +6389,10 @@ document.addEventListener('click',e=>{
       confirmSheet('Excluir produto?',(w?`<b>${esc(w.name)}</b>.<br>`:'')+'O valor guardado registrado neste produto será apagado.','Sim, excluir',`data-a="wdel" data-id="${id}"`);
       return;
     }
-    const snapWishes=JSON.parse(JSON.stringify(S.wishes||[]));
+    const wPos=(S.wishes||[]).findIndex(x=>x.id===id),wItem=wPos>=0?S.wishes[wPos]:null;
     S.wishes=(S.wishes||[]).filter(x=>x.id!==id);closeS();
     const wasOpen=compView&&compView.id===id;if(wasOpen)compView=null;persist();if(wasOpen)screenSwap(()=>{renderApp();window.scrollTo(0,0)},'pop');
-    toast('Produto excluído','Desfazer',()=>{S.wishes=snapWishes;persist();renderApp();toast('Produto restaurado')});
+    toast('Produto excluído','Desfazer',()=>{if(wItem){S.wishes=S.wishes||[];if(!S.wishes.some(x=>x.id===id))S.wishes.splice(Math.min(wPos,S.wishes.length),0,wItem)}persist();renderApp();toast('Produto restaurado')});
     return;
   }
 
