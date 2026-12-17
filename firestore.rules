@@ -1,0 +1,17 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function eWes()   { return request.auth != null && request.auth.token.email == 'wes@financas.app'; }
+    function eLucas() { return request.auth != null && request.auth.token.email == 'lucas@financas.app'; }
+
+    // Finanças pessoais: cada um só o seu
+    match /financas_sync/wes-financas   { allow read, write: if eWes(); }
+    match /financas_sync/lucas-financas { allow read, write: if eLucas(); }
+
+    // Juntos, Filmes e fotos de perfil: os dois
+    match /financas_sync/{doc} {
+      allow read, write: if (eWes() || eLucas())
+        && doc in ['juntos-agenda', 'juntos-filmes', 'perfis_avatares'];
+    }
+  }
+}

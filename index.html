@@ -2356,14 +2356,22 @@ async function initFirebase(){
         }
       });
     }
-    fbDb.collection('financas_sync').doc('perfis_avatares').onSnapshot(s=>{
-      const d=s.exists&&s.data();
-      if(d&&d.avatars){
-        avatars={...avatars,...d.avatars};applyFixedAvatars();
-        try{localStorage.setItem('fin_avatars_v1',JSON.stringify(avatars))}catch(e){}
-        if(!currentUser)renderLogin();
-      }
-    },()=>{});
+    /* Fotos de perfil: escuta de novo quando alguém entra, porque com as regras de segurança
+       quem ainda não fez login não pode ler (até lá, as fotos vêm da cópia deste aparelho) */
+    let avUnsub=null;
+    const subAvatars=()=>{
+      if(avUnsub){try{avUnsub()}catch(e){}avUnsub=null}
+      avUnsub=fbDb.collection('financas_sync').doc('perfis_avatares').onSnapshot(s=>{
+        const d=s.exists&&s.data();
+        if(d&&d.avatars){
+          avatars={...avatars,...d.avatars};applyFixedAvatars();
+          try{localStorage.setItem('fin_avatars_v1',JSON.stringify(avatars))}catch(e){}
+          if(!currentUser)renderLogin();
+        }
+      },()=>{avUnsub=null});
+    };
+    subAvatars();
+    if(firebase.auth)firebase.auth().onAuthStateChanged(fbUser=>{if(fbUser)subAvatars()});
     if(currentUser==='juntos')loadJuntos();
     else if(currentUser)connectCloud(syncKey);
     return true;
