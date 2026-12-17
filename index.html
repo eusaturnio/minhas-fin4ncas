@@ -129,7 +129,7 @@ svg{flex:none}
 .back-link{display:inline-flex;align-items:center;gap:2px;color:var(--acc-ink);font-size:16px;font-weight:500;margin:0 0 2px -6px;padding:4px 6px}
 .back-link svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 #sync,.sync-dot{width:8px;height:8px;border-radius:50%;background:var(--mut2);flex:none;display:inline-block}
-#sync[data-s=ok],.sync-dot[data-s=ok]{background:var(--pos)}#sync[data-s=wait],.sync-dot[data-s=wait]{background:var(--gold)}
+#sync[data-s=ok],.sync-dot[data-s=ok]{background:var(--pos)}#sync[data-s=wait],.sync-dot[data-s=wait]{background:var(--gold)}#sync[data-s=err],.sync-dot[data-s=err]{background:var(--neg)}
 .theme-btn{position:relative;width:36px;height:36px;border-radius:50%;flex:none;display:inline-flex;align-items:center;justify-content:center;background:var(--card);color:var(--ink);box-shadow:var(--shadow);overflow:hidden}
 .theme-btn:hover{background:var(--card2)}
 .th-i{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;transition:transform .35s var(--ease),opacity .25s}
@@ -2359,10 +2359,30 @@ async function initFirebase(){
   }catch(e){console.warn('Firebase indisponível, usando modo local.');synced=false;sync();return false}
 }
 
+/* Estado da sincronização: ok (tudo na nuvem), wait (enviando), err (sem conexão; guardado no aparelho), local */
+function syncState(){
+  if(currentUser==='juntos'){
+    if(!fbDb)return'local';
+    if(typeof jRetryT!=='undefined'&&jRetryT)return'err';
+    return(typeof jDirty!=='undefined'&&(jDirty||jBusy||jHasPending()))?'wait':'ok';
+  }
+  if(!syncKey||!fbDb)return'local';
+  if(typeof retryT!=='undefined'&&retryT)return'err';
+  if(dirty||(typeof cloudBusy!=='undefined'&&cloudBusy)||(currentUser&&typeof hasPending==='function'&&hasPending(currentUser)))return'wait';
+  return synced?'ok':'wait';
+}
+const SYNC_LABEL={ok:'Sincronizado na nuvem',wait:'Salvando na nuvem…',err:'Sem conexão com a nuvem. As alterações estão guardadas neste aparelho e sobem sozinhas quando a conexão voltar.',local:'Modo local · dados salvos neste aparelho'};
 function sync(){
   const el=document.getElementById('sync');
-  const lbl=synced?'Sincronizado na nuvem':(syncKey&&fbDb?'Conectando à nuvem…':'Modo local (sem nuvem)');
-  if(el){el.title=lbl;el.setAttribute('aria-label',lbl);el.dataset.s=synced?'ok':(syncKey&&fbDb?'wait':'local')}
+  const st=syncState(),lbl=SYNC_LABEL[st];
+  if(el){el.title=lbl;el.setAttribute('aria-label',lbl);el.dataset.s=st}
+  document.querySelectorAll('.sync-dot').forEach(d=>{d.dataset.s=st;const t=d.nextSibling;if(t&&t.nodeType===3)t.textContent=lbl});
+}
+/* Gravar no aparelho; se o armazenamento estiver cheio, avisa uma vez em vez de falhar em silêncio */
+let lsFullWarned=false;
+function lsSet(k,v){
+  try{localStorage.setItem(k,v);return true}
+  catch(e){console.error('Armazenamento do aparelho:',e);if(!lsFullWarned){lsFullWarned=true;toast('O armazenamento deste aparelho está cheio, então esta alteração pode não ficar salva aqui. Fotos grandes ocupam mais espaço.')}return false}
 }
 function keepScroll(fn){const y=window.scrollY;fn();if(Math.abs(window.scrollY-y)>2)window.scrollTo(0,y)}
 
@@ -2425,11 +2445,11 @@ function userBadgeHtml(){
 /* Folha de perfil: une "Ajustes" (antes escondido no modo de edição de widgets) e "Trocar perfil" (antes saía sem confirmar) */
 function profileSheet(){
   const u=getUserObj(currentUser),pic=avatars[u.id],isJ=u.id==='juntos',p=isJ?null:getProfile();
-  const st=synced?'Sincronizado na nuvem':(syncKey&&fbDb?'Conectando à nuvem…':'Modo local · dados salvos neste aparelho');
+  const ss=syncState(),st=SYNC_LABEL[ss];
   document.getElementById('ov').innerHTML=`<div class="ov" data-a="close"><div class="sheet" data-a="stop" role="dialog" aria-modal="true">
     <div style="display:flex;align-items:center;gap:14px;margin-bottom:18px">
       <span class="prof-circle ${u.cls}" style="width:60px;height:60px;font-size:20px">${pic?`<img src="${esc(safeImg(pic))}" alt="">`:(isJ?icon('heart',26):esc(u.initials))}</span>
-      <div style="min-width:0"><h2 style="margin:0">${esc(isJ?'Juntos':u.name)}</h2><div class="sheet-sub" style="margin:2px 0 0;display:flex;align-items:center;gap:6px"><span class="sync-dot" data-s="${synced?'ok':(syncKey&&fbDb?'wait':'local')}"></span>${st}</div></div>
+      <div style="min-width:0"><h2 style="margin:0">${esc(isJ?'Juntos':u.name)}</h2><div class="sheet-sub" style="margin:2px 0 0;display:flex;align-items:center;gap:6px"><span class="sync-dot" data-s="${ss}"></span>${esc(st)}</div></div>
     </div>
     ${isJ?'':`<div class="f"><label for="pr_name">Nome de exibição</label><input class="inp" id="pr_name" value="${esc(p.name)}" placeholder="Seu nome"></div>
     <div class="f"><label for="pr_city">Cidade (para o clima)</label><input class="inp" id="pr_city" value="${esc(p.city)}" placeholder="Ex.: Fortaleza"></div>
@@ -2832,7 +2852,7 @@ const savePayload=()=>({months:S.months,fotos:S.fotos||{},limites:S.limites||{},
 const PAYLOAD_FIELDS=['months','fotos','limites','cards','profile','prefs','widgets','wishes','comprasCfg','establishments','splitPeople','customCats'];
 const pendKeyFor=id=>'fin_pend_'+getUserObj(id).id;
 const baseKeyFor=id=>'fin_base_'+getUserObj(id).id;
-let cloudBusy=null,cloudAgain=false,retryT=null,retryMs=2000,pendSeq=0;
+let cloudBusy=null,cloudAgain=false,retryT=null,retryMs=2000,pendSeq=0,cloudFailed=false;
 function payloadOf(src){const o={};PAYLOAD_FIELDS.forEach(f=>{if(src&&src[f]!==undefined)o[f]=src[f]});return o}
 function hashStr(str){
   /* Textos muito longos (fotos) são lidos em amostras espaçadas, mais o tamanho: rápido e ainda distingue fotos diferentes */
@@ -2950,11 +2970,14 @@ function pushCloud(){
           keepScroll(renderApp);
         }
       }else cloudAgain=true; /* mudou algo durante o envio: manda de novo */
+      if(cloudFailed&&currentUser===activeUser)toast('Conexão de volta: tudo salvo na nuvem');
+      cloudFailed=false;
       retryMs=2000;
       if(currentUser===activeUser)synced=true;
     }catch(e){
       console.error('Falha ao salvar na nuvem; vai tentar de novo.',e);
-      if(currentUser===activeUser)synced=false;
+      cloudFailed=true;
+      if(currentUser===activeUser){synced=false;if(retryMs===2000)toast('Sem conexão com a nuvem. Suas alterações estão guardadas neste aparelho e sobem sozinhas.')}
       retryT=setTimeout(()=>{if(currentUser===activeUser)pushCloud()},retryMs);
       retryMs=Math.min(retryMs*2,60000);
     }finally{
@@ -2976,13 +2999,13 @@ function flushSave(){
 function persist(){
   if(!currentUser)return;
   const activeUser=currentUser;
-  try{localStorage.setItem(storageKeyFor(activeUser),JSON.stringify(S))}catch(e){}
+  lsSet(storageKeyFor(activeUser),JSON.stringify(S));
   if(activeUser!=='juntos')markPending(activeUser);
   if(!ref){dirty=false;renderApp();return}
   dirty=true;
   clearTimeout(saveT);
   saveT=setTimeout(()=>{dirty=false;if(currentUser===activeUser)pushCloud()},500);
-  renderApp();
+  renderApp();sync();
 }
 /* Ao sair do app, trocar de aba do navegador ou voltar a ter internet: envia o que estiver pendente */
 (function(){
@@ -4603,16 +4626,16 @@ function loadJuntos(){
 /* Juntos: mesma regra do perfil pessoal. A alteração fica pendente até a nuvem confirmar, e o envio
    junta com o que a outra pessoa salvou (item por item) em vez de trocar as listas inteiras. */
 const J_PEND='fin_pend_juntos',J_BASE='fin_base_juntos';
-let jBusy=null,jAgain=false,jDirty=false,jSaveT=null,jRetryT=null,jRetryMs=2000;
+let jBusy=null,jAgain=false,jDirty=false,jSaveT=null,jRetryT=null,jRetryMs=2000,jFailed=false;
 function jPayload(o){const c=JSON.parse(JSON.stringify(o||{}));delete c.updatedAt;delete c.filmes;return c}
 function jHasPending(){try{return!!localStorage.getItem(J_PEND)}catch(e){return false}}
 function jLoadBase(){try{return JSON.parse(localStorage.getItem(J_BASE)||'null')}catch(e){return null}}
 function jSaveBase(o){try{localStorage.setItem(J_BASE,JSON.stringify(fingerprintOf(jPayload(o))))}catch(e){}}
 function persistJuntos(){
-  try{localStorage.setItem('fin_juntos_v1',JSON.stringify(J))}catch(e){}
+  lsSet('fin_juntos_v1',JSON.stringify(J));
   try{localStorage.setItem(J_PEND,Date.now()+'-'+(++pendSeq))}catch(e){}
   if(fbDb){jDirty=true;clearTimeout(jSaveT);jSaveT=setTimeout(()=>{jDirty=false;pushJuntos()},300)}
-  renderJuntos();
+  renderJuntos();sync();
 }
 function pushJuntos(){
   if(!fbDb)return Promise.resolve();
@@ -4641,12 +4664,17 @@ function pushJuntos(){
           if(currentUser==='juntos')renderJuntos();
         }
       }else jAgain=true;
+      if(jFailed&&currentUser==='juntos')toast('Conexão de volta: tudo salvo na nuvem');
+      jFailed=false;
       jRetryMs=2000;
     }catch(e){
       console.error('Juntos: falha ao salvar na nuvem; vai tentar de novo.',e);
+      jFailed=true;
+      if(currentUser==='juntos'&&jRetryMs===2000)toast('Sem conexão com a nuvem. As alterações estão guardadas neste aparelho e sobem sozinhas.');
       jRetryT=setTimeout(pushJuntos,jRetryMs);jRetryMs=Math.min(jRetryMs*2,60000);
     }finally{
       jBusy=null;
+      if(currentUser==='juntos')sync();
       if(jAgain&&!jRetryT){jAgain=false;pushJuntos()}else jAgain=false;
     }
   })();
@@ -6093,7 +6121,7 @@ function fontPickerHtml(){
 }
 function settingsSheet(){
   const u=getUserObj(currentUser),pic=avatars[u.id],isJ=u.id==='juntos',cfg=nfCfg();
-  const st=synced?'Sincronizado na nuvem':(syncKey&&fbDb?'Conectando à nuvem…':'Modo local · dados salvos neste aparelho');
+  const ss=syncState(),st=SYNC_LABEL[ss];
   const types=isJ?NF_J:NF_WL;
   let body='';
   if(!isJ){
@@ -6115,7 +6143,7 @@ function settingsSheet(){
   document.getElementById('ov').innerHTML=`<div class="ov" data-a="close"><div class="sheet" id="setSheet" data-a="stop" role="dialog" aria-modal="true" aria-label="Configurações">
     <div style="display:flex;align-items:center;gap:14px;margin-bottom:14px">
       <span class="prof-circle ${u.cls}" style="width:60px;height:60px;font-size:20px">${pic?`<img src="${esc(safeImg(pic))}" alt="">`:(isJ?icon('heart',26):esc(u.initials))}</span>
-      <div style="min-width:0"><h2 style="margin:0">${esc(isJ?'Juntos':u.name)}</h2><div class="sheet-sub" style="margin:2px 0 0;display:flex;align-items:center;gap:6px"><span class="sync-dot" data-s="${synced?'ok':(syncKey&&fbDb?'wait':'local')}"></span>${st}</div></div>
+      <div style="min-width:0"><h2 style="margin:0">${esc(isJ?'Juntos':u.name)}</h2><div class="sheet-sub" style="margin:2px 0 0;display:flex;align-items:center;gap:6px"><span class="sync-dot" data-s="${ss}"></span>${esc(st)}</div></div>
     </div>
     ${body}
     <h3 class="set-h">Backup</h3><p class="set-sub">Baixa uma cópia dos dados deste perfil${isJ?'':', do Juntos'}, do Mercado e dos Filmes salvos neste aparelho, num arquivo que fica com você.</p>
