@@ -2055,6 +2055,10 @@ html[data-theme=dark] .nv-hero-duo b.in{color:var(--acc)}
 .nv-owe .btn{width:auto;min-height:40px;margin:0;padding:8px 18px;font-size:15px;box-shadow:none}
 html.flat .pc-col-b>.nv-sec:first-child{margin-top:4px}
 
+#main .nv-sec .krow{gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+#main .nv-sec .nv-hd+.krow{border-top:0}
+.nv-sec .krow .t div{font-size:16px;font-weight:600}
+.nv-sec .krow .v{font-size:16px;font-weight:600}
 /* Compra aberta */
 html.flat .sheet.kview{height:auto;max-height:92dvh}
 .sheet.kview .kview-hd .gi{border-radius:14px}
@@ -3410,7 +3414,7 @@ function nvSection(id,m,c){
     const cards=getCards(),L=E(cur),y=+cur.slice(0,4),mo=+cur.slice(5)-1;
     const late=r=>isPast||(isNow&&r.d&&r.d<td);
     const bills=m.c.filter(x=>!x.p&&+x.v).map(x=>({k:'c',x,d:dayNum(x)}));
-    const inv=Object.keys(cards).map(q=>{const v=+cards[q].venc||0;return{k:'f',q,d:v>=1&&v<=31?v:0,tot:round2(sum(L.filter(x=>x.cd===q),x=>+x.v)),open:round2(sum(L.filter(x=>x.cd===q&&!ME(x.w)&&!x.r),x=>+x.v))}}).filter(f=>f.tot>0&&f.d&&!(m.cp&&m.cp[f.q]));
+    const inv=Object.keys(cards).map(q=>{const v=+cards[q].venc||0;return{k:'f',q,d:v>=1&&v<=31?v:0,tot:round2(sum(L.filter(x=>x.cd===q),x=>+x.v)),open:round2(sum(L.filter(x=>x.cd===q&&!ME(x.w)&&!x.r),x=>+x.v))}}).filter(f=>f.tot>0&&f.d&&!(m.cp&&m.cp[f.q])&&!isPast&&!(isNow&&f.d<td)); /* fatura já vencida não aparece: o app não marca fatura paga */
     const rows=[...bills,...inv].sort((a,b)=>(a.d||99)-(b.d||99));
     const comV=m.c.filter(x=>+x.v),np=comV.filter(x=>x.p).length;
     const st=r=>!r.d?'Sem vencimento':late(r)?(isNow?'Atrasada':'Não paga'):isNow?(r.d===td?'Vence hoje':'Em '+(r.d-td)+(r.d-td===1?' dia':' dias')):'Vence dia '+r.d;
@@ -4536,6 +4540,9 @@ function vCartao(m,c){
   /* Parcelas de compras já feitas que ainda vão cair neste cartão */
   const fut=[1,2,3].map(n=>KEYS[ci+n]).filter(Boolean).map(k=>({k,v:round2(sum(E(k).filter(x=>x.cd===cc&&x._mk<=cur),x=>+x.v))}));
   const futAny=fut.some(f=>f.v>0);
+  /* Últimos gastos: compra dividida vira uma linha só, com o valor inteiro */
+  const recent=[];{const seen=new Map();L.forEach(x=>{const key=x.isShared&&x.sharedId?'s:'+x.sharedId+':'+x._mk:'i:'+x.id;if(!seen.has(key)){const g={...x,v:0,_n:0};seen.set(key,g);recent.push(g)}const g=seen.get(key);g.v=round2(g.v+(+x.v||0));g._n++})}
+  const rRow=x=>`<button type="button" class="krow" data-a="edit" data-t="k" data-id="${x.id}">${gi(catIc(catOf(x)),'lime',36)}<div class="t"><div>${esc(x.d)}</div><span>${[fmtDt(x),catOf(x),x.isShared?'dividida em '+x._n:ME(x.w)?'':'de '+cleanEst(x.w),x.n>1?'parcela '+x.pn+'/'+x.n:''].filter(Boolean).map(esc).join(' · ')}</span></div><div class="v">${brl(x.v)}</div></button>`;
   const pRow=p=>`<button type="button" class="nv-row" data-a="cardall" data-k="${esc(p.key)}">${av(p.name,40)}<div class="t"><div>${esc(p.label)}</div><span>${p.items.length} ${p.items.length===1?'compra':'compras'}${p.key==='__me'?'':p.open>0?' · falta receber '+brl(p.open):' · tudo pago'}</span></div><div class="v">${brl(p.tot)}</div>${icon('chev',14)}</button>`;
   return`
   <div class="ctiles">
@@ -4550,7 +4557,7 @@ function vCartao(m,c){
     <button type="button" class="ch-more" data-a="cardall" data-k="__all" aria-label="Ver todos os gastos do cartão ${esc(cards[cc].n)} em ${mlabel(cur)}">Ver todos os gastos ${CHEV_R}</button>
     ${cards[cc].brand&&brandSvg(cards[cc].brand)?`<span class="ch-brand">${brandSvg(cards[cc].brand)}</span>`:''}
   </section>
-  ${futAny?`<section class="nv-sec">${nvHd('Próximos meses','<span class="nv-hd-v">parcelas já compradas</span>')}<div class="nv-fut">${fut.map(f=>`<div><small>${MS(f.k)}</small><b>${brl(f.v)}</b></div>`).join('')}</div></section>`:''}
+  ${futAny?`<section class="nv-sec">${nvHd('Próximos meses','<span class="nv-hd-v">parcelas já compradas</span>')}<div class="nv-fut">${fut.filter(f=>f.v>0).map(f=>`<div><small>${MS(f.k)}</small><b>${brl(f.v)}</b></div>`).join('')}</div></section>`:''}
   </div><div class="pc-col pc-col-b">
   ${L.length?`<section class="nv-sec">${nvHd('Quem gastou',owed>0?`<span class="nv-hd-v">te devem ${brl(owed)}</span>`:'')}
     ${people.length>1?nvStack(people.map((p,i)=>({l:p.label,v:p.tot,c:NV_COLS[i%5]})),round2(totCard)):''}
@@ -4563,7 +4570,7 @@ function vCartao(m,c){
     <button type="button" class="nv-lnk" data-a="ksum">Resumo completo do cartão</button>
   </section>`:''}
   <section class="nv-sec">${nvHd('Últimos gastos',`<button type="button" class="nv-lnk" data-a="cardall" data-k="__all">Ver ${nBuy>5?'os '+nBuy:'todos'}</button>`)}
-    ${L.slice(0,5).map(x=>row(x,!ME(x.w),ME(x.w)?'':cleanEst(x.w))).join('')}
+    ${recent.slice(0,5).map(rRow).join('')}
   </section>`:`<section class="nv-sec"><p class="nv-note">Nenhum gasto neste cartão em ${mName}</p></section>`}
   ${Object.keys(cards).length>1?`<button type="button" class="danger-link" data-a="delcard" data-k="${cc}">Excluir cartão ${esc(cards[cc].n)}</button>`:''}
   </div></div>`;
