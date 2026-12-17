@@ -5412,12 +5412,15 @@ function jTimelineHtml(iso){
 }
 /* Próximo evento do dia escolhido (o destaque verde) */
 function jHeroHtml(iso){
-  const evs=getEventsForDate(iso);if(!evs.length)return'';
+  const evs=getEventsForDate(iso);
   const isToday=iso===todayISO(),now=new Date().toTimeString().slice(0,5);
-  let ev=evs[0];
-  if(isToday){ev=evs.find(e=>e.time&&e.time>=now)||evs.find(e=>!e.time);if(!ev)return''}
-  const until=isToday?jUntil(iso,ev.time):'';
-  const cap=isToday?(ev.time?'Próximo hoje'+(until?' · '+until:''):'Hoje · dia todo'):'Primeiro do dia';
+  let ev=evs[0],when=iso,cap='Primeiro do dia';
+  if(isToday){
+    ev=evs.find(e=>e.time&&e.time>=now)||evs.find(e=>!e.time);
+    if(ev){const until=jUntil(iso,ev.time);cap=ev.time?'Próximo hoje'+(until?' · '+until:''):'Hoje · dia todo'}
+    else{const nx=jUpcoming(iso,1)[0];if(!nx)return'';ev=nx.ev;when=nx.iso;cap='Próximo · '+jRelDay(when,iso).toLowerCase()}
+  }
+  if(!ev)return'';iso=when;
   const sub=[ev.time||'Dia todo',ev.location].filter(Boolean).map(esc).join(' · ');
   return`<button type="button" class="jn-hero" data-a="jviewev" data-date="${iso}" data-id="${esc(ev.id)}">
     <span class="jn-hero-cap">${cap}</span>
@@ -5772,7 +5775,7 @@ const fmtNut=(v,dec)=>v>=100||!dec?Math.round(v).toLocaleString('pt-BR'):(Math.r
 
 /* ===== Estado e utilidades da tela ===== */
 let rec={scr:'home',cat:'all',folder:'all',fav:false,diff:'',sort:'az',q:'',id:null,mult:1,chk:new Set(),img:undefined,from:'home',panel:null,nutPer:'porcao',nutIdx:null,nutQ:''};
-let recView=(()=>{try{return localStorage.getItem('rec_view')||'wide'}catch(e){return'wide'}})();
+let recView=(()=>{try{return localStorage.getItem('rec_view')||'sq'}catch(e){return'wide'}})();
 const recAll=()=>(J.receitas||[]).flatMap(f=>(f.recipes||[]).map(r=>({f,r})));
 const recFind=id=>recAll().find(x=>x.r.id===id)||null;
 const recBaseServ=r=>{const m=String(r.servings||'').match(/\d+([.,]\d+)?/);return m?parseFloat(m[0].replace(',','.')):0};
